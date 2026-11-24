@@ -3,6 +3,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.room)
+}
+
+room {
+    // Esquemas exportados y versionados: base de las pruebas de migración (docs/DATABASE_SCHEMA.md §8).
+    schemaDirectory("$projectDir/schemas")
 }
 
 android {
@@ -44,6 +50,17 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // MigrationTestHelper lee los esquemas exportados desde los assets de la instrumentación.
+    // Con Robolectric, las pruebas locales solo reciben los assets de la variante debug, por eso
+    // se añaden ahí (JSON de estructura, sin datos personales). La variante release no los incluye.
+    sourceSets {
+        getByName("debug").assets.directories.add("$projectDir/schemas")
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -61,5 +78,15 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.kotlinx.coroutines.android)
+
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.room.testing)
+    testImplementation(libs.androidx.test.core.ktx)
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.robolectric)
 }
