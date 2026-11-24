@@ -48,7 +48,9 @@ Versiones verificadas como estables en Google Maven, Maven Central y services.gr
 | Compose BOM | 2026.11.01 | Material 3 incluido en el BOM |
 | Hilt | 2.60.1 | Inyección de dependencias (ver §2) |
 
-Room 2.8.5, Navigation 2.10.2, DataStore 1.3.0 y Coroutines 1.11.0 están declarados en el catálogo, pero aún no se aplican al módulo: se incorporan en sus issues para no añadir dependencias sin uso.
+Room 2.8.5 (con KSP y el plugin `androidx.room`) y Coroutines 1.11.0 se aplican desde la issue #5; el esquema implementado se documenta en `DATABASE_SCHEMA.md` §8. Navigation 2.10.2 y DataStore 1.3.0 están declarados en el catálogo, pero se incorporan en sus issues para no añadir dependencias sin uso.
+
+**Pruebas de persistencia:** se ejecutan en la JVM local con Robolectric 4.18.1, sin dispositivo ni emulador, para que también corran en CI. Robolectric simula la API 34 (`app/src/test/resources/robolectric.properties`) porque los SDK 35+ exigen Java 21 para ejecutar las pruebas y el proyecto usa JDK 17. `MigrationTestHelper` lee los esquemas desde los assets de la instrumentación, y con Robolectric esos son los de la variante `debug`; por eso `app/schemas/` se añade solo a los assets de `debug`, que son JSON de estructura sin datos personales y no se incluyen en `release`.
 
 Estructura implementada: un único módulo Gradle `app` (namespace y `applicationId` `com.uniflow.app`, revisable antes de una publicación), con paquetes por responsabilidad que siguen §5 (`core/designsystem/theme`, `feature/<nombre>`). Los paquetes `domain` y `data` se crean con el primer caso de uso real. Se separarán módulos Gradle solo cuando exista una razón concreta.
 

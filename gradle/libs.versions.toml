@@ -11,15 +11,18 @@ composeBom = "2026.11.01"
 coreKtx = "1.19.1"
 activityCompose = "1.13.0"
 lifecycle = "2.11.1"
-# Preparadas para los primeros incrementos funcionales (todavía no se aplican al módulo app).
 room = "2.8.5"
+coroutines = "1.11.0"
+# Preparadas para los primeros incrementos funcionales (todavía no se aplican al módulo app).
 navigation = "2.10.2"
 datastore = "1.3.0"
-coroutines = "1.11.0"
 # Pruebas
 junit = "4.13.2"
 androidxJunit = "1.3.0"
+androidxTestCore = "1.7.0"
 espressoCore = "3.7.0"
+# Robolectric: ejecuta pruebas de Room en la JVM local y en CI, sin emulador (docs/ARCHITECTURE.md §2.1).
+robolectric = "4.18.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -51,6 +54,8 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxJunit" }
+androidx-test-core-ktx = { group = "androidx.test", name = "core-ktx", version.ref = "androidxTestCore" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 
 [plugins]

@@ -376,3 +376,35 @@ El agente debe convertir este modelo lógico en entidades Room definitivas, revi
 - Cómo versionar y validar el JSON temporal de importación.
 
 No implementar todas las tablas futuras en la primera iteración si todavía no hay casos de uso. Mantener el modelo coherente y crear tablas por fases.
+
+## 8. Esquema implementado
+
+Esta sección registra el esquema Room que existe realmente en el código. Las secciones anteriores describen el modelo lógico completo; las tablas se añaden por fases.
+
+### Convenciones de implementación
+
+- Base de datos `uniflow.db` (`core/database/AppDatabase.kt`), en el almacenamiento privado de la app.
+- Tablas y columnas en `snake_case` con `tableName` y `@ColumnInfo` explícitos; clases y propiedades Kotlin en `camelCase`.
+- IDs `TEXT` con UUID generado por los casos de uso; fechas `INTEGER` en epoch millis UTC. El dominio usa `java.time.Instant` y los mappers de `data/mapper` convierten.
+- Entidades y DAO en `data/local/<área>/`; el dominio no depende de Room.
+- Inserciones con `OnConflictStrategy.ABORT`. No usar `REPLACE`, porque borra y recrea la fila y puede disparar cascadas.
+- Cada versión exporta su esquema a `app/schemas/` (versionado en Git). Las migraciones se registran en `core/database/DatabaseMigrations.kt` y se prueban en `DatabaseMigrationTest`, que crea la base en la versión anterior a partir del JSON exportado. Está prohibido `fallbackToDestructiveMigration()`.
+
+### Historial de versiones
+
+| Versión | Cambio | Migración |
+|---|---|---|
+| 1 | Tabla `student_profile` (issue #5) | Esquema inicial; no requiere migración |
+
+### Versión 1
+
+`student_profile`
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | TEXT | No | PK, UUID |
+| `display_name` | TEXT | No | Nombre visible; la validación (no vacío, longitud) corresponde al caso de uso de onboarding (#8) |
+| `created_at` | INTEGER | No | Epoch millis UTC |
+| `updated_at` | INTEGER | No | Epoch millis UTC |
+
+En UniFlow 0.1 cada instalación gestiona **un único perfil local**: el DAO devuelve el perfil más antiguo con un orden determinista. La tabla no impone esa unicidad, para no cerrar la posibilidad de varios perfiles en el futuro; la regla se aplicará en el caso de uso de creación (#8). Sin claves foráneas ni índices adicionales: es la raíz del modelo personal.

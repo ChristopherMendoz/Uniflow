@@ -1,0 +1,13 @@
+package com.uniflow.app.core.database
+
+import androidx.room.migration.Migration
+
+/**
+ * Registro de migraciones explícitas, en orden. Esquema v1: sin migraciones todavía.
+ *
+ * Al pasar de la versión N a N+1: añadir aquí `Migration(N, N + 1)`, exportar el nuevo esquema
+ * y cubrirla en `DatabaseMigrationTest`. No modificar migraciones ya publicadas.
+ */
+object DatabaseMigrations {
+    val ALL: Array<Migration> = emptyArray()
+}
