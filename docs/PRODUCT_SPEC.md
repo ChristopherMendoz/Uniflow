@@ -1,0 +1,183 @@
+# UniFlow — Product Specification
+
+**Versión:** 0.1  
+**Estado:** Aprobado como línea base inicial  
+**Plataforma:** Android  
+**Idioma inicial:** Español  
+**Modelo de operación:** Local-first / offline-first
+
+## 1. Visión del producto
+
+UniFlow es una aplicación Android para organizar y administrar la trayectoria académica de uno o varios programas universitarios desde un único lugar. No es solamente una lista de tareas: modela el pensum, el avance curricular, los períodos académicos reales, los intentos de cada asignatura, la planificación futura y las actividades relacionadas con el estudio.
+
+Debe adaptarse a distintas universidades y estructuras académicas, sin asumir que todas utilizan semestres tradicionales ni que todos los estudiantes siguen el pensum en el orden previsto.
+
+## 2. Objetivos
+
+1. Permitir que el estudiante registre una o varias carreras.
+2. Asociar a cada carrera un pensum oficial del catálogo o uno personalizado.
+3. Importar documentos académicos y convertirlos en una estructura editable.
+4. Representar el avance real, incluidos atrasos, reprobaciones, retiros y convalidaciones.
+5. Ayudar a planificar períodos futuros respetando prerrequisitos y reglas configurables.
+6. Organizar horarios, tareas, exámenes y recordatorios.
+7. Ofrecer estadísticas útiles sobre progreso, créditos y rendimiento.
+8. Mantener los datos privados y disponibles sin conexión.
+9. Permitir respaldar y restaurar la información del usuario.
+10. Crear una base preparada para futuras mejoras sin exigir infraestructura cloud.
+
+## 3. Principios de producto
+
+- **Autonomía:** no se exige crear una cuenta.
+- **Propiedad local:** los datos personales residen en el dispositivo.
+- **Flexibilidad académica:** no asumir una única estructura de períodos.
+- **Trazabilidad:** conservar intentos e historial; no reducir la trayectoria a un único estado.
+- **Transparencia:** mostrar datos desconocidos o inciertos como tales.
+- **Control del estudiante:** el usuario revisa y confirma importaciones.
+- **Separación:** los datos oficiales del catálogo no se mezclan con modificaciones personales.
+- **Escalabilidad funcional:** múltiples carreras, pensums y contextos independientes.
+
+## 4. Usuarios y escenarios principales
+
+### 4.1 Estudiante que utiliza un pensum del catálogo
+Selecciona país, universidad, facultad, carrera y versión del pensum. La aplicación crea una asociación personal con esa versión.
+
+### 4.2 Estudiante con pensum no disponible
+Crea un programa personalizado o importa el documento de su universidad. Puede utilizarlo inmediatamente aunque nunca se publique en el catálogo.
+
+### 4.3 Estudiante con materias atrasadas
+Registra materias aprobadas, reprobadas, retiradas o pendientes. Puede planificar una materia en un período futuro sin alterar el período original en el que aparece en el pensum.
+
+### 4.4 Estudiante con más de una carrera
+Administra varios programas desde el mismo perfil. Cada programa mantiene su propio pensum, progreso, historial y planificación.
+
+### 4.5 Estudiante sin conexión
+Puede consultar y editar sus datos, gestionar materias, horarios y tareas, y realizar importaciones compatibles sin necesitar conexión.
+
+## 5. Alcance funcional
+
+### 5.1 Perfil y programas académicos
+- Perfil local sin cuenta obligatoria.
+- Crear, editar, archivar y cambiar entre programas.
+- Asociar universidad, facultad, carrera y pensum cuando existan.
+- Permitir programas completamente personalizados.
+- Registrar modalidad de estudio como un atributo independiente de la estructura temporal.
+- Modalidades sugeridas: diaria, sabatina, dominical, nocturna, virtual, híbrida y personalizada.
+
+### 5.2 Estructura académica
+- Admitir semestres, trimestres, cuatrimestres, años, bloques y períodos personalizados.
+- Cada pensum define sus propios períodos curriculares.
+- Las asignaturas pueden tener código, nombre, descripción, créditos, horas, área y ubicación curricular.
+- Soportar prerrequisitos, correquisitos, equivalencias y notas aclaratorias.
+- No asumir que todos los planes tienen códigos o créditos.
+
+### 5.3 Seguimiento académico
+Estados mínimos:
+- Pendiente.
+- Planificada.
+- Inscrita / en curso.
+- Aprobada.
+- Reprobada.
+- Retirada.
+- Convalidada / transferida.
+- Exonerada, si la institución lo utiliza.
+
+El sistema debe conservar cada intento real. Una reprobación anterior no desaparece cuando la asignatura se aprueba posteriormente. Las reglas de promedio y aprobación pueden variar por institución y deben ser configurables.
+
+### 5.4 Planificación curricular
+- Consultar materias pendientes y disponibles.
+- Evaluar prerrequisitos.
+- Planificar asignaturas en períodos futuros.
+- Detectar conflictos o reglas incumplidas y explicar su causa.
+- Permitir excepciones manuales documentadas.
+- Simular cargas y escenarios de avance.
+- Estimar graduación solo cuando existan datos suficientes; mostrar supuestos y advertir que es una estimación.
+
+### 5.5 Horarios
+- Vista semanal.
+- Bloques con día, hora inicial/final, aula, docente y grupo cuando aplique.
+- Detección de solapamientos.
+- Diferenciar horario confirmado y provisional.
+- Edición sencilla y, cuando sea viable, interacción de arrastrar y soltar.
+- Importación/exportación en formatos que se definan en fases posteriores.
+
+### 5.6 Organización
+- Tareas, exámenes, entregas y recordatorios.
+- Fecha, hora, descripción, asignatura relacionada, prioridad y estado.
+- Dashboard con próximos eventos, resumen académico y accesos a programas.
+- Notificaciones locales configurables.
+
+### 5.7 Catálogo
+- Catálogo inicial incluido en la aplicación.
+- Universidad, facultad, programa, pensum, versión y asignaturas.
+- Los datos del catálogo son referencias; los cambios personales no deben modificar el catálogo global.
+- El estudiante puede proponer correcciones o nuevos planes para revisión.
+- Una propuesta no se convierte en dato verificado automáticamente.
+
+### 5.8 Importación de documentos
+Formatos objetivo:
+- PDF con texto.
+- PDF escaneado.
+- Imágenes.
+- DOCX.
+- Otros formatos únicamente cuando se haya verificado soporte real.
+
+El flujo debe extraer, interpretar, validar y presentar los resultados para revisión antes de guardar un pensum.
+
+### 5.9 Respaldos
+- Exportar un respaldo portable.
+- Importar y validar respaldos.
+- Advertir sobre reemplazo o combinación de información.
+- Proteger contra restauraciones parciales o corruptas.
+- La sincronización entre dispositivos no forma parte del MVP.
+
+## 6. Reglas académicas esenciales
+
+1. El período curricular de una materia en el pensum no es lo mismo que el período real en que el estudiante la cursa.
+2. La materia debe conservar su ubicación original en el pensum aunque se curse años después.
+3. Cada intento debe ser un registro separado.
+4. El estado consolidado de una materia no sustituye el historial de intentos.
+5. Las equivalencias y convalidaciones deben registrar su origen y fecha.
+6. Los prerrequisitos pueden expresarse como reglas AND/OR, no solo como una lista plana.
+7. Una regla incumplida debe generar una explicación; no debe bloquear universalmente toda planificación.
+8. Las reglas de créditos, notas mínimas y promedio deben ser configurables.
+9. Una modificación o nueva versión de pensum no debe reescribir silenciosamente el historial del estudiante.
+10. La estimación de graduación no debe presentarse como garantía.
+
+## 7. Requisitos no funcionales
+
+- Compatibilidad con una gama razonable de dispositivos Android; fijar minSdk/targetSdk durante la fase de fundación según dependencias y requisitos vigentes.
+- Interfaz clara, consistente, accesible y adaptable a distintos tamaños.
+- Operaciones de base de datos fuera del hilo principal.
+- Persistencia transaccional para operaciones relacionadas.
+- Gestión segura de archivos mediante Storage Access Framework.
+- Datos locales privados por defecto.
+- Manejo explícito de errores, estados vacíos y carga.
+- Pruebas unitarias de reglas académicas y pruebas de persistencia.
+- Migraciones de base de datos verificadas.
+- No depender de conectividad para las funciones principales.
+
+## 8. Fuera del alcance de UniFlow 0.1
+
+- Registro obligatorio.
+- Backend propio.
+- Sincronización automática entre dispositivos.
+- Plataforma web o escritorio.
+- Marketplace de universidades.
+- Publicación automática de contribuciones.
+- IA generativa obligatoria.
+- Integración directa con sistemas internos de universidades.
+- Pagos, suscripciones o publicidad.
+- Garantía de extracción perfecta de cualquier documento.
+
+## 9. Criterios de éxito del producto inicial
+
+UniFlow 0.1 será una base funcional cuando un usuario pueda:
+1. Abrir la app y completar la configuración local sin registrarse.
+2. Crear al menos un programa académico.
+3. Asociar o crear un pensum.
+4. Registrar materias y su ubicación curricular.
+5. Registrar estados e intentos sin perder historial.
+6. Cerrar y volver a abrir la app conservando datos.
+7. Usar las funciones implementadas sin conexión.
+8. Exportar un respaldo y restaurarlo correctamente.
+9. Navegar una interfaz consistente y recibir mensajes claros ante errores.

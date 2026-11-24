@@ -1,0 +1,395 @@
+# UniFlow — Sistema de diseño e identidad visual
+
+**Estado:** guía de diseño para la implementación  
+**Versión:** 1.0  
+**Ámbito:** aplicación Android nativa con Kotlin, Jetpack Compose y Material 3.
+
+Este documento define las reglas visuales compartidas de UniFlow. Es la referencia para colores, tipografía, jerarquía, espaciado, componentes, accesibilidad, estados, movimiento y adaptación a distintos tamaños de pantalla.
+
+No copia la identidad de La Gran Sultana. De ese documento se reutilizan prácticas útiles —tokens centralizados, contraste medido, reglas explícitas, componentes consistentes y pruebas visuales—, pero no sus colores, tipografías, estilos web, Tailwind, Filament ni decisiones propias de sus paneles.
+
+---
+
+## 1. Principios visuales
+
+UniFlow debe transmitir claridad, organización, confianza y acompañamiento académico. La interfaz debe ayudar a entender el estado de una trayectoria universitaria sin sentirse como un sistema administrativo pesado.
+
+Principios obligatorios:
+
+1. **Claridad antes que decoración.** La información académica, los próximos pasos y los estados deben reconocerse rápidamente.
+2. **Jerarquía consistente.** Títulos, datos principales, metadatos, acciones y estados deben tener niveles visuales previsibles.
+3. **Densidad controlada.** Evitar pantallas saturadas, tarjetas innecesarias y bloques de texto demasiado largos.
+4. **Diseño adaptable.** La interfaz debe funcionar en teléfonos pequeños, teléfonos grandes y tabletas; no asumir una única resolución.
+5. **Accesibilidad desde el diseño.** Contraste, tamaño de texto, objetivos táctiles, foco y semántica accesible no son correcciones posteriores.
+6. **Consistencia funcional.** Un mismo tipo de acción o estado debe verse y comportarse igual en toda la aplicación.
+7. **Personalidad sobria.** Los acentos visuales pueden dar identidad, pero nunca deben competir con la información académica.
+
+## 2. Fuente de verdad y organización
+
+Los valores visuales no deben dispersarse como colores, tamaños o radios arbitrarios dentro de las pantallas.
+
+Organización recomendada:
+
+```text
+app/src/main/java/<package>/
+└── ui/
+    ├── theme/
+    │   ├── Color.kt
+    │   ├── Type.kt
+    │   ├── Shape.kt
+    │   ├── Spacing.kt
+    │   ├── UniFlowTheme.kt
+    │   └── ThemePreferences.kt
+    ├── components/
+    └── ...
+```
+
+- `Color.kt`: paletas y colores semánticos.
+- `Type.kt`: escala tipográfica.
+- `Shape.kt`: radios y formas.
+- `Spacing.kt`: escala de espaciado y tamaños comunes.
+- `UniFlowTheme.kt`: integración con Material 3, tema claro/oscuro y colores del sistema.
+- `ThemePreferences.kt`: preferencia del usuario si se implementa selección de tema.
+
+La implementación real puede variar según la estructura existente. Claude Code debe inspeccionar el proyecto antes de crear o mover archivos.
+
+**Ubicación implementada:** `app/src/main/java/com/uniflow/app/core/designsystem/theme/`, alineada con la capa `core/designsystem` de `ARCHITECTURE.md` §5. Contiene `Color.kt`, `Type.kt`, `Shape.kt`, `Spacing.kt` y `UniFlowTheme.kt`. Mientras la paleta siga pendiente se usan los roles predeterminados de Material 3, sin color dinámico. La escala de espaciado se consume con `UniFlowTheme.spacing`.
+
+Este documento define las reglas. Los archivos Kotlin del tema son la fuente ejecutable de los valores implementados. Si hay una diferencia, debe corregirse el código o actualizarse esta especificación; no se deben mantener dos sistemas contradictorios.
+
+## 3. Color
+
+### 3.1 Estrategia de paleta
+
+UniFlow utilizará Material 3 como base y una paleta de marca propia, definida mediante roles semánticos. No se deben elegir colores aislados en cada pantalla.
+
+La paleta debe incluir, como mínimo:
+
+- **Primary:** acciones principales y elementos de identidad.
+- **OnPrimary:** contenido legible sobre Primary.
+- **PrimaryContainer / OnPrimaryContainer:** superficies destacadas de baja intensidad.
+- **Secondary / OnSecondary:** acciones o énfasis secundarios.
+- **Tertiary / OnTertiary:** acentos complementarios, usados con moderación.
+- **Background / OnBackground:** fondo general y contenido principal.
+- **Surface / OnSurface:** tarjetas, hojas, diálogos y contenido.
+- **SurfaceVariant / OnSurfaceVariant:** superficies y contenido secundarios.
+- **Outline / OutlineVariant:** bordes y separadores.
+- **Error / OnError:** errores y acciones destructivas.
+- **Success, Warning, Info:** estados semánticos adicionales, si Material 3 no cubre el caso de forma adecuada.
+
+No asignar colores por intuición a estados académicos sin una regla común. El significado debe mantenerse en toda la aplicación.
+
+### 3.2 Significado de los estados académicos
+
+Propuesta semántica inicial:
+
+| Estado | Significado | Tratamiento |
+|---|---|---|
+| Aprobada | Resultado satisfactorio | Success |
+| En curso | Actividad académica actual | Primary o Info |
+| Planificada | Prevista para un período futuro | Secondary |
+| Pendiente | Requiere una acción o decisión | Warning |
+| Reprobada | Resultado académico no satisfactorio | Error |
+| Retirada / anulada | No cuenta como aprobación ni reprobación | Neutral |
+| Convalidada / equivalencia | Reconocida por equivalencia | Tertiary o Success diferenciado |
+| Bloqueada | No puede cursarse todavía | Neutral o Warning, según la causa |
+
+Los estados no deben comunicarse únicamente mediante color. Acompañarlos con texto, icono o ambos. No confundir una materia planificada con una materia matriculada o cursada.
+
+### 3.3 Reglas de uso
+
+- Usar roles de `MaterialTheme.colorScheme` y extensiones semánticas centralizadas.
+- No escribir hexadecimales ni `Color(...)` directamente en las pantallas, salvo en la definición del tema o en casos documentados.
+- No usar `primary` para todas las acciones: distinguir acción primaria, secundaria, terciaria y destructiva.
+- El color de marca no debe ser el único indicador de selección, error, éxito o progreso.
+- Evitar grandes superficies saturadas. Reservar los tonos fuertes para acciones, selección y énfasis puntuales.
+- No utilizar rojo para cualquier estado negativo neutral: una materia retirada no equivale a una reprobada.
+- El tema oscuro debe tener una paleta propia coherente; no basta con invertir colores.
+
+### 3.4 Contraste
+
+Objetivos mínimos:
+
+- Texto normal: **4.5:1**.
+- Texto grande: **3:1**.
+- Componentes visuales esenciales e indicadores de estado: **3:1** frente a colores adyacentes cuando corresponda.
+
+Cada combinación excepcional debe documentarse con su motivo y comprobarse. No reducir los requisitos de contraste para conservar un color decorativo.
+
+Agregar pruebas automatizadas de contraste para los pares principales del tema y revisión visual de estados en modo claro y oscuro.
+
+## 4. Tipografía
+
+Priorizar la legibilidad y las escalas tipográficas de Material 3.
+
+- Utilizar inicialmente las fuentes del sistema y la tipografía de Material 3.
+- No descargar fuentes de Google Fonts ni depender de un proveedor externo para mostrar texto.
+- Incorporar una familia tipográfica personalizada solo si existe una decisión de marca justificada, licencia compatible y beneficio visual real.
+- Si se agrega una fuente, incluir sus licencias y archivos necesarios en el repositorio.
+
+Jerarquía recomendada:
+
+| Rol | Uso |
+|---|---|
+| Display | Solo encabezados excepcionales; evitar en pantallas de datos |
+| Headline | Título principal de pantalla o sección importante |
+| Title | Títulos de tarjetas, diálogos y grupos |
+| Body | Contenido, descripciones y explicaciones |
+| Label | Botones, pestañas, chips y etiquetas |
+
+Reglas:
+
+- No usar muchos pesos tipográficos en una misma pantalla.
+- Mantener una diferencia clara entre título, contenido y metadatos.
+- Evitar textos secundarios tan pequeños que obliguen a ampliar la pantalla.
+- Permitir escalado del sistema (font scale); no fijar alturas que recorten texto.
+- Los textos largos deben poder envolver líneas sin truncarse de manera silenciosa.
+- Fechas, horas, créditos y calificaciones deben usar formatos localizados y consistentes.
+
+## 5. Escala de espaciado y dimensiones
+
+Utilizar una escala basada en múltiplos de 4 dp. Centralizarla en `Spacing.kt` y evitar valores arbitrarios repetidos.
+
+Escala de referencia:
+
+| Valor | Uso típico |
+|---:|---|
+| 4 dp | Separación mínima entre icono y texto |
+| 8 dp | Elementos relacionados dentro de un componente |
+| 12 dp | Separación compacta |
+| 16 dp | Padding estándar de pantalla o tarjeta |
+| 20 dp | Separación intermedia |
+| 24 dp | Separación entre grupos |
+| 32 dp | Separación amplia entre secciones |
+| 40 dp | Separación excepcional |
+| 48 dp | Separación de bloques principales |
+
+No es obligatorio utilizar todos los valores en cada pantalla. La escala evita decisiones inconsistentes, no crea una cuadrícula rígida.
+
+Reglas:
+
+- Mantener márgenes laterales coherentes.
+- Agrupar datos relacionados dentro de un mismo bloque.
+- Evitar tarjetas anidadas sin una necesidad clara.
+- No usar espaciado para sustituir títulos o separadores cuando la relación entre elementos no sea evidente.
+- En tabletas, aprovechar el ancho con columnas o paneles cuando mejore la lectura; no estirar tarjetas o líneas de texto de forma excesiva.
+
+## 6. Formas, superficies y elevación
+
+Material 3 proporciona formas y elevaciones base. UniFlow debe definir una escala pequeña y consistente.
+
+Usos recomendados:
+
+- **Radio pequeño:** chips, etiquetas y elementos compactos.
+- **Radio medio:** campos, botones y contenedores pequeños.
+- **Radio grande:** tarjetas y superficies principales.
+- **Píldora:** chips, filtros e indicadores compactos cuando su semántica lo justifique.
+
+Reglas:
+
+- Las tarjetas no necesitan sombra por defecto.
+- Usar elevación para comunicar jerarquía o superposición, no como decoración.
+- Los diálogos, menús y hojas deben distinguirse claramente del contenido de fondo.
+- Evitar mezclar radios muy distintos en una misma pantalla sin razón.
+- Los bordes deben ser visibles sin competir con el contenido.
+- Preferir superficies tonales y separaciones limpias frente a una interfaz llena de bordes.
+
+## 7. Componentes y patrones de interfaz
+
+Usar componentes de Material 3 siempre que cubran el caso. Los componentes personalizados deben resolver una necesidad real y reutilizarse.
+
+Componentes principales:
+
+- `PrimaryButton`, acciones secundarias y destructivas basadas en componentes Material 3.
+- Campos de texto con etiquetas, ayuda y errores asociados.
+- Cards para programas, materias, períodos y resúmenes.
+- Chips para filtros y estados; no sustituir con chips información que requiere explicación.
+- Dialogs y bottom sheets para decisiones contextuales.
+- Tabs o navegación inferior solo cuando exista una estructura real de destinos.
+- Progress indicators para procesos o avance cuantificable.
+- Empty states con explicación y una acción útil cuando corresponda.
+- Snackbar para confirmaciones breves; errores importantes deben permanecer visibles y accionables.
+
+### 7.1 Botones y acciones
+
+- Una acción primaria dominante por contexto.
+- Acciones secundarias visualmente menos prominentes.
+- Las acciones destructivas deben usar el rol de error y solicitar confirmación cuando la pérdida sea relevante.
+- No colocar demasiadas acciones en una tarjeta. Priorizar la más frecuente y agrupar el resto en un menú contextual.
+- Las acciones deshabilitadas deben explicar el motivo cuando el usuario pueda esperar razonablemente poder utilizarlas.
+
+### 7.2 Formularios
+
+- Agrupar campos por tema.
+- Ordenar de lo más importante a lo complementario.
+- Usar etiquetas persistentes; no depender exclusivamente del placeholder.
+- Mostrar errores junto al campo correspondiente y explicar cómo corregirlos.
+- Mantener los valores ingresados si falla una validación.
+- Confirmar antes de descartar cambios no guardados.
+- En pantallas pequeñas, una columna es la disposición predeterminada.
+- No usar formularios extensos en diálogos pequeños.
+
+### 7.3 Tarjetas académicas
+
+Una tarjeta de materia debe priorizar la información que permite identificarla y decidir qué hacer:
+
+1. Nombre de la materia.
+2. Código, si existe.
+3. Créditos.
+4. Período curricular original, cuando sea relevante.
+5. Estado actual o resultado académico.
+6. Próxima acción o información contextual.
+
+No mostrar todos los metadatos en cada vista. El contenido debe adaptarse al contexto: catálogo, historial, planificación o período actual.
+
+### 7.4 Estados vacíos, carga y error
+
+Toda pantalla que dependa de datos debe contemplar:
+
+- Carga inicial.
+- Contenido disponible.
+- Sin registros todavía.
+- Búsqueda sin resultados.
+- Error recuperable.
+- Error que requiere intervención.
+- Datos incompletos o importados pendientes de revisión.
+
+Los estados vacíos deben explicar qué significa la ausencia de datos y ofrecer una acción útil. No mostrar datos de ejemplo como si fueran información real del estudiante.
+
+## 8. Iconografía e ilustraciones
+
+- Preferir iconos consistentes de Material Symbols/Material Icons disponibles en el proyecto.
+- No mezclar familias visuales de iconos sin justificación.
+- Mantener tamaños y alineación coherentes.
+- Los iconos decorativos deben ser semánticamente ocultos para lectores de pantalla.
+- Los iconos que ejecutan acciones deben tener descripción accesible.
+- No utilizar un icono como único medio para expresar un estado académico.
+- Las ilustraciones son opcionales; no deben aumentar el peso ni distraer de tareas frecuentes.
+
+## 9. Movimiento y transiciones
+
+El movimiento debe confirmar una acción, mostrar una transición espacial o ayudar a comprender un cambio de estado.
+
+- Preferir las animaciones estándar de Material 3.
+- Evitar animaciones constantes o decorativas.
+- No animar cambios de datos de forma que dificulten la lectura.
+- Mantener transiciones breves y consistentes.
+- Respetar `prefers-reduced-motion` equivalente en Android: configuración de animación del sistema y escalas de animación reducidas.
+- Nunca depender de una animación para comunicar un resultado o una alerta.
+
+## 10. Adaptabilidad y navegación
+
+- Diseñar primero para teléfono, sin asumir que todos los dispositivos tienen la misma densidad o tamaño.
+- Respetar insets del sistema y barras de estado/navegación.
+- Asegurar que el contenido no quede oculto por teclado, barras o bottom sheets.
+- Usar layouts adaptativos para tabletas y ventanas grandes.
+- Mantener el orden de lectura y foco igual al orden visual.
+- Evitar desplazamiento horizontal en pantallas comunes.
+- Los objetivos táctiles deben ser de al menos **48 × 48 dp** cuando sea posible.
+- La navegación debe comunicar dónde está el usuario y permitir volver sin perder cambios.
+
+## 11. Accesibilidad
+
+Checklist mínimo por pantalla:
+
+- [ ] Contraste suficiente en texto y componentes.
+- [ ] Tamaño de texto escalable.
+- [ ] Objetivos táctiles suficientes.
+- [ ] Descripciones para controles solo de icono.
+- [ ] Estados comunicados mediante texto/icono además del color.
+- [ ] Orden de lectura y foco lógico.
+- [ ] Etiquetas y errores asociados a los campos.
+- [ ] Compatibilidad revisada con TalkBack.
+- [ ] Contenido no recortado con fuentes grandes.
+- [ ] Movimiento no imprescindible para comprender la interfaz.
+
+## 12. Modo claro, oscuro y preferencias
+
+- Soportar tema claro y oscuro de forma coherente.
+- Considerar una opción de seguir el sistema y, si el alcance lo permite, selección explícita claro/oscuro.
+- Guardar preferencias simples en DataStore.
+- La selección de tema no debe alterar datos académicos ni requerir conexión.
+- Revisar todos los estados semánticos en ambos temas.
+- No asumir que una paleta clara funciona correctamente al invertirla.
+
+## 13. Pruebas de diseño
+
+La consistencia visual debe comprobarse, no depender solo del criterio manual.
+
+Pruebas recomendadas:
+
+1. Contraste de roles de color y estados semánticos.
+2. Pruebas Compose para componentes compartidos.
+3. Capturas de referencia (screenshot tests) de pantallas clave.
+4. Revisión en tamaños pequeños y grandes.
+5. Revisión con escalado de fuente.
+6. Revisión de tema claro y oscuro.
+7. Revisión TalkBack de flujos importantes.
+
+Pantallas mínimas para una revisión visual:
+
+- Onboarding y creación del perfil local.
+- Selector y lista de programas académicos.
+- Resumen/dashboard de un programa.
+- Vista de plan curricular.
+- Detalle de materia.
+- Historial de intentos.
+- Planificación de período.
+- Horario semanal.
+- Importación y revisión de currículo.
+- Ajustes y copias de seguridad.
+
+Las pruebas deben validar el resultado real del proyecto y no crear dependencias de herramientas pesadas sin necesidad. Si el proyecto todavía no tiene infraestructura de screenshot testing, documentar una estrategia gradual.
+
+## 14. Reglas para Claude Code
+
+Antes de implementar o rediseñar una pantalla:
+
+1. Leer `CLAUDE.md`, este documento y la documentación funcional/arquitectónica pertinente.
+2. Inspeccionar el tema, componentes y patrones ya existentes.
+3. Identificar qué componentes pueden reutilizarse.
+4. Proponer cambios acotados y evitar rediseñar funcionalidades no solicitadas.
+5. Mantener estados, navegación, persistencia y reglas de negocio intactos cuando el alcance sea visual.
+6. No introducir colores, fuentes, dependencias o animaciones nuevas sin justificarlo.
+7. Comprobar tema claro/oscuro, tamaños de pantalla y accesibilidad.
+8. Actualizar este documento si cambia una regla global.
+
+No copiar clases CSS, Tailwind, Blade, Filament, Livewire, tokens web ni medidas expresadas en rem desde el documento de origen. Traducir las ideas a dp/sp, Compose y Material 3.
+
+### Restricciones de alcance
+
+- Un rediseño visual no autoriza cambios de esquema Room, lógica académica, navegación funcional o persistencia.
+- No reemplazar datos reales por mocks.
+- No modificar reglas de negocio para facilitar una composición visual.
+- No eliminar estados o acciones existentes sin aprobación.
+- Si una mejora requiere modificar comportamiento, separarla y solicitar autorización antes de implementarla.
+
+## 15. Checklist de aceptación visual
+
+- [ ] La pantalla respeta la paleta semántica centralizada.
+- [ ] La jerarquía tipográfica es clara.
+- [ ] El espaciado pertenece a la escala definida.
+- [ ] Las tarjetas y superficies tienen una razón funcional.
+- [ ] La acción principal se identifica rápidamente.
+- [ ] Los estados académicos no dependen solo del color.
+- [ ] No hay textos cortados ni controles inaccesibles.
+- [ ] Se adapta a teléfono pequeño y grande.
+- [ ] Se revisó el modo claro y oscuro.
+- [ ] Se respetan las funciones y los datos existentes.
+- [ ] Las pruebas o validaciones realizadas se reportan con honestidad.
+
+---
+
+## 16. Decisiones pendientes de UniFlow
+
+Este documento establece reglas de consistencia, pero no inventa una identidad final que todavía no haya sido aprobada.
+
+Antes de fijar valores definitivos, deben decidirse y probarse:
+
+- Color principal de marca y paletas derivadas.
+- Si UniFlow tendrá una identidad más académica/institucional o más moderna/tecnológica.
+- Si se utilizará tipografía del sistema o una familia local.
+- Si habrá ilustraciones propias y qué estilo tendrán.
+- Si la aplicación ofrecerá tema claro, oscuro y seguimiento del sistema desde el MVP.
+
+Mientras estas decisiones no estén aprobadas, utilizar los roles predeterminados de Material 3 de forma coherente y mantener todos los valores centralizados.

@@ -1,0 +1,226 @@
+# UniFlow — Architecture
+
+**Versión:** 0.1  
+**Arquitectura:** Android nativo, local-first, modular por responsabilidad
+
+## 1. Decisión arquitectónica
+
+La aplicación será una aplicación Android nativa desarrollada con Kotlin. Room sobre SQLite será la fuente de verdad persistente del dispositivo. La interfaz y los casos de uso no dependerán directamente de servicios remotos.
+
+La arquitectura debe permitir incorporar en el futuro sincronización o proveedores externos, pero no se debe construir ni desplegar un backend para UniFlow 0.1.
+
+## 2. Stack tecnológico propuesto
+
+| Área | Tecnología |
+|---|---|
+| Lenguaje | Kotlin |
+| UI | Jetpack Compose |
+| Componentes | Material 3 |
+| Persistencia | Room + SQLite |
+| Preferencias | DataStore |
+| Asincronía | Coroutines + Flow |
+| Inyección | Hilt |
+| Navegación | Navigation Compose |
+| Trabajo diferido | WorkManager |
+| Imágenes | Coil |
+| OCR | ML Kit Text Recognition, verificando modelo incluido/offline |
+| PDF | Android PdfRenderer y extractor compatible |
+| DOCX | Parser compatible con Android, sujeto a validación |
+| Pruebas | JUnit, herramientas AndroidX y pruebas Compose |
+| Control de versiones | Git |
+
+Las versiones concretas deben seleccionarse en la implementación según compatibilidad entre sí, SDK y requisitos Android vigentes. No inventar versiones ni actualizar dependencias indiscriminadamente.
+
+### 2.1 Decisiones de la fundación técnica (2026-11-24)
+
+Versiones verificadas como estables en Google Maven, Maven Central y services.gradle.org, y compiladas correctamente (`assembleDebug`, `testDebugUnitTest`, `lintDebug`). La fuente ejecutable es `gradle/libs.versions.toml`.
+
+| Elemento | Valor | Motivo |
+|---|---|---|
+| Gradle Wrapper | 9.9.2 (checksum verificado) | AGP 9.5 exige Gradle ≥ 9.6 |
+| Android Gradle Plugin | 9.5.2 | Versión estable vigente |
+| Kotlin | 2.4.21 | Kotlin integrado en AGP 9: no se aplica `org.jetbrains.kotlin.android` |
+| KSP | 2.3.14 | Procesamiento de anotaciones (Hilt y, más adelante, Room). No usar kapt |
+| JDK | 17 | Mínimo de AGP 9.5. El daemon se selecciona mediante `gradle/gradle-daemon-jvm.properties` |
+| `minSdk` | 26 (Android 8.0) | `java.time` nativo sin desugaring, iconos adaptativos y canales de notificación; cubre la gran mayoría de dispositivos activos. Resuelve la decisión pendiente 1 de PROJECT_DEFINITION §15 |
+| `compileSdk` | 37.2 | Exigido por AndroidX actual (core 1.19, Compose 1.13). Solo afecta a la compilación |
+| `targetSdk` | 36 | Comportamiento en ejecución elegido para la fundación; subir a 37 requiere revisar los cambios de comportamiento de la plataforma |
+| Compose BOM | 2026.11.01 | Material 3 incluido en el BOM |
+| Hilt | 2.60.1 | Inyección de dependencias (ver §2) |
+
+Room 2.8.5, Navigation 2.10.2, DataStore 1.3.0 y Coroutines 1.11.0 están declarados en el catálogo, pero aún no se aplican al módulo: se incorporan en sus issues para no añadir dependencias sin uso.
+
+Estructura implementada: un único módulo Gradle `app` (namespace y `applicationId` `com.uniflow.app`, revisable antes de una publicación), con paquetes por responsabilidad que siguen §5 (`core/designsystem/theme`, `feature/<nombre>`). Los paquetes `domain` y `data` se crean con el primer caso de uso real. Se separarán módulos Gradle solo cuando exista una razón concreta.
+
+El manifiesto no declara `INTERNET` ni permisos de almacenamiento. El backup automático de Android está desactivado (`allowBackup="false"`, `data_extraction_rules.xml` para Android 12+ y `backup_rules.xml` para versiones anteriores) porque el respaldo se hará con el flujo propio de `CATALOG_AND_BACKUP.md`.
+
+## 3. Capas y responsabilidades
+
+### Presentation
+- Pantallas Compose.
+- Componentes reutilizables.
+- ViewModels.
+- Estado observable mediante StateFlow.
+- Eventos de usuario y navegación.
+- No contiene SQL ni reglas académicas complejas.
+
+### Domain
+- Modelos de dominio independientes de Room y Compose.
+- Interfaces de repositorio.
+- Casos de uso.
+- Motor académico y validadores.
+- Reglas de negocio puras y testeables.
+
+### Data
+- Implementaciones de repositorios.
+- Entidades Room, DAO y mappers.
+- Fuentes de datos locales.
+- Seed del catálogo.
+- Adaptadores para importación y archivos.
+- Futuras fuentes remotas aisladas y desactivadas en el MVP.
+
+### Core
+- Diseño visual compartido.
+- Base de datos.
+- Preferencias.
+- Navegación compartida.
+- Gestión de archivos.
+- Seguridad y utilidades.
+- Infraestructura de pruebas.
+
+### Import Engine
+- Lectura de formatos.
+- OCR.
+- Extracción de texto/tablas.
+- Interpretación.
+- Validación.
+- Modelo de resultado común.
+- Proveedores de IA opcionales.
+
+## 4. Flujo de dependencias
+
+La dirección debe ser hacia el dominio:
+
+`Presentation → Domain ← Data`
+
+- Presentation invoca casos de uso.
+- Domain define contratos.
+- Data implementa contratos.
+- Domain no importa Android UI, Room ni SDK de proveedores.
+- Los detalles de OCR y parsing no deben filtrarse a pantallas.
+- Los ViewModels no deben ejecutar consultas SQL directamente.
+
+## 5. Estructura inicial sugerida
+
+No es obligatorio convertir cada carpeta en un módulo Gradle independiente desde el primer día. Comenzar con una estructura sencilla y separar módulos cuando exista una razón concreta.
+
+```text
+UniFlow/
+├── app/
+│   └── src/main/
+├── core/
+│   ├── common/
+│   ├── designsystem/
+│   ├── database/
+│   ├── datastore/
+│   ├── navigation/
+│   ├── filemanager/
+│   └── testing/
+├── domain/
+│   ├── model/
+│   ├── repository/
+│   ├── usecase/
+│   └── academicengine/
+├── data/
+│   ├── local/
+│   ├── repository/
+│   └── mapper/
+├── feature/
+│   ├── onboarding/
+│   ├── dashboard/
+│   ├── programs/
+│   ├── catalog/
+│   ├── curriculum/
+│   ├── import/
+│   ├── academicrecords/
+│   ├── planner/
+│   ├── timetable/
+│   ├── tasks/
+│   └── settings/
+└── importengine/
+    ├── documentreader/
+    ├── ocr/
+    ├── extraction/
+    ├── interpretation/
+    ├── validation/
+    └── aiprov​​ider/
+```
+
+Los nombres pueden adaptarse a convenciones Kotlin, pero las responsabilidades deben mantenerse.
+
+## 6. Persistencia local
+
+- Room es la fuente de verdad.
+- DataStore almacena preferencias simples, no relaciones académicas.
+- Archivos privados solo para temporales o adjuntos que el usuario decida conservar.
+- Utilizar UUID como identificadores estables.
+- Consultas y escrituras en dispatcher apropiado.
+- Transacciones para operaciones que afectan múltiples tablas.
+- Índices para claves foráneas y campos consultados frecuentemente.
+- Migraciones explícitas y probadas.
+- Prohibido `fallbackToDestructiveMigration()` en datos reales.
+- No copiar una base SQLite activa sin coordinar WAL/checkpoint y consistencia.
+
+## 7. Estado y UI
+
+- Unidirectional Data Flow.
+- Cada pantalla tiene un estado de UI explícito.
+- Eventos de UI se procesan en ViewModel.
+- Estados típicos: Loading, Content, Empty, Error, con modelos específicos cuando sea útil.
+- Evitar lógica de negocio dentro de composables.
+- No crear ViewModels globales para datos que pertenecen a un programa concreto.
+- El contexto de programa activo debe ser explícito y validado.
+
+## 8. Catálogo y datos personales
+
+Separar:
+- Datos de referencia del catálogo.
+- Copia/selección del pensum utilizada por un estudiante.
+- Datos personales y progreso.
+- Datos importados aún no confirmados.
+
+Un cambio en el catálogo no debe alterar automáticamente el historial del estudiante. La actualización de una versión debe ofrecer una operación explícita de revisión/adopción.
+
+## 9. Importación
+
+El import engine produce un resultado estructurado común. No debe guardar directamente en las tablas definitivas. El usuario revisa el resultado y confirma; la confirmación se ejecuta mediante un caso de uso transaccional.
+
+## 10. Red y servicios externos
+
+- No se requiere red para la experiencia principal.
+- El catálogo puede actualizarse opcionalmente desde archivos públicos versionados.
+- IA remota solo con consentimiento y envío mínimo de datos.
+- No incluir claves privadas de API en el APK.
+- Un proveedor remoto debe estar detrás de una interfaz y poder desactivarse.
+- No añadir Firebase, Supabase, VPS ni backend como requisito.
+
+## 11. Seguridad y privacidad
+
+- Almacenamiento interno privado de Android.
+- SAF para selección de archivos y exportación.
+- Solicitar permisos mínimos.
+- No registrar contenido sensible de documentos en logs.
+- Validar archivos y tamaños antes de procesarlos.
+- Considerar cifrado opcional de backups portables.
+- Explicar claramente qué datos salen del dispositivo cuando se habilite un servicio externo.
+
+## 12. Calidad y pruebas
+
+- Pruebas unitarias para motor académico.
+- Pruebas de DAO y relaciones Room.
+- Pruebas de migración entre versiones.
+- Pruebas de casos de uso.
+- Pruebas de UI para flujos críticos.
+- Pruebas manuales offline.
+- Compilar y ejecutar en dispositivo/emulador cuando se autorice en la tarea concreta.
+- No afirmar que una prueba fue ejecutada si no se ejecutó.
