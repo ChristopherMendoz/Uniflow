@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">UniFlow</string>
+    <string name="home_tagline">Tu trayectoria académica, organizada y en tu dispositivo.</string>
+    <string name="home_foundation_status">Fundación técnica lista. Las funciones académicas se incorporarán en las próximas entregas.</string>
+</resources>

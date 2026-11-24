@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12+: se excluyen los datos privados del backup en la nube y de la transferencia
+    entre dispositivos. Copiar la base SQLite fuera de una operación coordinada (WAL) puede
+    producir respaldos inconsistentes; UniFlow usará su propio flujo de respaldo y
+    restauración (docs/CATALOG_AND_BACKUP.md §4–§6, issue de formato de respaldo).
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>
