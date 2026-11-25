@@ -549,6 +549,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 2 | Tabla `student_program` (issue #9) | `Migration1To2`: crea la tabla y su índice; no modifica `student_profile` |
 | 3 | Columna `student_program.day_shift` (issue #10) | `Migration2To3`: `ALTER TABLE … ADD COLUMN`; los programas existentes quedan con `NULL` (sin horario indicado) |
 | 4 | Catálogo institucional y referencias desde `student_program` (issue #13) | `Migration3To4`: crea las cuatro tablas vacías y añade tres columnas FK opcionales con `ALTER TABLE … ADD COLUMN … REFERENCES`; los programas existentes quedan sin referencias |
+| 5 | `curriculum`, `curriculum_version` y `curriculum_period` (issue #14) | `Migration4To5`: crea las tres tablas vacías y sus índices; no modifica las existentes |
 
 ### Versión 1
 
@@ -621,4 +622,28 @@ Decisiones:
 - **`source_status`:** `verified` (revisado contra una fuente institucional) o `unverified`. Una contribución no se marca como verificada automáticamente (CATALOG_AND_BACKUP §3).
 - **`status`:** `active` o `withdrawn`. Las entradas no se borran si pueden estar referenciadas, porque `RESTRICT` lo impide; se retiran. Los listados para nuevas selecciones solo muestran las activas, y las consultas por ID devuelven también las retiradas.
 - **Países:** sin `status`. Retirar un país no es un caso previsto.
+
+### Versión 5
+
+Pensum, versiones y períodos curriculares, según el diseño aprobado en §7.2.
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `curriculum` | `id`, `origin`, `owner_program_id?`, `academic_program_id?`, `name`, `description?`, `source_status?`, `derived_from_version_id?`, `created_at`, `updated_at` | FK `owner_program_id` → `student_program` `RESTRICT`; `academic_program_id` → `academic_program` `RESTRICT`; `derived_from_version_id` → `curriculum_version` `SET NULL`. Todas indexadas |
+| `curriculum_version` | `id`, `curriculum_id`, `version_label`, `effective_from?`, `effective_to?` (día de época), `status`, `source_revision?`, `created_at`, `updated_at` | FK `curriculum_id` `CASCADE`; `UNIQUE(curriculum_id, version_label)` |
+| `curriculum_period` | `id`, `curriculum_version_id`, `name`, `sequence`, `period_type` | FK `curriculum_version_id` `CASCADE`; `UNIQUE(curriculum_version_id, sequence)` |
+
+Claves persistidas:
+- `origin`: `catalog` o `custom`.
+- `curriculum_version.status`: `active` o `withdrawn`.
+- `period_type`: `semester`, `trimester`, `quadrimester`, `year`, `block` u `other`.
+
+Implementación:
+
+- **Transacciones:**
+  - El pensum se crea siempre junto con su primera versión (`insertCurriculumWithVersion`), así que no puede quedar un pensum sin versión.
+  - Los períodos se añaden al final con la siguiente secuencia, calculada dentro de la misma transacción (`appendPeriod`). El índice único impide secuencias duplicadas aunque falle la lógica.
+- **Solo pensums personales:** los casos de uso (`CreateCustomCurriculumUseCase`, `CreateCurriculumVersionUseCase`, `AddCurriculumPeriodUseCase` y `UpdateCurriculumPeriodUseCase`) solo modifican pensums `custom`. Con uno del catálogo devuelven `NotEditable`.
+- **Programa propietario:** un pensum personal se crea para un programa existente del perfil local.
+- **Pendiente para #19:** reordenar y eliminar períodos, con el editor de pensum.
 
