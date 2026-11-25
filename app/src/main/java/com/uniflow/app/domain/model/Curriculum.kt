@@ -73,3 +73,46 @@ data class CurriculumPeriod(
     val sequence: Int,
     val periodType: PeriodType,
 )
+
+/**
+ * Asignatura. Sus atributos generales viven aquí; los propios de un pensum (período, créditos en
+ * ese plan, orden), en [CurriculumSubject]. Código y créditos son opcionales: `null` si se desconocen.
+ */
+data class Subject(
+    val id: String,
+    val origin: CurriculumOrigin,
+    /** Programa propietario de una asignatura personal; nulo en las del catálogo. */
+    val ownerProgramId: String?,
+    val code: String?,
+    val name: String,
+    val description: String?,
+    val defaultCredits: Int?,
+)
+
+/** Ubicación de una asignatura dentro de una versión de pensum. */
+data class CurriculumSubject(
+    val id: String,
+    val curriculumVersionId: String,
+    val subjectId: String,
+    /**
+     * Período curricular **original** de la asignatura en el plan. No cambia aunque el estudiante
+     * la curse en otro período real. `null` = sin período fijo (p. ej. electivas).
+     */
+    val curriculumPeriodId: String?,
+    val displayOrder: Int,
+    /** Créditos en este pensum; si es nulo se usan los de la asignatura. */
+    val credits: Int?,
+    val notes: String?,
+    /** En una copia personal, la asignatura del pensum de origen. */
+    val sourceCurriculumSubjectId: String? = null,
+)
+
+/** Asignatura ubicada en el pensum junto con sus datos generales. */
+data class PlacedSubject(
+    val placement: CurriculumSubject,
+    val subject: Subject,
+) {
+    /** Créditos efectivos en este pensum, o `null` si se desconocen. */
+    val effectiveCredits: Int? get() = placement.credits ?: subject.defaultCredits
+}
+

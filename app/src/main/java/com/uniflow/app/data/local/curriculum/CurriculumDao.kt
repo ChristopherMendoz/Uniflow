@@ -47,6 +47,68 @@ interface CurriculumDao {
     @Update
     suspend fun updatePeriod(period: CurriculumPeriodEntity): Int
 
+    /** Asignaturas de la versión: por período (las sin período al final) y orden de presentación. */
+    @Transaction
+    @Query(
+        "SELECT cs.* FROM curriculum_subject cs " +
+            "LEFT JOIN curriculum_period p ON p.id = cs.curriculum_period_id " +
+            "WHERE cs.curriculum_version_id = :versionId " +
+            "ORDER BY p.sequence IS NULL, p.sequence, cs.display_order, cs.id",
+    )
+    fun observePlacedSubjects(versionId: String): Flow<List<PlacedSubjectRow>>
+
+    @Transaction
+    @Query("SELECT * FROM curriculum_subject WHERE id = :id")
+    suspend fun getPlacedSubject(id: String): PlacedSubjectRow?
+
+    @Query(
+        "SELECT COALESCE(MAX(display_order), 0) FROM curriculum_subject " +
+            "WHERE curriculum_version_id = :versionId AND curriculum_period_id IS :periodId",
+    )
+    suspend fun maxDisplayOrder(versionId: String, periodId: String?): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertSubject(subject: SubjectEntity)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertCurriculumSubject(placement: CurriculumSubjectEntity)
+
+    @Update
+    suspend fun updateSubject(subject: SubjectEntity): Int
+
+    @Update
+    suspend fun updateCurriculumSubject(placement: CurriculumSubjectEntity): Int
+
+    @Query("SELECT * FROM curriculum_subject WHERE id = :id")
+    suspend fun getCurriculumSubject(id: String): CurriculumSubjectEntity?
+
+    /** Asignatura y ubicación juntas, al final de su período. */
+    @Transaction
+    suspend fun addSubject(subject: SubjectEntity, placement: CurriculumSubjectEntity): CurriculumSubjectEntity {
+        insertSubject(subject)
+        val placed = placement.copy(
+            displayOrder = maxDisplayOrder(placement.curriculumVersionId, placement.curriculumPeriodId) + 1,
+        )
+        insertCurriculumSubject(placed)
+        return placed
+    }
+
+    @Transaction
+    suspend fun updatePlacedSubject(subject: SubjectEntity, placement: CurriculumSubjectEntity): Boolean =
+        updateSubject(subject) > 0 && updateCurriculumSubject(placement) > 0
+
+    /** Mueve la ubicación al final del período destino. */
+    @Transaction
+    suspend fun movePlacement(id: String, periodId: String?): CurriculumSubjectEntity? {
+        val current = getCurriculumSubject(id) ?: return null
+        val moved = current.copy(
+            curriculumPeriodId = periodId,
+            displayOrder = maxDisplayOrder(current.curriculumVersionId, periodId) + 1,
+        )
+        updateCurriculumSubject(moved)
+        return moved
+    }
+
     /** Pensum y primera versión juntos: no puede quedar un pensum sin versión. */
     @Transaction
     suspend fun insertCurriculumWithVersion(curriculum: CurriculumEntity, version: CurriculumVersionEntity) {

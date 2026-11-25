@@ -6,7 +6,10 @@ import com.uniflow.app.data.mapper.toDomain
 import com.uniflow.app.data.mapper.toEntity
 import com.uniflow.app.domain.model.Curriculum
 import com.uniflow.app.domain.model.CurriculumPeriod
+import com.uniflow.app.domain.model.CurriculumSubject
 import com.uniflow.app.domain.model.CurriculumVersion
+import com.uniflow.app.domain.model.PlacedSubject
+import com.uniflow.app.domain.model.Subject
 import com.uniflow.app.domain.repository.CurriculumRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +51,22 @@ class LocalCurriculumRepository @Inject constructor(
     override suspend fun appendPeriod(period: CurriculumPeriod): CurriculumPeriod = withContext(ioDispatcher) {
         dao.appendPeriod(period.toEntity()).toDomain()
     }
+
+    override fun observePlacedSubjects(versionId: String): Flow<List<PlacedSubject>> =
+        dao.observePlacedSubjects(versionId).map { list -> list.map { it.toDomain() } }.flowOn(ioDispatcher)
+
+    override suspend fun getPlacedSubject(curriculumSubjectId: String): PlacedSubject? = withContext(ioDispatcher) {
+        dao.getPlacedSubject(curriculumSubjectId)?.toDomain()
+    }
+
+    override suspend fun addSubject(subject: Subject, placement: CurriculumSubject): CurriculumSubject =
+        withContext(ioDispatcher) { dao.addSubject(subject.toEntity(), placement.toEntity()).toDomain() }
+
+    override suspend fun updatePlacedSubject(subject: Subject, placement: CurriculumSubject): Boolean =
+        withContext(ioDispatcher) { dao.updatePlacedSubject(subject.toEntity(), placement.toEntity()) }
+
+    override suspend fun movePlacement(curriculumSubjectId: String, periodId: String?): CurriculumSubject? =
+        withContext(ioDispatcher) { dao.movePlacement(curriculumSubjectId, periodId)?.toDomain() }
 
     override suspend fun updatePeriod(period: CurriculumPeriod): Boolean = withContext(ioDispatcher) {
         dao.updatePeriod(period.toEntity()) > 0

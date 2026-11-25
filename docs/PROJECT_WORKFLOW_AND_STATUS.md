@@ -228,15 +228,16 @@ Por tanto:
   - #11: programa activo ("programa actual") con selector e inicio que lo muestra.
   - #12: diseño aprobado del modelo curricular (`DATABASE_SCHEMA.md` §7).
   - #13: catálogo institucional (esquema v4).
-- **En revisión:** #14, pensum, versiones y períodos (esquema v5).
-- **Esquema Room actual:** v5. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
+  - #14: pensum, versiones y períodos (esquema v5).
+- **En revisión:** #15, asignaturas y su ubicación en el pensum (esquema v6).
+- **Esquema Room actual:** v6. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
 - **Validación:**
   - Cada PR se valida con `testDebugUnitTest`, `assembleDebug` y `lintDebug` desde un clon limpio y sin caché.
   - La app se instaló y abrió en un dispositivo físico (Android 16) con el onboarding de #8. La revisión manual completa en dispositivo y con TalkBack sigue pendiente.
 - **GitHub:**
   - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.
   - Las issues con `status: needs-decision` requieren una decisión del usuario.
-- **Siguiente:** implementar M3 según `DATABASE_SCHEMA.md` §7, continuando con #15 (asignaturas y su ubicación en el pensum).
+- **Siguiente:** implementar M3 según `DATABASE_SCHEMA.md` §7, continuando con #16 (requisitos AND/OR).
 
 ### 3.3 Próximo paso de referencia
 

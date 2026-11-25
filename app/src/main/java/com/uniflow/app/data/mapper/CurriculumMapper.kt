@@ -2,10 +2,16 @@ package com.uniflow.app.data.mapper
 
 import com.uniflow.app.data.local.curriculum.CurriculumEntity
 import com.uniflow.app.data.local.curriculum.CurriculumPeriodEntity
+import com.uniflow.app.data.local.curriculum.CurriculumSubjectEntity
+import com.uniflow.app.data.local.curriculum.PlacedSubjectRow
+import com.uniflow.app.data.local.curriculum.SubjectEntity
 import com.uniflow.app.data.local.curriculum.CurriculumVersionEntity
 import com.uniflow.app.domain.model.Curriculum
 import com.uniflow.app.domain.model.CurriculumOrigin
 import com.uniflow.app.domain.model.CurriculumPeriod
+import com.uniflow.app.domain.model.CurriculumSubject
+import com.uniflow.app.domain.model.PlacedSubject
+import com.uniflow.app.domain.model.Subject
 import com.uniflow.app.domain.model.CurriculumVersion
 import com.uniflow.app.domain.model.CurriculumVersionStatus
 import com.uniflow.app.domain.model.PeriodType
@@ -113,3 +119,48 @@ internal fun CurriculumPeriod.toEntity() = CurriculumPeriodEntity(
     sequence = sequence,
     periodType = periodType.dbValue,
 )
+
+internal fun SubjectEntity.toDomain() = Subject(
+    id = id,
+    origin = curriculumOriginFromDb(origin),
+    ownerProgramId = ownerProgramId,
+    code = code,
+    name = name,
+    description = description,
+    defaultCredits = defaultCredits,
+)
+
+internal fun Subject.toEntity() = SubjectEntity(
+    id = id,
+    origin = origin.dbValue,
+    ownerProgramId = ownerProgramId,
+    code = code,
+    name = name,
+    description = description,
+    defaultCredits = defaultCredits,
+)
+
+internal fun CurriculumSubjectEntity.toDomain() = CurriculumSubject(
+    id = id,
+    curriculumVersionId = curriculumVersionId,
+    subjectId = subjectId,
+    curriculumPeriodId = curriculumPeriodId,
+    displayOrder = displayOrder,
+    credits = credits,
+    notes = notes,
+    sourceCurriculumSubjectId = sourceCurriculumSubjectId,
+)
+
+internal fun CurriculumSubject.toEntity() = CurriculumSubjectEntity(
+    id = id,
+    curriculumVersionId = curriculumVersionId,
+    subjectId = subjectId,
+    curriculumPeriodId = curriculumPeriodId,
+    displayOrder = displayOrder,
+    credits = credits,
+    notes = notes,
+    sourceCurriculumSubjectId = sourceCurriculumSubjectId,
+)
+
+internal fun PlacedSubjectRow.toDomain() = PlacedSubject(placement = placement.toDomain(), subject = subject.toDomain())
+
