@@ -48,7 +48,7 @@ Versiones verificadas como estables en Google Maven, Maven Central y services.gr
 | Compose BOM | 2026.11.01 | Material 3 incluido en el BOM |
 | Hilt | 2.60.1 | Inyección de dependencias (ver §2) |
 
-Room 2.8.5 (con KSP y el plugin `androidx.room`) y Coroutines 1.11.0 se aplican desde la issue #5; el esquema implementado se documenta en `DATABASE_SCHEMA.md` §8. Navigation 2.10.2 y DataStore 1.3.0 están declarados en el catálogo, pero se incorporan en sus issues para no añadir dependencias sin uso.
+Room 2.8.5 (con KSP y el plugin `androidx.room`) y Coroutines 1.11.0 se aplican desde la issue #5; el esquema implementado se documenta en `DATABASE_SCHEMA.md` §8. Navigation Compose 2.10.2 se aplica desde la issue #2 con rutas tipadas, que requieren el plugin `org.jetbrains.kotlin.plugin.serialization` (misma versión que Kotlin); la convención está en §7.1. DataStore 1.3.0 está declarado en el catálogo, pero se incorpora en su issue para no añadir dependencias sin uso.
 
 **Pruebas de persistencia:** se ejecutan en la JVM local con Robolectric 4.18.1, sin dispositivo ni emulador, para que también corran en CI. Robolectric simula la API 34 (`app/src/test/resources/robolectric.properties`) porque los SDK 35+ exigen Java 21 para ejecutar las pruebas y el proyecto usa JDK 17. `MigrationTestHelper` lee los esquemas desde los assets de la instrumentación, y con Robolectric esos son los de la variante `debug`; por eso `app/schemas/` se añade solo a los assets de `debug`, que son JSON de estructura sin datos personales y no se incluyen en `release`.
 
@@ -182,6 +182,20 @@ Los nombres pueden adaptarse a convenciones Kotlin, pero las responsabilidades d
 - Evitar lógica de negocio dentro de composables.
 - No crear ViewModels globales para datos que pertenecen a un programa concreto.
 - El contexto de programa activo debe ser explícito y validado.
+
+### 7.1 Navegación
+
+Implementada con Navigation Compose y rutas tipadas (issue #2).
+
+- **Grafo raíz:** `core/navigation/UniFlowNavHost.kt`. Define el destino de inicio y solo compone los registros de cada feature; no conoce pantallas ni ViewModels. Mientras no exista el flujo real de inicio (onboarding/dashboard), el destino de inicio es la pantalla de verificación `HomeRoute`.
+- **Destinos por feature:** cada feature declara en `feature/<nombre>/navigation/<Nombre>Navigation.kt`:
+  - la ruta como `@Serializable data object <Nombre>Route` (sin argumentos) o `@Serializable data class <Nombre>Route(val id: String)` (con argumentos, que serán IDs estables y nunca objetos completos ni datos personales);
+  - `fun NavGraphBuilder.<nombre>Screen(...)`, que registra el destino con `composable<<Nombre>Route>` y recibe como lambdas las acciones de navegación hacia otras features;
+  - `fun NavController.navigateTo<Nombre>(...)`, para que otras partes naveguen sin conocer la ruta interna.
+- **Desacoplamiento:** una feature no importa la navegación de otra; las transiciones entre features se conectan en `UniFlowNavHost` mediante esas lambdas. Los argumentos se leen en el ViewModel con `SavedStateHandle.toRoute<...>()`.
+- **Atrás y estado:** el botón atrás del sistema lo gestiona `NavHost`; la pila y el estado guardado de cada destino (`rememberSaveable`, `SavedStateHandle`) sobreviven a rotaciones y a la recreación de la actividad. Los destinos con cambios sin guardar deben interceptar atrás y confirmar antes de descartarlos (DESIGN_SYSTEM §10).
+- **Navegación inferior:** no se añade hasta que existan destinos reales de nivel superior (DESIGN_SYSTEM §7).
+- **Pruebas:** `UniFlowNavHostTest` (Robolectric + Compose UI test) cubre el destino inicial, el gesto atrás y la restauración de estado; los destinos nuevos pueden probarse registrándolos en un `NavHost` de prueba con la misma convención.
 
 ## 8. Catálogo y datos personales
 
