@@ -473,7 +473,7 @@ Las tablas del catálogo institucional (`country`, `university`, `faculty`, `aca
 | `id` | TEXT | No | PK |
 | `group_id` | TEXT | No | FK → `requirement_group.id`, `CASCADE`. `UNIQUE(group_id, required_curriculum_subject_id)` |
 | `kind` | TEXT | No | `passed` (prerrequisito) o `taken` (correquisito) |
-| `required_curriculum_subject_id` | TEXT | No | FK → `curriculum_subject.id`, `RESTRICT`: no se puede borrar una asignatura que es requisito de otra sin quitar antes el requisito |
+| `required_curriculum_subject_id` | TEXT | No | FK → `curriculum_subject.id`, `NO ACTION`: no se puede borrar una asignatura que es requisito de otra sin quitar antes el requisito (ver §8, versión 7) |
 
 `curriculum_subject_equivalence`
 
@@ -551,6 +551,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 4 | Catálogo institucional y referencias desde `student_program` (issue #13) | `Migration3To4`: crea las cuatro tablas vacías y añade tres columnas FK opcionales con `ALTER TABLE … ADD COLUMN … REFERENCES`; los programas existentes quedan sin referencias |
 | 5 | `curriculum`, `curriculum_version` y `curriculum_period` (issue #14) | `Migration4To5`: crea las tres tablas vacías y sus índices; no modifica las existentes |
 | 6 | `subject` y `curriculum_subject` (issue #15) | `Migration5To6`: crea las dos tablas vacías y sus índices; no modifica las existentes |
+| 7 | `requirement_group`, `requirement_condition` y `curriculum_subject_equivalence` (issue #16) | `Migration6To7`: crea las tres tablas vacías y sus índices; no modifica las existentes |
 
 ### Versión 1
 
@@ -676,4 +677,34 @@ Decisiones:
 - **Pendiente:**
   - Reordenar y eliminar asignaturas y períodos, con el editor (#19).
   - Limpiar las asignaturas personales sin ubicación, si llegara a ser necesario.
+
+### Versión 7
+
+Requisitos AND/OR y equivalencias (§7.1–§7.3).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `requirement_group` | `id`, `target_curriculum_subject_id`, `display_order` | FK `target_curriculum_subject_id` `CASCADE`, indexada |
+| `requirement_condition` | `id`, `group_id`, `kind` (`passed`/`taken`), `required_curriculum_subject_id` | FK `group_id` `CASCADE`; `required_curriculum_subject_id` `NO ACTION`. `UNIQUE(group_id, required_curriculum_subject_id)`; índice en `required_curriculum_subject_id` |
+| `curriculum_subject_equivalence` | `id`, `curriculum_subject_id`, `equivalent_curriculum_subject_id`, `notes?` | Ambas FK `CASCADE`. `UNIQUE(curriculum_subject_id, equivalent_curriculum_subject_id)`; índice en `equivalent_curriculum_subject_id` |
+
+Implementación:
+
+- **`NO ACTION` en `required_curriculum_subject_id`:** necesario, no solo preventivo.
+  - Al borrar una versión, la cascada elimina asignaturas que son requisito de otras de la misma versión.
+  - Con `RESTRICT`, el borrado falla si SQLite elimina la asignatura requerida antes que la condición. Ocurre con el orden actual, comprobado con una mutación (`FOREIGN KEY constraint failed`).
+  - `NO ACTION` comprueba al final de la sentencia: la cascada completa funciona y un borrado directo de una asignatura que es requisito sigue fallando.
+- **Validador de dominio:** `RequirementValidator` es una función pura con pruebas propias.
+  - **Errores:** grupo vacío; autorreferencia; asignaturas inexistentes o de otra versión; asignatura repetida en el grupo; **ciclo**.
+  - **Explicación del ciclo:** el error incluye el camino completo, con IDs y nombres (p. ej. "Programación I → Programación II → Programación I").
+  - **Advertencia, no error:** la asignatura requerida está en un período curricular igual o posterior al de la objetivo.
+  - **Cómo detecta ciclos:** las condiciones `passed` y `taken` forman un solo grafo "requiere a". Al editar un grupo, se valida contra los demás grupos de la versión, sin el propio.
+- **Transacciones:**
+  - El grupo se crea con sus condiciones en una transacción, al final de las alternativas de su asignatura.
+  - Editar sustituye todas las condiciones en una transacción.
+  - Borrar el grupo borra sus condiciones en cascada. No puede quedar un grupo vacío.
+- **Solo pensums personales:** los casos de uso (`AddRequirementGroupUseCase`, `UpdateRequirementGroupUseCase`, `DeleteRequirementGroupUseCase`, `AddSubjectEquivalenceUseCase` y `RemoveSubjectEquivalenceUseCase`) devuelven `NotEditable` con un pensum del catálogo.
+- **Equivalencias:** la asignatura equivalente puede ser de otra versión, para cambiar de versión en #17. No admiten autorreferencia ni pares repetidos.
+- **Orden de las condiciones:** no tienen orden propio; se leen de forma estable por la asignatura requerida.
+- **Fuera de alcance (M4):** evaluar si un estudiante cumple los requisitos con su historial.
 
