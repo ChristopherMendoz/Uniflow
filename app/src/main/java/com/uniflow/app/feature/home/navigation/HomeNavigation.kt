@@ -15,8 +15,12 @@ fun NavController.navigateToHome(builder: NavOptionsBuilder.() -> Unit = {}) {
     navigate(HomeRoute, builder)
 }
 
-fun NavGraphBuilder.homeScreen(onOpenPrograms: () -> Unit) {
+fun NavGraphBuilder.homeScreen(
+    onOpenPrograms: () -> Unit,
+    onChooseProgram: () -> Unit,
+    onAddProgram: () -> Unit,
+) {
     composable<HomeRoute> {
-        HomeScreen(onOpenPrograms = onOpenPrograms)
+        HomeScreen(onOpenPrograms = onOpenPrograms, onChooseProgram = onChooseProgram, onAddProgram = onAddProgram)
     }
 }

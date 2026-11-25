@@ -187,7 +187,7 @@ Implementado en la issue #6:
   | `active_program_id` | String | sin valor (`null`) |
 
   Son claves persistidas: no deben renombrarse sin migrar el valor.
-- **`active_program_id` es solo una referencia guardada.** Puede apuntar a un programa archivado o eliminado, por lo que debe validarse contra Room antes de usarse (issue #11). DataStore nunca es fuente de verdad de datos académicos.
+- **`active_program_id` es solo una referencia guardada.** Puede apuntar a un programa archivado o eliminado; nunca se usa directamente, sino a través de `ObserveActiveProgramUseCase` (§7.2). DataStore nunca es fuente de verdad de datos académicos.
 - **Errores:**
   - Si una lectura falla con `IOException`, se emiten los valores por defecto. Otros errores se propagan.
   - Un fallo de escritura se propaga al llamador y el cambio no se aplica.
@@ -204,6 +204,23 @@ Implementado en la issue #6:
 - Evitar lógica de negocio dentro de composables.
 - No crear ViewModels globales para datos que pertenecen a un programa concreto.
 - El contexto de programa activo debe ser explícito y validado.
+
+### 7.2 Programa activo
+
+Implementado en la issue #11. En la interfaz se llama "programa actual", para no confundirlo con la pestaña "Activos" (programas no archivados).
+
+- **Fuente única:** `ObserveActiveProgramUseCase` emite `ActiveProgramState`, ya validado contra Room. Las pantallas no leen `active_program_id` directamente.
+  - `Selected(program)`: el programa existe, pertenece al perfil y no está archivado.
+  - `NeedsSelection(reason)`: hay programas activos, pero ninguno elegido válido. El motivo es `NONE_SELECTED`, `ARCHIVED` o `MISSING`.
+  - `NoActivePrograms`: no hay ningún programa que elegir.
+- **Sin elección automática:**
+  - Si el programa elegido se archiva o desaparece, el inicio explica el motivo y pide elegir otro.
+  - La preferencia nunca se cambia sola. Si el programa se restaura, vuelve a ser el actual.
+- **Elegir:** `SelectActiveProgramUseCase` solo acepta programas existentes, del perfil y no archivados. Se elige desde el inicio ("Cambiar programa"), en la pantalla "Elegir programa".
+- **Primer programa:** `CreateStudentProgramUseCase` marca el nuevo programa como actual solo si no hay ninguna elección guardada. Un fallo al guardar esa preferencia no anula la creación (un reintento duplicaría el programa); el inicio pedirá elegirlo.
+- **Datos por programa:**
+  - Las pantallas que dependan del programa actual deben observar `ActiveProgramState` y consultar sus datos con el ID del programa seleccionado.
+  - No se crean ViewModels globales con datos de un programa. Al cambiar de programa, el flujo emite el nuevo y las consultas dependientes se reinician (`flatMapLatest`).
 
 ### 7.1 Navegación
 

@@ -12,6 +12,7 @@ import com.uniflow.app.feature.programs.list.ProgramListContent
 import com.uniflow.app.feature.programs.list.ProgramListViewModel
 import com.uniflow.app.testing.FakeStudentProfileRepository
 import com.uniflow.app.testing.FakeStudentProgramRepository
+import com.uniflow.app.testing.FakeUserPreferencesRepository
 import com.uniflow.app.testing.MainDispatcherRule
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -35,7 +36,7 @@ class ProgramListViewModelTest {
     private val programs = FakeStudentProgramRepository()
     private var nextId = 0
     private val clock = Clock.systemUTC()
-    private val create = CreateStudentProgramUseCase(profiles, programs, { "prog-${++nextId}" }, clock)
+    private val create = CreateStudentProgramUseCase(profiles, programs, FakeUserPreferencesRepository(), { "prog-${++nextId}" }, clock)
 
     private fun TestScope.viewModel(handle: SavedStateHandle = SavedStateHandle()): ProgramListViewModel {
         val vm = ProgramListViewModel(

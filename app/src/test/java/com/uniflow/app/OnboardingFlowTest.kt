@@ -1,5 +1,6 @@
 package com.uniflow.app
 
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -104,6 +105,65 @@ class OnboardingFlowTest {
             waitForText("Ingeniería en Sistemas")
             composeRule.onNodeWithText("Administración").assertExists()
         }
+    }
+
+    @Test
+    fun programaActual_seEligeSeConservaAlReabrirYSePideOtroAlArchivarlo() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitForText(string(R.string.onboarding_title))
+            composeRule.onNode(hasSetTextAction()).performTextInput("Ana")
+            composeRule.onNodeWithText(string(R.string.onboarding_submit)).performClick()
+
+            // Sin programas, el inicio ofrece añadir el primero, que pasa a ser el actual.
+            waitForText(string(R.string.home_no_programs_title))
+            createProgramFrom(string(R.string.programs_add), "Ingeniería", R.string.study_mode_day)
+            waitForText(string(R.string.home_change_program))
+            composeRule.onNodeWithText("Ingeniería").assertExists()
+
+            // Un segundo programa no cambia el actual; se elige desde el selector.
+            composeRule.onNodeWithText(string(R.string.home_open_programs)).performClick()
+            waitForText(string(R.string.programs_title))
+            createProgramFrom(string(R.string.programs_add), "Derecho", R.string.study_mode_saturday)
+            waitForText("Derecho")
+            composeRule.onNode(hasContentDescription(string(R.string.action_back))).performClick()
+            waitForText(string(R.string.home_change_program))
+            composeRule.onNodeWithText("Ingeniería").assertExists()
+
+            composeRule.onNodeWithText(string(R.string.home_change_program)).performClick()
+            waitForText(string(R.string.picker_title))
+            waitForText("Derecho")
+            composeRule.onNodeWithText("Derecho").performClick()
+            waitForNoText(string(R.string.picker_title))
+            waitForText("Derecho")
+            composeRule.onNodeWithText("Ingeniería").assertDoesNotExist()
+        }
+
+        // Al reabrir, el programa actual se conserva.
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitForText(string(R.string.home_change_program))
+            composeRule.onNodeWithText("Derecho").assertExists()
+
+            // Archivar el actual: el inicio lo detecta y pide elegir otro.
+            composeRule.onNodeWithText(string(R.string.home_open_programs)).performClick()
+            waitForText("Derecho")
+            composeRule.onNodeWithText("Derecho").performClick()
+            waitForText(string(R.string.program_form_edit_title))
+            composeRule.onNodeWithText(string(R.string.program_form_archive)).performScrollTo().performClick()
+            composeRule.onNodeWithText(string(R.string.program_form_archive_confirm)).performClick()
+            waitForNoText(string(R.string.program_form_edit_title))
+            composeRule.onNode(hasContentDescription(string(R.string.action_back))).performClick()
+            waitForText(string(R.string.home_needs_selection_archived))
+        }
+    }
+
+    private fun createProgramFrom(addLabel: String, name: String, modeRes: Int) {
+        waitForText(addLabel)
+        composeRule.onAllNodes(hasText(addLabel))[0].performClick()
+        waitForText(string(R.string.program_form_new_title))
+        composeRule.onNode(hasSetTextAction()).performTextInput(name)
+        composeRule.onNodeWithText(string(modeRes)).performScrollTo().performClick()
+        composeRule.onNodeWithText(string(R.string.program_form_save)).performScrollTo().performClick()
+        waitForNoText(string(R.string.program_form_new_title))
     }
 
     @Test

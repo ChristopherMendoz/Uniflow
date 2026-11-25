@@ -21,6 +21,9 @@ enum class ProgramValidationError {
 
     /** La fecha prevista de finalización es anterior a la de inicio. */
     END_DATE_BEFORE_START_DATE,
+
+    /** Un programa archivado no puede elegirse como activo. */
+    PROGRAM_ARCHIVED,
 }
 
 sealed interface ProgramResult {
