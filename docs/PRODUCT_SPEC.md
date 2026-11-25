@@ -20,7 +20,7 @@ Debe adaptarse a distintas universidades y estructuras académicas, sin asumir q
 4. Representar el avance real, incluidos atrasos, reprobaciones, retiros y convalidaciones.
 5. Ayudar a planificar períodos futuros respetando prerrequisitos y reglas configurables.
 6. Organizar horarios, tareas, exámenes y recordatorios.
-7. Ofrecer estadísticas útiles sobre progreso, créditos y rendimiento.
+7. Ofrecer estadísticas útiles sobre progreso, créditos e intentos.
 8. Mantener los datos privados y disponibles sin conexión.
 9. Permitir respaldar y restaurar la información del usuario.
 10. Crear una base preparada para futuras mejoras sin exigir infraestructura cloud.
@@ -82,7 +82,9 @@ Estados mínimos:
 - Convalidada / transferida.
 - Exonerada, si la institución lo utiliza.
 
-El sistema debe conservar cada intento real. Una reprobación anterior no desaparece cuando la asignatura se aprueba posteriormente. Las reglas de promedio y aprobación pueden variar por institución y deben ser configurables.
+El sistema debe conservar cada intento real. Una reprobación anterior no desaparece cuando la asignatura se aprueba posteriormente.
+
+UniFlow **no registra calificaciones ni calcula promedios**. Cada intento guarda solo su resultado (aprobada, reprobada, retirada, etc.), porque muchas universidades no publican la nota hasta el examen final o solo informan si se aprobó. El estudiante marca el resultado directamente; la app no lo deduce de una nota.
 
 ### 5.4 Planificación curricular
 - Consultar materias pendientes y disponibles.
@@ -146,7 +148,7 @@ El flujo debe extraer, interpretar, validar y presentar los resultados para revi
 
    Una misma alternativa puede combinar ambos tipos (por ejemplo, haber aprobado A y haber cursado B). Diseño en `DATABASE_SCHEMA.md` §7.
 7. Una regla incumplida debe generar una explicación; no debe bloquear universalmente toda planificación.
-8. Las reglas de créditos, notas mínimas y promedio deben ser configurables.
+8. El progreso se mide por asignaturas aprobadas y créditos, sin calificaciones, escalas, notas mínimas ni promedios.
 9. Una modificación o nueva versión de pensum no debe reescribir silenciosamente el historial del estudiante.
 10. La estimación de graduación no debe presentarse como garantía.
 
