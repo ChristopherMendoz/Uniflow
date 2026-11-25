@@ -221,6 +221,7 @@ Implementado en la issue #11. En la interfaz se llama "programa actual", para no
 - **Datos por programa:**
   - Las pantallas que dependan del programa actual deben observar `ActiveProgramState` y consultar sus datos con el ID del programa seleccionado.
   - No se crean ViewModels globales con datos de un programa. Al cambiar de programa, el flujo emite el nuevo y las consultas dependientes se reinician (`flatMapLatest`).
+  - **Primer caso implementado (issue #18):** `ObserveCurriculumPlanUseCase` (plan curricular). Encadena programa actual → pensum activo (`student_curriculum`) → períodos, asignaturas y requisitos. `GetCurriculumSubjectDetailUseCase` solo devuelve asignaturas del pensum activo del programa actual. Una prueba con la vista abierta comprueba que, al cambiar de programa, el plan cambia sin mezclar datos.
 
 ### 7.1 Navegación
 

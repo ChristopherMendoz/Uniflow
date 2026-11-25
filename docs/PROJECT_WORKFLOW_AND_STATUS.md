@@ -231,7 +231,8 @@ Por tanto:
   - #14: pensum, versiones y períodos (esquema v5).
   - #15: asignaturas y su ubicación en el pensum (esquema v6).
   - #16: requisitos AND/OR y equivalencias (esquema v7).
-- **En revisión:** #17, pensum adoptado por cada programa (esquema v8).
+  - #17: pensum adoptado por cada programa (esquema v8).
+- **En revisión:** #18, vista del plan curricular del programa actual y detalle de asignatura.
 - **Esquema Room actual:** v8. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
 - **Validación:**
   - Cada PR se valida con `testDebugUnitTest`, `assembleDebug` y `lintDebug` desde un clon limpio y sin caché.
@@ -239,7 +240,7 @@ Por tanto:
 - **GitHub:**
   - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.
   - Las issues con `status: needs-decision` requieren una decisión del usuario.
-- **Siguiente:** implementar M3 según `DATABASE_SCHEMA.md` §7, continuando con #18 (vista del plan curricular del programa).
+- **Siguiente:** implementar M3 según `DATABASE_SCHEMA.md` §7, continuando con #19 (editor de pensum personalizado).
 
 ### 3.3 Próximo paso de referencia
 

@@ -1,0 +1,96 @@
+package com.uniflow.app.testing
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.uniflow.app.core.database.AppDatabase
+import com.uniflow.app.data.local.RoomTransactionRunner
+import com.uniflow.app.data.repository.LocalCurriculumRepository
+import com.uniflow.app.data.repository.LocalRequirementRepository
+import com.uniflow.app.data.repository.LocalStudentCurriculumRepository
+import com.uniflow.app.data.repository.LocalStudentProfileRepository
+import com.uniflow.app.data.repository.LocalStudentProgramRepository
+import com.uniflow.app.domain.model.PeriodType
+import com.uniflow.app.domain.model.ProgramStatus
+import com.uniflow.app.domain.model.RequirementKind
+import com.uniflow.app.domain.model.StudentProfile
+import com.uniflow.app.domain.model.StudentProgram
+import com.uniflow.app.domain.model.StudyMode
+import com.uniflow.app.domain.repository.StudentCurriculumRepository
+import com.uniflow.app.domain.usecase.curriculum.AddCurriculumPeriodUseCase
+import com.uniflow.app.domain.usecase.curriculum.AddRequirementGroupUseCase
+import com.uniflow.app.domain.usecase.curriculum.AddSubjectToCurriculumUseCase
+import com.uniflow.app.domain.usecase.curriculum.AdoptCurriculumVersionUseCase
+import com.uniflow.app.domain.usecase.curriculum.ConditionInput
+import com.uniflow.app.domain.usecase.curriculum.CreateAndAdoptEmptyCustomCurriculumUseCase
+import com.uniflow.app.domain.usecase.curriculum.CreateCustomCurriculumUseCase
+import com.uniflow.app.domain.usecase.curriculum.CurriculumResult
+import com.uniflow.app.domain.usecase.curriculum.GetCurriculumSubjectDetailUseCase
+import com.uniflow.app.domain.usecase.curriculum.ObserveCurriculumPlanUseCase
+import com.uniflow.app.domain.usecase.curriculum.RequirementResult
+import com.uniflow.app.domain.usecase.curriculum.SubjectInput
+import com.uniflow.app.domain.usecase.program.ObserveActiveProgramUseCase
+import kotlinx.coroutines.Dispatchers
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+
+/**
+ * Entorno de pruebas del plan curricular: Room en memoria (Robolectric) con repositorios y casos
+ * de uso reales, y preferencias falsas para el programa actual.
+ */
+internal class CurriculumTestEnvironment(
+    /** Permite sustituir el repositorio de asociaciones (p. ej. para simular fallos). */
+    wrapAssociations: (StudentCurriculumRepository) -> StudentCurriculumRepository = { it },
+) {
+    val database: AppDatabase = Room.inMemoryDatabaseBuilder(
+        ApplicationProvider.getApplicationContext<Context>(),
+        AppDatabase::class.java,
+    ).build()
+
+    private val io = Dispatchers.Unconfined
+    private var nextId = 0
+    val ids = { "id-${++nextId}" }
+    val now: Instant = Instant.parse("2026-11-24T12:00:00Z")
+    val clock: Clock = Clock.fixed(now, ZoneOffset.UTC)
+
+    val preferences = FakeUserPreferencesRepository()
+    val profiles = LocalStudentProfileRepository(database.studentProfileDao(), io)
+    val programs = LocalStudentProgramRepository(database.studentProgramDao(), io)
+    val curricula = LocalCurriculumRepository(database.curriculumDao(), io)
+    val requirements = LocalRequirementRepository(database.requirementDao(), io)
+    val associations: StudentCurriculumRepository = wrapAssociations(LocalStudentCurriculumRepository(database.studentCurriculumDao(), io))
+
+    val observeActiveProgram = ObserveActiveProgramUseCase(profiles, programs, preferences)
+    val createCurriculum = CreateCustomCurriculumUseCase(profiles, programs, curricula, ids, clock)
+    val adopt = AdoptCurriculumVersionUseCase(profiles, programs, curricula, associations, ids, clock)
+    val createAndAdopt = CreateAndAdoptEmptyCustomCurriculumUseCase(createCurriculum, adopt, RoomTransactionRunner(database))
+    val addPeriod = AddCurriculumPeriodUseCase(curricula, ids)
+    val addSubject = AddSubjectToCurriculumUseCase(curricula, ids)
+    val addRequirement = AddRequirementGroupUseCase(curricula, requirements, ids)
+    val observePlan = ObserveCurriculumPlanUseCase(observeActiveProgram, associations, curricula, requirements)
+    val subjectDetail = GetCurriculumSubjectDetailUseCase(observeActiveProgram, associations, curricula, requirements)
+
+    suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {
+        if (profiles.getProfile() == null) profiles.createProfile(StudentProfile("perfil", "Ana", now, now))
+        programs.createProgram(StudentProgram(programId, "perfil", name, StudyMode.SATURDAY, null, ProgramStatus.ACTIVE, null, null, now, now))
+    }
+
+    suspend fun selectProgram(programId: String) = preferences.setActiveProgramId(programId)
+
+    /** Crea y adopta un pensum vacío y devuelve el ID de su versión. */
+    suspend fun adoptEmptyCurriculum(programId: String = "prog"): String =
+        (createAndAdopt(programId, "Pensum", "Personal") as CurriculumResult.Success).value.curriculumVersionId
+
+    suspend fun period(versionId: String, name: String): String =
+        (addPeriod(versionId, name, PeriodType.SEMESTER) as CurriculumResult.Success).value.id
+
+    suspend fun subject(versionId: String, periodId: String?, name: String, code: String? = null, credits: Int? = null): String =
+        (addSubject(versionId, periodId, SubjectInput(name, code, credits)) as CurriculumResult.Success).value.placement.id
+
+    suspend fun requirement(target: String, vararg required: Pair<String, RequirementKind>) {
+        check(addRequirement(target, required.map { ConditionInput(it.first, it.second) }) is RequirementResult.Success)
+    }
+
+    fun close() = database.close()
+}
