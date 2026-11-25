@@ -234,15 +234,16 @@ Por tanto:
   - #17: pensum adoptado por cada programa (esquema v8).
   - #18: vista del plan curricular del programa actual y detalle de asignatura.
   - #19: editor de pensum personal (períodos y asignaturas).
-- **En revisión:** #20, edición de requisitos y equivalencias desde la app.
-- **Esquema Room actual:** v8. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
+  - #20: edición de requisitos y equivalencias desde la app.
+- **En revisión:** #21, formato y cargador del catálogo offline (esquema v9). El catálogo incluido no publica datos institucionales hasta contar con fuentes verificadas.
+- **Esquema Room actual:** v9. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
 - **Validación:**
   - Cada PR se valida con `testDebugUnitTest`, `assembleDebug` y `lintDebug` desde un clon limpio y sin caché.
   - La app se instaló y abrió en un dispositivo físico (Android 16) con el onboarding de #8. La revisión manual completa en dispositivo y con TalkBack sigue pendiente.
 - **GitHub:**
   - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.
   - Las issues con `status: needs-decision` requieren una decisión del usuario.
-- **Siguiente:** implementar M3 según `DATABASE_SCHEMA.md` §7, continuando con #21 (catálogo offline inicial en assets).
+- **Siguiente:** implementar M3 según `DATABASE_SCHEMA.md` §7, continuando con #22 (selección de pensum del catálogo al configurar un programa).
 
 ### 3.3 Próximo paso de referencia
 

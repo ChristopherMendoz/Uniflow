@@ -1,7 +1,41 @@
 package com.uniflow.app
 
 import android.app.Application
+import android.util.Log
+import com.uniflow.app.core.common.dispatcher.IoDispatcher
+import com.uniflow.app.data.catalog.CatalogInstallResult
+import com.uniflow.app.data.catalog.CatalogInstaller
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @HiltAndroidApp
-class UniFlowApplication : Application()
+class UniFlowApplication : Application() {
+
+    @Inject lateinit var catalogInstaller: CatalogInstaller
+
+    @Inject @IoDispatcher lateinit var ioDispatcher: CoroutineDispatcher
+
+    private companion object {
+        const val TAG = "UniFlowCatalog"
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Carga el catálogo incluido en la app en segundo plano: no bloquea el arranque ni el
+        // onboarding, y es idempotente (si la versión ya está instalada, no hace nada). Un catálogo
+        // inválido no escribe nada; no se registra su contenido en logs.
+        CoroutineScope(SupervisorJob() + ioDispatcher).launch {
+            val outcome = runCatching { catalogInstaller.installBundled() }
+            // Solo el tipo de resultado y el número de problemas: nunca el contenido del catálogo.
+            val result = outcome.getOrNull()
+            when {
+                outcome.isFailure -> Log.w(TAG, "No se pudo instalar el catálogo: ${outcome.exceptionOrNull()?.javaClass?.simpleName}")
+                result is CatalogInstallResult.Invalid -> Log.w(TAG, "Catálogo incluido inválido: ${result.issues.size} problemas; no se importó")
+            }
+        }
+    }
+}

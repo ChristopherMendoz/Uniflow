@@ -553,6 +553,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 6 | `subject` y `curriculum_subject` (issue #15) | `Migration5To6`: crea las dos tablas vacías y sus índices; no modifica las existentes |
 | 7 | `requirement_group`, `requirement_condition` y `curriculum_subject_equivalence` (issue #16) | `Migration6To7`: crea las tres tablas vacías y sus índices; no modifica las existentes |
 | 8 | `student_curriculum` (issue #17) | `Migration7To8`: crea la tabla vacía; los programas existentes quedan sin pensum asociado (estado válido) |
+| 9 | `catalog_revision` (issue #21) | `Migration8To9`: crea la tabla vacía; no modifica las existentes |
 
 ### Versión 1
 
@@ -732,4 +733,18 @@ Implementación:
 - **Pensum personal vacío:** `CreateAndAdoptEmptyCustomCurriculumUseCase` crea el pensum con su primera versión y lo adopta en una sola transacción entre varios DAO (`TransactionRunner`, ARCHITECTURE §6). Si la adopción falla, también se revierte el pensum creado (probado).
 - **Programas sin pensum:** crear un programa no crea un pensum automáticamente. Los programas sin asociación son un estado válido; la UI (#18, #19, #22) ofrecerá crear uno personal o elegir uno del catálogo.
 - **Trasladar el progreso** al cambiar de versión (mediante equivalencias) corresponde al motor académico (M4). Por ahora no hay historial académico que trasladar.
+
+### Versión 9
+
+Registro del catálogo instalado (§3.11, `CatalogRevision`).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `catalog_revision` | `catalog_version` (PK), `schema_version`, `published_at` (día de época), `content_sha256`, `installed_at` | Una fila por versión del catálogo cargada |
+
+Implementación:
+
+- **Escritura del catálogo:** se hace con `CatalogImportDao`, separado del `CatalogDao` de solo lectura (cuya prueba impide añadirle escrituras). Lo usa únicamente el cargador del catálogo (`data/catalog`), con `INSERT OR IGNORE`: nunca sobrescribe ni borra filas existentes. `IGNORE` no omite errores de clave foránea, que abortan la transacción.
+- **IDs y filas del catálogo:** las filas cargadas tienen `origin = catalog`, `owner_program_id = NULL` y `status = active`. Las ubicaciones usan IDs `<versión>/<asignatura>`, y los grupos y condiciones, IDs derivados, para que la carga sea estable.
+- **Formato y reglas:** CATALOG_AND_BACKUP §1.1.
 

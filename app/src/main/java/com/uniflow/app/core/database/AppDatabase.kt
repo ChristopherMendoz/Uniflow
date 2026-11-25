@@ -4,6 +4,8 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.uniflow.app.data.local.catalog.AcademicProgramEntity
 import com.uniflow.app.data.local.catalog.CatalogDao
+import com.uniflow.app.data.local.catalog.CatalogImportDao
+import com.uniflow.app.data.local.catalog.CatalogRevisionEntity
 import com.uniflow.app.data.local.catalog.CountryEntity
 import com.uniflow.app.data.local.catalog.FacultyEntity
 import com.uniflow.app.data.local.catalog.UniversityEntity
@@ -50,6 +52,7 @@ import com.uniflow.app.data.local.program.StudentProgramEntity
         RequirementConditionEntity::class,
         SubjectEquivalenceEntity::class,
         StudentCurriculumEntity::class,
+        CatalogRevisionEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -68,8 +71,10 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun studentCurriculumDao(): StudentCurriculumDao
 
+    abstract fun catalogImportDao(): CatalogImportDao
+
     companion object {
-        const val VERSION = 8
+        const val VERSION = 9
         const val NAME = "uniflow.db"
     }
 }

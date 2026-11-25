@@ -13,6 +13,8 @@ activityCompose = "1.13.0"
 lifecycle = "2.11.1"
 room = "2.8.5"
 coroutines = "1.11.0"
+# Lectura y validación del catálogo offline (JSON versionado).
+serializationJson = "1.13.0"
 navigation = "2.10.2"
 datastore = "1.3.0"
 androidxHilt = "1.4.0"
@@ -52,6 +54,7 @@ androidx-room-compiler = { group = "androidx.room", name = "room-compiler", vers
 androidx-room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigation" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serializationJson" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 

@@ -1,0 +1,1343 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 9,
+    "identityHash": "d645205fcf5918eafa96fd13f3fec67b",
+    "entities": [
+      {
+        "tableName": "student_profile",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `display_name` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "display_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "student_program",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `student_id` TEXT NOT NULL, `custom_program_name` TEXT, `study_mode` TEXT NOT NULL, `day_shift` TEXT, `status` TEXT NOT NULL, `start_date` INTEGER, `expected_end_date` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `university_id` TEXT, `faculty_id` TEXT, `academic_program_id` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`student_id`) REFERENCES `student_profile`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT , FOREIGN KEY(`university_id`) REFERENCES `university`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT , FOREIGN KEY(`faculty_id`) REFERENCES `faculty`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT , FOREIGN KEY(`academic_program_id`) REFERENCES `academic_program`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "studentId",
+            "columnName": "student_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "customProgramName",
+            "columnName": "custom_program_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "studyMode",
+            "columnName": "study_mode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dayShift",
+            "columnName": "day_shift",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startDate",
+            "columnName": "start_date",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "expectedEndDate",
+            "columnName": "expected_end_date",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "universityId",
+            "columnName": "university_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "facultyId",
+            "columnName": "faculty_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "academicProgramId",
+            "columnName": "academic_program_id",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_student_program_student_id",
+            "unique": false,
+            "columnNames": [
+              "student_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_student_program_student_id` ON `${TABLE_NAME}` (`student_id`)"
+          },
+          {
+            "name": "index_student_program_university_id",
+            "unique": false,
+            "columnNames": [
+              "university_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_student_program_university_id` ON `${TABLE_NAME}` (`university_id`)"
+          },
+          {
+            "name": "index_student_program_faculty_id",
+            "unique": false,
+            "columnNames": [
+              "faculty_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_student_program_faculty_id` ON `${TABLE_NAME}` (`faculty_id`)"
+          },
+          {
+            "name": "index_student_program_academic_program_id",
+            "unique": false,
+            "columnNames": [
+              "academic_program_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_student_program_academic_program_id` ON `${TABLE_NAME}` (`academic_program_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "student_profile",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "student_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "university",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "university_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "faculty",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "faculty_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "academic_program",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "academic_program_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "country",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `iso_code` TEXT NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isoCode",
+            "columnName": "iso_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_country_iso_code",
+            "unique": true,
+            "columnNames": [
+              "iso_code"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_country_iso_code` ON `${TABLE_NAME}` (`iso_code`)"
+          }
+        ]
+      },
+      {
+        "tableName": "university",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `country_id` TEXT NOT NULL, `name` TEXT NOT NULL, `short_name` TEXT, `website` TEXT, `source_status` TEXT NOT NULL, `status` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`country_id`) REFERENCES `country`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "countryId",
+            "columnName": "country_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shortName",
+            "columnName": "short_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "website",
+            "columnName": "website",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceStatus",
+            "columnName": "source_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_university_country_id",
+            "unique": false,
+            "columnNames": [
+              "country_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_university_country_id` ON `${TABLE_NAME}` (`country_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "country",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "country_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "faculty",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `university_id` TEXT NOT NULL, `name` TEXT NOT NULL, `status` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`university_id`) REFERENCES `university`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "universityId",
+            "columnName": "university_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_faculty_university_id",
+            "unique": false,
+            "columnNames": [
+              "university_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_faculty_university_id` ON `${TABLE_NAME}` (`university_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "university",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "university_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "academic_program",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `university_id` TEXT NOT NULL, `faculty_id` TEXT, `name` TEXT NOT NULL, `degree_title` TEXT, `description` TEXT, `source_status` TEXT NOT NULL, `status` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`university_id`) REFERENCES `university`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT , FOREIGN KEY(`faculty_id`) REFERENCES `faculty`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "universityId",
+            "columnName": "university_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "facultyId",
+            "columnName": "faculty_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "degreeTitle",
+            "columnName": "degree_title",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceStatus",
+            "columnName": "source_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_academic_program_university_id",
+            "unique": false,
+            "columnNames": [
+              "university_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_academic_program_university_id` ON `${TABLE_NAME}` (`university_id`)"
+          },
+          {
+            "name": "index_academic_program_faculty_id",
+            "unique": false,
+            "columnNames": [
+              "faculty_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_academic_program_faculty_id` ON `${TABLE_NAME}` (`faculty_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "university",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "university_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "faculty",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "faculty_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "curriculum",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `origin` TEXT NOT NULL, `owner_program_id` TEXT, `academic_program_id` TEXT, `name` TEXT NOT NULL, `description` TEXT, `source_status` TEXT, `derived_from_version_id` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`owner_program_id`) REFERENCES `student_program`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT , FOREIGN KEY(`academic_program_id`) REFERENCES `academic_program`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT , FOREIGN KEY(`derived_from_version_id`) REFERENCES `curriculum_version`(`id`) ON UPDATE RESTRICT ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origin",
+            "columnName": "origin",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ownerProgramId",
+            "columnName": "owner_program_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "academicProgramId",
+            "columnName": "academic_program_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceStatus",
+            "columnName": "source_status",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "derivedFromVersionId",
+            "columnName": "derived_from_version_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_curriculum_owner_program_id",
+            "unique": false,
+            "columnNames": [
+              "owner_program_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_curriculum_owner_program_id` ON `${TABLE_NAME}` (`owner_program_id`)"
+          },
+          {
+            "name": "index_curriculum_academic_program_id",
+            "unique": false,
+            "columnNames": [
+              "academic_program_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_curriculum_academic_program_id` ON `${TABLE_NAME}` (`academic_program_id`)"
+          },
+          {
+            "name": "index_curriculum_derived_from_version_id",
+            "unique": false,
+            "columnNames": [
+              "derived_from_version_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_curriculum_derived_from_version_id` ON `${TABLE_NAME}` (`derived_from_version_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "student_program",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "owner_program_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "academic_program",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "academic_program_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "curriculum_version",
+            "onDelete": "SET NULL",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "derived_from_version_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "curriculum_version",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `curriculum_id` TEXT NOT NULL, `version_label` TEXT NOT NULL, `effective_from` INTEGER, `effective_to` INTEGER, `status` TEXT NOT NULL, `source_revision` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`curriculum_id`) REFERENCES `curriculum`(`id`) ON UPDATE RESTRICT ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "curriculumId",
+            "columnName": "curriculum_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "versionLabel",
+            "columnName": "version_label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "effectiveFrom",
+            "columnName": "effective_from",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "effectiveTo",
+            "columnName": "effective_to",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceRevision",
+            "columnName": "source_revision",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_curriculum_version_curriculum_id_version_label",
+            "unique": true,
+            "columnNames": [
+              "curriculum_id",
+              "version_label"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_curriculum_version_curriculum_id_version_label` ON `${TABLE_NAME}` (`curriculum_id`, `version_label`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "curriculum",
+            "onDelete": "CASCADE",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "curriculum_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "curriculum_period",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `curriculum_version_id` TEXT NOT NULL, `name` TEXT NOT NULL, `sequence` INTEGER NOT NULL, `period_type` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`curriculum_version_id`) REFERENCES `curriculum_version`(`id`) ON UPDATE RESTRICT ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "curriculumVersionId",
+            "columnName": "curriculum_version_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sequence",
+            "columnName": "sequence",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "periodType",
+            "columnName": "period_type",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_curriculum_period_curriculum_version_id_sequence",
+            "unique": true,
+            "columnNames": [
+              "curriculum_version_id",
+              "sequence"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_curriculum_period_curriculum_version_id_sequence` ON `${TABLE_NAME}` (`curriculum_version_id`, `sequence`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "curriculum_version",
+            "onDelete": "CASCADE",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "curriculum_version_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "subject",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `origin` TEXT NOT NULL, `owner_program_id` TEXT, `code` TEXT, `name` TEXT NOT NULL, `description` TEXT, `default_credits` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`owner_program_id`) REFERENCES `student_program`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origin",
+            "columnName": "origin",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ownerProgramId",
+            "columnName": "owner_program_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "code",
+            "columnName": "code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "defaultCredits",
+            "columnName": "default_credits",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_subject_owner_program_id",
+            "unique": false,
+            "columnNames": [
+              "owner_program_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_subject_owner_program_id` ON `${TABLE_NAME}` (`owner_program_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "student_program",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "owner_program_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "curriculum_subject",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `curriculum_version_id` TEXT NOT NULL, `subject_id` TEXT NOT NULL, `curriculum_period_id` TEXT, `display_order` INTEGER NOT NULL, `credits` INTEGER, `notes` TEXT, `source_curriculum_subject_id` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`curriculum_version_id`) REFERENCES `curriculum_version`(`id`) ON UPDATE RESTRICT ON DELETE CASCADE , FOREIGN KEY(`subject_id`) REFERENCES `subject`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT , FOREIGN KEY(`curriculum_period_id`) REFERENCES `curriculum_period`(`id`) ON UPDATE RESTRICT ON DELETE NO ACTION , FOREIGN KEY(`source_curriculum_subject_id`) REFERENCES `curriculum_subject`(`id`) ON UPDATE RESTRICT ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "curriculumVersionId",
+            "columnName": "curriculum_version_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subjectId",
+            "columnName": "subject_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "curriculumPeriodId",
+            "columnName": "curriculum_period_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "displayOrder",
+            "columnName": "display_order",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "credits",
+            "columnName": "credits",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sourceCurriculumSubjectId",
+            "columnName": "source_curriculum_subject_id",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_curriculum_subject_curriculum_version_id_subject_id",
+            "unique": true,
+            "columnNames": [
+              "curriculum_version_id",
+              "subject_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_curriculum_subject_curriculum_version_id_subject_id` ON `${TABLE_NAME}` (`curriculum_version_id`, `subject_id`)"
+          },
+          {
+            "name": "index_curriculum_subject_subject_id",
+            "unique": false,
+            "columnNames": [
+              "subject_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_curriculum_subject_subject_id` ON `${TABLE_NAME}` (`subject_id`)"
+          },
+          {
+            "name": "index_curriculum_subject_curriculum_period_id",
+            "unique": false,
+            "columnNames": [
+              "curriculum_period_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_curriculum_subject_curriculum_period_id` ON `${TABLE_NAME}` (`curriculum_period_id`)"
+          },
+          {
+            "name": "index_curriculum_subject_source_curriculum_subject_id",
+            "unique": false,
+            "columnNames": [
+              "source_curriculum_subject_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_curriculum_subject_source_curriculum_subject_id` ON `${TABLE_NAME}` (`source_curriculum_subject_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "curriculum_version",
+            "onDelete": "CASCADE",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "curriculum_version_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "subject",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "subject_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "curriculum_period",
+            "onDelete": "NO ACTION",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "curriculum_period_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "curriculum_subject",
+            "onDelete": "SET NULL",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "source_curriculum_subject_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "requirement_group",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `target_curriculum_subject_id` TEXT NOT NULL, `display_order` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`target_curriculum_subject_id`) REFERENCES `curriculum_subject`(`id`) ON UPDATE RESTRICT ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetCurriculumSubjectId",
+            "columnName": "target_curriculum_subject_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayOrder",
+            "columnName": "display_order",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_requirement_group_target_curriculum_subject_id",
+            "unique": false,
+            "columnNames": [
+              "target_curriculum_subject_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_requirement_group_target_curriculum_subject_id` ON `${TABLE_NAME}` (`target_curriculum_subject_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "curriculum_subject",
+            "onDelete": "CASCADE",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "target_curriculum_subject_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "requirement_condition",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `group_id` TEXT NOT NULL, `kind` TEXT NOT NULL, `required_curriculum_subject_id` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`group_id`) REFERENCES `requirement_group`(`id`) ON UPDATE RESTRICT ON DELETE CASCADE , FOREIGN KEY(`required_curriculum_subject_id`) REFERENCES `curriculum_subject`(`id`) ON UPDATE RESTRICT ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "groupId",
+            "columnName": "group_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "requiredCurriculumSubjectId",
+            "columnName": "required_curriculum_subject_id",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_requirement_condition_group_id_required_curriculum_subject_id",
+            "unique": true,
+            "columnNames": [
+              "group_id",
+              "required_curriculum_subject_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_requirement_condition_group_id_required_curriculum_subject_id` ON `${TABLE_NAME}` (`group_id`, `required_curriculum_subject_id`)"
+          },
+          {
+            "name": "index_requirement_condition_required_curriculum_subject_id",
+            "unique": false,
+            "columnNames": [
+              "required_curriculum_subject_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_requirement_condition_required_curriculum_subject_id` ON `${TABLE_NAME}` (`required_curriculum_subject_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "requirement_group",
+            "onDelete": "CASCADE",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "group_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "curriculum_subject",
+            "onDelete": "NO ACTION",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "required_curriculum_subject_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "curriculum_subject_equivalence",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `curriculum_subject_id` TEXT NOT NULL, `equivalent_curriculum_subject_id` TEXT NOT NULL, `notes` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`curriculum_subject_id`) REFERENCES `curriculum_subject`(`id`) ON UPDATE RESTRICT ON DELETE CASCADE , FOREIGN KEY(`equivalent_curriculum_subject_id`) REFERENCES `curriculum_subject`(`id`) ON UPDATE RESTRICT ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "curriculumSubjectId",
+            "columnName": "curriculum_subject_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "equivalentCurriculumSubjectId",
+            "columnName": "equivalent_curriculum_subject_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_curriculum_subject_equivalence_curriculum_subject_id_equivalent_curriculum_subject_id",
+            "unique": true,
+            "columnNames": [
+              "curriculum_subject_id",
+              "equivalent_curriculum_subject_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_curriculum_subject_equivalence_curriculum_subject_id_equivalent_curriculum_subject_id` ON `${TABLE_NAME}` (`curriculum_subject_id`, `equivalent_curriculum_subject_id`)"
+          },
+          {
+            "name": "index_curriculum_subject_equivalence_equivalent_curriculum_subject_id",
+            "unique": false,
+            "columnNames": [
+              "equivalent_curriculum_subject_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_curriculum_subject_equivalence_equivalent_curriculum_subject_id` ON `${TABLE_NAME}` (`equivalent_curriculum_subject_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "curriculum_subject",
+            "onDelete": "CASCADE",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "curriculum_subject_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "curriculum_subject",
+            "onDelete": "CASCADE",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "equivalent_curriculum_subject_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "student_curriculum",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `student_program_id` TEXT NOT NULL, `curriculum_version_id` TEXT NOT NULL, `adopted_at` INTEGER NOT NULL, `ended_at` INTEGER, `active_flag` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`student_program_id`) REFERENCES `student_program`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT , FOREIGN KEY(`curriculum_version_id`) REFERENCES `curriculum_version`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "studentProgramId",
+            "columnName": "student_program_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "curriculumVersionId",
+            "columnName": "curriculum_version_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "adoptedAt",
+            "columnName": "adopted_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endedAt",
+            "columnName": "ended_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "activeFlag",
+            "columnName": "active_flag",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_student_curriculum_student_program_id_active_flag",
+            "unique": true,
+            "columnNames": [
+              "student_program_id",
+              "active_flag"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_student_curriculum_student_program_id_active_flag` ON `${TABLE_NAME}` (`student_program_id`, `active_flag`)"
+          },
+          {
+            "name": "index_student_curriculum_curriculum_version_id",
+            "unique": false,
+            "columnNames": [
+              "curriculum_version_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_student_curriculum_curriculum_version_id` ON `${TABLE_NAME}` (`curriculum_version_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "student_program",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "student_program_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "curriculum_version",
+            "onDelete": "RESTRICT",
+            "onUpdate": "RESTRICT",
+            "columns": [
+              "curriculum_version_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "catalog_revision",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`catalog_version` TEXT NOT NULL, `schema_version` INTEGER NOT NULL, `published_at` INTEGER NOT NULL, `content_sha256` TEXT NOT NULL, `installed_at` INTEGER NOT NULL, PRIMARY KEY(`catalog_version`))",
+        "fields": [
+          {
+            "fieldPath": "catalogVersion",
+            "columnName": "catalog_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "schemaVersion",
+            "columnName": "schema_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "publishedAt",
+            "columnName": "published_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contentSha256",
+            "columnName": "content_sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "installedAt",
+            "columnName": "installed_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "catalog_version"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd645205fcf5918eafa96fd13f3fec67b')"
+    ]
+  }
+}
