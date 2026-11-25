@@ -52,6 +52,7 @@ import com.uniflow.app.core.designsystem.component.EmptyState
 import com.uniflow.app.core.designsystem.component.ErrorState
 import com.uniflow.app.core.designsystem.component.LoadingState
 import com.uniflow.app.core.designsystem.component.PrimaryButton
+import com.uniflow.app.core.designsystem.component.SecondaryButton
 import com.uniflow.app.core.designsystem.component.StateAction
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 import com.uniflow.app.domain.usecase.curriculum.CurriculumValidationError
@@ -65,10 +66,15 @@ data class SubjectFormActions(
     val onPeriodChange: (String?) -> Unit = {},
     val onSave: () -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onEditRequirements: () -> Unit = {},
 )
 
 @Composable
-fun SubjectFormScreen(onClose: () -> Unit, viewModel: SubjectFormViewModel = hiltViewModel()) {
+fun SubjectFormScreen(
+    onClose: () -> Unit,
+    onEditRequirements: (String) -> Unit,
+    viewModel: SubjectFormViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnClose by rememberUpdatedState(onClose)
     LaunchedEffect(state.saved) { if (state.saved) currentOnClose() }
@@ -84,6 +90,7 @@ fun SubjectFormScreen(onClose: () -> Unit, viewModel: SubjectFormViewModel = hil
             onPeriodChange = viewModel::onPeriodChange,
             onSave = viewModel::onSave,
             onRetry = viewModel::retry,
+            onEditRequirements = { viewModel.curriculumSubjectId?.let(onEditRequirements) },
         ),
     )
 }
@@ -203,6 +210,15 @@ private fun Fields(state: SubjectFormUiState, actions: SubjectFormActions, modif
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // Los requisitos se guardan aparte: solo para asignaturas ya creadas.
+            if (state.isEdit) {
+                SecondaryButton(
+                    text = stringResource(R.string.subject_form_edit_requirements),
+                    onClick = actions.onEditRequirements,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }

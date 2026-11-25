@@ -9,6 +9,7 @@ import com.uniflow.app.feature.curriculum.navigation.curriculumScreens
 import com.uniflow.app.feature.curriculum.navigation.navigateToCurriculumEditor
 import com.uniflow.app.feature.curriculum.navigation.navigateToCurriculumPlan
 import com.uniflow.app.feature.curriculum.navigation.navigateToSubjectForm
+import com.uniflow.app.feature.curriculum.navigation.navigateToSubjectRequirements
 import com.uniflow.app.feature.curriculum.navigation.navigateToCurriculumSubject
 import com.uniflow.app.feature.home.navigation.homeScreen
 import com.uniflow.app.feature.home.navigation.navigateToHome
@@ -60,6 +61,7 @@ fun UniFlowNavHost(
             onOpenEditor = navController::navigateToCurriculumEditor,
             onAddSubject = { versionId, periodId -> navController.navigateToSubjectForm(versionId, periodId) },
             onEditSubject = { versionId, id -> navController.navigateToSubjectForm(versionId, curriculumSubjectId = id) },
+            onEditRequirements = navController::navigateToSubjectRequirements,
         )
         programsScreens(
             onBack = { navController.popBackStack() },
