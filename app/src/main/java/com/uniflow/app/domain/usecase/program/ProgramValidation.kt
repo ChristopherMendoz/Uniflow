@@ -1,5 +1,6 @@
 package com.uniflow.app.domain.usecase.program
 
+import com.uniflow.app.domain.model.DayShift
 import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.model.StudyMode
 import java.time.LocalDate
@@ -10,6 +11,8 @@ data class ProgramInput(
     val studyMode: StudyMode,
     val startDate: LocalDate? = null,
     val expectedEndDate: LocalDate? = null,
+    /** Solo se conserva si [studyMode] es [StudyMode.DAY]; en otro caso se descarta. */
+    val dayShift: DayShift? = null,
 )
 
 enum class ProgramValidationError {
@@ -28,6 +31,10 @@ sealed interface ProgramResult {
     data object ProfileMissing : ProgramResult
     data object NotFound : ProgramResult
 }
+
+/** Horario efectivo: un horario diurno no tiene sentido en otra modalidad. */
+internal val ProgramInput.normalizedDayShift: DayShift?
+    get() = dayShift.takeIf { studyMode == StudyMode.DAY }
 
 internal object ProgramValidator {
 

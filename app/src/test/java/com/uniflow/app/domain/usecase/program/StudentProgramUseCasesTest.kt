@@ -1,6 +1,7 @@
 package com.uniflow.app.domain.usecase.program
 
 import com.uniflow.app.domain.common.IdGenerator
+import com.uniflow.app.domain.model.DayShift
 import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProfile
 import com.uniflow.app.domain.model.StudyMode
@@ -68,6 +69,24 @@ class StudentProgramUseCasesTest {
     fun crear_conInicioYFinIguales_esValido() = runTest {
         val day = LocalDate.of(2026, 6, 1)
         assertTrue(create()(ProgramInput("Curso", StudyMode.DAY, day, day)) is ProgramResult.Success)
+    }
+
+    @Test
+    fun crear_diurnaConHorario_loConserva() = runTest {
+        val input = ProgramInput("Medicina", StudyMode.DAY, dayShift = DayShift.MORNING_AND_AFTERNOON)
+        val program = (create()(input) as ProgramResult.Success).program
+        assertEquals(DayShift.MORNING_AND_AFTERNOON, program.dayShift)
+    }
+
+    @Test
+    fun horarioDiurno_seDescartaEnOtraModalidad() = runTest {
+        val created = (create()(ProgramInput("Derecho", StudyMode.SATURDAY, dayShift = DayShift.MORNING)) as ProgramResult.Success).program
+        assertEquals(null, created.dayShift)
+
+        create()(ProgramInput("Ingeniería", StudyMode.DAY, dayShift = DayShift.AFTERNOON))
+        val edited = (UpdateStudentProgramUseCase(programs, later)("prog-2", ProgramInput("Ingeniería", StudyMode.ONLINE, dayShift = DayShift.AFTERNOON)) as ProgramResult.Success).program
+        assertEquals(null, edited.dayShift)
+        assertEquals(null, programs.getProgram("prog-2")?.dayShift)
     }
 
     @Test

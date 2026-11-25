@@ -8,7 +8,10 @@ import androidx.room.PrimaryKey
 import com.uniflow.app.data.local.profile.StudentProfileEntity
 
 /**
- * Tabla `student_program` (esquema v2).
+ * Tabla `student_program` (esquema v3; `day_shift` desde v3).
+ *
+ * - `day_shift`: horario de la modalidad diurna (clave estable o NULL). La regla de que solo
+ *   tenga valor con `study_mode = 'day'` la aplican los casos de uso.
  *
  * - `student_id` → `student_profile.id` con RESTRICT: borrar el perfil no puede eliminar
  *   programas ni su historial en cascada.
@@ -39,6 +42,8 @@ data class StudentProgramEntity(
     val customProgramName: String?,
     @ColumnInfo(name = "study_mode")
     val studyMode: String,
+    @ColumnInfo(name = "day_shift")
+    val dayShift: String?,
     @ColumnInfo(name = "status")
     val status: String,
     @ColumnInfo(name = "start_date")

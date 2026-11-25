@@ -11,5 +11,6 @@ import androidx.room.migration.Migration
 object DatabaseMigrations {
     val ALL: Array<Migration> = arrayOf(
         Migration1To2,
+        Migration2To3,
     )
 }

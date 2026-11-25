@@ -1,5 +1,6 @@
 package com.uniflow.app.data.mapper
 
+import com.uniflow.app.domain.model.DayShift
 import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.model.StudyMode
@@ -35,9 +36,40 @@ class StudentProgramMapperTest {
     }
 
     @Test
+    fun clavesPersistidasDeHorarioDiurno_sonEstables() {
+        assertEquals(
+            mapOf(
+                DayShift.MORNING to "morning",
+                DayShift.AFTERNOON to "afternoon",
+                DayShift.MORNING_AND_AFTERNOON to "morning_afternoon",
+            ),
+            DayShift.entries.associateWith { it.dbValue },
+        )
+    }
+
+    @Test
     fun valoresDesconocidos_noSeSustituyenSilenciosamente() {
         assertThrows(IllegalStateException::class.java) { studyModeFromDb("weekend") }
         assertThrows(IllegalStateException::class.java) { programStatusFromDb("deleted") }
+        assertThrows(IllegalStateException::class.java) { dayShiftFromDb("night") }
+    }
+
+    @Test
+    fun idaYVuelta_conservaElHorarioDiurno() {
+        val program = StudentProgram(
+            id = "p2",
+            studentId = "perfil",
+            customProgramName = "Medicina",
+            studyMode = StudyMode.DAY,
+            dayShift = DayShift.MORNING_AND_AFTERNOON,
+            status = ProgramStatus.ACTIVE,
+            startDate = null,
+            expectedEndDate = null,
+            createdAt = Instant.EPOCH,
+            updatedAt = Instant.EPOCH,
+        )
+        assertEquals("morning_afternoon", program.toEntity().dayShift)
+        assertEquals(program, program.toEntity().toDomain())
     }
 
     @Test
@@ -63,7 +95,7 @@ class StudentProgramMapperTest {
     @Test
     fun fechasNulas_seConservanComoNulas() {
         val program = StudentProgram(
-            "p1", "perfil", "X", StudyMode.DAY, ProgramStatus.ACTIVE, null, null, Instant.EPOCH, Instant.EPOCH,
+            "p1", "perfil", "X", StudyMode.DAY, null, ProgramStatus.ACTIVE, null, null, Instant.EPOCH, Instant.EPOCH,
         )
         assertEquals(program, program.toEntity().toDomain())
     }

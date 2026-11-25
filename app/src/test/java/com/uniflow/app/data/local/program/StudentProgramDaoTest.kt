@@ -121,6 +121,7 @@ class StudentProgramDaoTest {
         studentId = studentId,
         customProgramName = name,
         studyMode = "day",
+        dayShift = null,
         status = status,
         startDate = startDate,
         expectedEndDate = expectedEndDate,

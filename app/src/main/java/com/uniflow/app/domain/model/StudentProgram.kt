@@ -16,6 +16,8 @@ data class StudentProgram(
     val customProgramName: String?,
     /** Modalidad de asistencia; independiente de la estructura de períodos del pensum. */
     val studyMode: StudyMode,
+    /** Horario dentro de la modalidad diurna; solo tiene valor si [studyMode] es [StudyMode.DAY]. */
+    val dayShift: DayShift? = null,
     val status: ProgramStatus,
     /** Fechas de calendario sin hora. */
     val startDate: LocalDate?,
@@ -29,7 +31,7 @@ data class StudentProgram(
  * pensum (semestres, trimestres...), que pertenece a los períodos curriculares.
  */
 enum class StudyMode {
-    /** Diaria / diurna. */
+    /** Diurna; su horario se indica con [DayShift]. */
     DAY,
     SATURDAY,
     SUNDAY,
@@ -37,6 +39,15 @@ enum class StudyMode {
     ONLINE,
     HYBRID,
     CUSTOM,
+}
+
+/** Horario de la modalidad diurna. Puede no indicarse. */
+enum class DayShift {
+    MORNING,
+    AFTERNOON,
+
+    /** Matutino y vespertino a la vez. */
+    MORNING_AND_AFTERNOON,
 }
 
 /**
