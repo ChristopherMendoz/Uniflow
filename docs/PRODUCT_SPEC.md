@@ -142,6 +142,8 @@ El flujo debe extraer, interpretar, validar y presentar los resultados para revi
    - **Prerrequisito:** la asignatura requerida debe estar aprobada.
    - **Correquisito:** la asignatura requerida debe haberse cursado en un período anterior, aunque no se haya aprobado. Cursarla en el mismo período no basta.
 
+     Basta con **cualquier intento anterior**, también uno reprobado. Volver a inscribir la asignatura requerida más adelante, incluso en el mismo período que la objetivo, no invalida el correquisito ya cumplido. Ejemplo: se cursa Programación y se reprueba. Un período después se puede inscribir Analítica junto con Programación (repetida): el correquisito se cumple por el intento anterior.
+
    Una misma alternativa puede combinar ambos tipos (por ejemplo, haber aprobado A y haber cursado B). Diseño en `DATABASE_SCHEMA.md` §7.
 7. Una regla incumplida debe generar una explicación; no debe bloquear universalmente toda planificación.
 8. Las reglas de créditos, notas mínimas y promedio deben ser configurables.
