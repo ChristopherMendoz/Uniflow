@@ -99,4 +99,13 @@ class StudentProgramMapperTest {
         )
         assertEquals(program, program.toEntity().toDomain())
     }
+
+    @Test
+    fun idaYVuelta_conservaLasReferenciasAlCatalogo() {
+        val program = StudentProgram(
+            "p3", "perfil", "Sistemas", StudyMode.DAY, null, ProgramStatus.ACTIVE, null, null, Instant.EPOCH, Instant.EPOCH,
+            universityId = "uni", facultyId = "fcys", academicProgramId = "sist",
+        )
+        assertEquals(program, program.toEntity().toDomain())
+    }
 }

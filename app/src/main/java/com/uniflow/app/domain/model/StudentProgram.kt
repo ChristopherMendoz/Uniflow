@@ -24,6 +24,10 @@ data class StudentProgram(
     val expectedEndDate: LocalDate?,
     val createdAt: Instant,
     val updatedAt: Instant,
+    /** Referencias opcionales al catálogo institucional (solo lectura); se eligen en #22. */
+    val universityId: String? = null,
+    val facultyId: String? = null,
+    val academicProgramId: String? = null,
 )
 
 /**

@@ -392,7 +392,7 @@ Diseño concreto de las tablas curriculares de M3 (issues #13–#22), aprobado p
 
 ### 7.2 Tablas
 
-Las tablas del catálogo institucional (`country`, `university`, `faculty`, `academic_program`) se diseñan en #13 con las mismas reglas:
+Las tablas del catálogo institucional (`country`, `university`, `faculty`, `academic_program`) siguen las mismas reglas y están implementadas desde el esquema v4 (§8):
 - IDs estables del catálogo.
 - Sin borrado físico de filas referenciadas; se marcan como retiradas.
 - FK `RESTRICT`.
@@ -548,6 +548,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 1 | Tabla `student_profile` (issue #5) | Esquema inicial; no requiere migración |
 | 2 | Tabla `student_program` (issue #9) | `Migration1To2`: crea la tabla y su índice; no modifica `student_profile` |
 | 3 | Columna `student_program.day_shift` (issue #10) | `Migration2To3`: `ALTER TABLE … ADD COLUMN`; los programas existentes quedan con `NULL` (sin horario indicado) |
+| 4 | Catálogo institucional y referencias desde `student_program` (issue #13) | `Migration3To4`: crea las cuatro tablas vacías y añade tres columnas FK opcionales con `ALTER TABLE … ADD COLUMN … REFERENCES`; los programas existentes quedan sin referencias |
 
 ### Versión 1
 
@@ -598,4 +599,26 @@ Decisiones:
 - **El horario es un atributo de la modalidad diurna,** no una modalidad nueva. Así `study_mode` conserva sus valores y el filtro "diurna" incluye todos los horarios.
 - **Invariante:** `day_shift` solo tiene valor si `study_mode = 'day'`. La aplican los casos de uso de creación y edición (al cambiar a otra modalidad se descarta). No hay `CHECK` en SQLite porque Room no lo declara en las entidades; la regla está cubierta por pruebas.
 - **Opcional:** el estudiante puede no indicarlo, y los programas creados antes de v3 quedan sin horario.
+
+### Versión 4
+
+Catálogo institucional (§3.2, §7). Son datos de referencia compartidos y de solo lectura para el estudiante:
+- `CatalogDao` y `CatalogRepository` solo exponen consultas; una prueba impide añadir escrituras al DAO.
+- La carga del contenido llega con el cargador del catálogo (#21).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `country` | `id`, `iso_code` (ISO 3166-1 alfa-2), `name` | `UNIQUE(iso_code)` |
+| `university` | `id`, `country_id`, `name`, `short_name?`, `website?`, `source_status`, `status` | FK `country_id` `RESTRICT`, indexada |
+| `faculty` | `id`, `university_id`, `name`, `status` | FK `university_id` `RESTRICT`, indexada |
+| `academic_program` | `id`, `university_id`, `faculty_id?`, `name`, `degree_title?`, `description?`, `source_status`, `status` | FK `university_id` y `faculty_id` `RESTRICT`, indexadas |
+
+`student_program` añade `university_id`, `faculty_id` y `academic_program_id` (TEXT, opcionales), con FK `RESTRICT` al catálogo e índice cada una. Su coherencia (que la facultad y la carrera pertenezcan a la universidad) la validará el caso de uso de selección (#22).
+
+Decisiones:
+
+- **IDs del catálogo:** cadenas estables definidas por el catálogo (p. ej. `ni-uni`), no UUID locales. Permiten una carga idempotente y referencias estables entre versiones del catálogo.
+- **`source_status`:** `verified` (revisado contra una fuente institucional) o `unverified`. Una contribución no se marca como verificada automáticamente (CATALOG_AND_BACKUP §3).
+- **`status`:** `active` o `withdrawn`. Las entradas no se borran si pueden estar referenciadas, porque `RESTRICT` lo impide; se retiran. Los listados para nuevas selecciones solo muestran las activas, y las consultas por ID devuelven también las retiradas.
+- **Países:** sin `status`. Retirar un país no es un caso previsto.
 

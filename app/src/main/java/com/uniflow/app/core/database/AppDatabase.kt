@@ -2,6 +2,11 @@ package com.uniflow.app.core.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import com.uniflow.app.data.local.catalog.AcademicProgramEntity
+import com.uniflow.app.data.local.catalog.CatalogDao
+import com.uniflow.app.data.local.catalog.CountryEntity
+import com.uniflow.app.data.local.catalog.FacultyEntity
+import com.uniflow.app.data.local.catalog.UniversityEntity
 import com.uniflow.app.data.local.profile.StudentProfileDao
 import com.uniflow.app.data.local.profile.StudentProfileEntity
 import com.uniflow.app.data.local.program.StudentProgramDao
@@ -20,6 +25,10 @@ import com.uniflow.app.data.local.program.StudentProgramEntity
     entities = [
         StudentProfileEntity::class,
         StudentProgramEntity::class,
+        CountryEntity::class,
+        UniversityEntity::class,
+        FacultyEntity::class,
+        AcademicProgramEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -30,8 +39,10 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun studentProgramDao(): StudentProgramDao
 
+    abstract fun catalogDao(): CatalogDao
+
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val NAME = "uniflow.db"
     }
 }

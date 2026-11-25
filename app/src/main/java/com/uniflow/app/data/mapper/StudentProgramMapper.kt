@@ -60,6 +60,9 @@ internal fun StudentProgramEntity.toDomain(): StudentProgram = StudentProgram(
     expectedEndDate = expectedEndDate?.let(LocalDate::ofEpochDay),
     createdAt = Instant.ofEpochMilli(createdAt),
     updatedAt = Instant.ofEpochMilli(updatedAt),
+    universityId = universityId,
+    facultyId = facultyId,
+    academicProgramId = academicProgramId,
 )
 
 internal fun StudentProgram.toEntity(): StudentProgramEntity = StudentProgramEntity(
@@ -73,4 +76,7 @@ internal fun StudentProgram.toEntity(): StudentProgramEntity = StudentProgramEnt
     expectedEndDate = expectedEndDate?.toEpochDay(),
     createdAt = createdAt.toEpochMilli(),
     updatedAt = updatedAt.toEpochMilli(),
+    universityId = universityId,
+    facultyId = facultyId,
+    academicProgramId = academicProgramId,
 )
