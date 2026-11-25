@@ -22,6 +22,8 @@ interface CurriculumRepository {
     suspend fun getVersion(id: String): CurriculumVersion?
     suspend fun getPeriod(id: String): CurriculumPeriod?
 
+    suspend fun getSubject(id: String): Subject?
+
     /** Crea el pensum y su primera versión en una sola transacción. */
     suspend fun createCurriculumWithVersion(curriculum: Curriculum, version: CurriculumVersion)
     suspend fun createVersion(version: CurriculumVersion)

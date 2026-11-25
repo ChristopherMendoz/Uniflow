@@ -38,6 +38,8 @@ class LocalCurriculumRepository @Inject constructor(
 
     override suspend fun getVersion(id: String): CurriculumVersion? = withContext(ioDispatcher) { dao.getVersion(id)?.toDomain() }
 
+    override suspend fun getSubject(id: String): Subject? = withContext(ioDispatcher) { dao.getSubject(id)?.toDomain() }
+
     override suspend fun getPeriod(id: String): CurriculumPeriod? = withContext(ioDispatcher) { dao.getPeriod(id)?.toDomain() }
 
     override suspend fun createCurriculumWithVersion(curriculum: Curriculum, version: CurriculumVersion) =

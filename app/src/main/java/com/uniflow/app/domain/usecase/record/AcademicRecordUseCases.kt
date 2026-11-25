@@ -1,0 +1,208 @@
+package com.uniflow.app.domain.usecase.record
+
+import com.uniflow.app.domain.common.IdGenerator
+import com.uniflow.app.domain.common.TransactionRunner
+import com.uniflow.app.domain.model.AcademicHistory
+import com.uniflow.app.domain.model.AcademicRecord
+import com.uniflow.app.domain.model.AttemptStatus
+import com.uniflow.app.domain.model.CourseAttempt
+import com.uniflow.app.domain.model.CurriculumOrigin
+import com.uniflow.app.domain.repository.AcademicPeriodRepository
+import com.uniflow.app.domain.repository.AcademicRecordRepository
+import com.uniflow.app.domain.repository.CurriculumRepository
+import com.uniflow.app.domain.repository.StudentProfileRepository
+import com.uniflow.app.domain.repository.StudentProgramRepository
+import kotlinx.coroutines.flow.Flow
+import java.time.Clock
+import javax.inject.Inject
+
+/** Datos de un intento tal como los introduce el estudiante. */
+data class AttemptInput(
+    val academicPeriodId: String? = null,
+    val status: AttemptStatus,
+    val notes: String? = null,
+)
+
+enum class AttemptValidationError {
+    /** La asignatura es personal de otro programa. */
+    SUBJECT_NOT_IN_PROGRAM,
+
+    /** El período no existe o pertenece a otro programa. */
+    PERIOD_NOT_IN_PROGRAM,
+
+    /** Ya hay otro intento de la asignatura en ese período. */
+    PERIOD_ALREADY_USED,
+
+    /** Hay un intento en curso: primero se registra su resultado. */
+    ATTEMPT_IN_PROGRESS,
+
+    /** La asignatura ya está aprobada o exonerada. */
+    ALREADY_APPROVED,
+
+    /** En curso, aprobada o exonerada solo puede serlo el último intento. */
+    STATUS_ONLY_FOR_LAST,
+
+    /** Solo se puede eliminar el último intento, para no dejar huecos en la numeración. */
+    NOT_LAST_ATTEMPT,
+}
+
+sealed interface AcademicRecordResult<out T> {
+    data class Success<T>(val value: T) : AcademicRecordResult<T>
+    data class Invalid(val errors: Set<AttemptValidationError>) : AcademicRecordResult<Nothing>
+    data object NotFound : AcademicRecordResult<Nothing>
+}
+
+/** Normaliza las notas: sin espacios sobrantes y `null` si quedan vacías. */
+private fun String?.cleanNotes(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
+
+/** Comprueba que el período, si se indica, sea del programa. */
+private suspend fun AcademicPeriodRepository.periodError(periodId: String?, programId: String): AttemptValidationError? {
+    if (periodId == null) return null
+    val period = getPeriod(periodId)
+    return if (period?.studentProgramId == programId) null else AttemptValidationError.PERIOD_NOT_IN_PROGRAM
+}
+
+/**
+ * Registra un intento nuevo de una asignatura en un programa, creando su registro si es el
+ * primero, y recalcula el estado consolidado. Todo en una transacción: los intentos anteriores
+ * no se modifican.
+ */
+class RegisterAttemptUseCase @Inject constructor(
+    private val profileRepository: StudentProfileRepository,
+    private val programRepository: StudentProgramRepository,
+    private val curriculumRepository: CurriculumRepository,
+    private val periodRepository: AcademicPeriodRepository,
+    private val recordRepository: AcademicRecordRepository,
+    private val transactionRunner: TransactionRunner,
+    private val idGenerator: IdGenerator,
+    private val clock: Clock,
+) {
+    suspend operator fun invoke(programId: String, subjectId: String, input: AttemptInput): AcademicRecordResult<CourseAttempt> =
+        transactionRunner.run {
+            val profile = profileRepository.getProfile() ?: return@run AcademicRecordResult.NotFound
+            programRepository.getProgram(programId)?.takeIf { it.studentId == profile.id }
+                ?: return@run AcademicRecordResult.NotFound
+            val subject = curriculumRepository.getSubject(subjectId) ?: return@run AcademicRecordResult.NotFound
+
+            val history = recordRepository.getHistory(programId, subjectId)
+            val last = history?.attempts?.lastOrNull()
+            val errors = buildSet {
+                if (subject.origin == CurriculumOrigin.CUSTOM && subject.ownerProgramId != programId) {
+                    add(AttemptValidationError.SUBJECT_NOT_IN_PROGRAM)
+                }
+                periodRepository.periodError(input.academicPeriodId, programId)?.let(::add)
+                if (last?.status == AttemptStatus.IN_PROGRESS) add(AttemptValidationError.ATTEMPT_IN_PROGRESS)
+                if (last?.status?.isApproved == true) add(AttemptValidationError.ALREADY_APPROVED)
+                if (input.academicPeriodId != null && history?.attempts?.any { it.academicPeriodId == input.academicPeriodId } == true) {
+                    add(AttemptValidationError.PERIOD_ALREADY_USED)
+                }
+            }
+            if (errors.isNotEmpty()) return@run AcademicRecordResult.Invalid(errors)
+
+            val now = clock.instant()
+            val record = history?.record ?: AcademicRecord(
+                id = idGenerator.newId(),
+                studentProgramId = programId,
+                subjectId = subjectId,
+                currentStatus = input.status,
+                createdAt = now,
+                updatedAt = now,
+            ).also { recordRepository.createRecord(it) }
+
+            val attempt = CourseAttempt(
+                id = idGenerator.newId(),
+                academicRecordId = record.id,
+                academicPeriodId = input.academicPeriodId,
+                attemptNumber = (last?.attemptNumber ?: 0) + 1,
+                status = input.status,
+                notes = input.notes.cleanNotes(),
+                createdAt = now,
+                updatedAt = now,
+            )
+            recordRepository.createAttempt(attempt)
+            // El nuevo intento es el último: su estado es el consolidado.
+            recordRepository.updateRecordStatus(record.id, attempt.status, now)
+            AcademicRecordResult.Success(attempt)
+        }
+}
+
+/**
+ * Corrige un intento: su resultado, período o notas (p. ej. pasar de "en curso" a "aprobada").
+ * No cambia su número ni toca los demás intentos; recalcula el estado consolidado.
+ */
+class UpdateAttemptUseCase @Inject constructor(
+    private val periodRepository: AcademicPeriodRepository,
+    private val recordRepository: AcademicRecordRepository,
+    private val transactionRunner: TransactionRunner,
+    private val clock: Clock,
+) {
+    suspend operator fun invoke(attemptId: String, input: AttemptInput): AcademicRecordResult<CourseAttempt> =
+        transactionRunner.run {
+            val attempt = recordRepository.getAttempt(attemptId) ?: return@run AcademicRecordResult.NotFound
+            val history = recordRepository.getHistoryById(attempt.academicRecordId) ?: return@run AcademicRecordResult.NotFound
+            val isLast = history.attempts.last().id == attemptId
+            val errors = buildSet {
+                periodRepository.periodError(input.academicPeriodId, history.record.studentProgramId)?.let(::add)
+                if (!isLast && input.status.isOnlyAllowedLast) add(AttemptValidationError.STATUS_ONLY_FOR_LAST)
+                if (input.academicPeriodId != null &&
+                    history.attempts.any { it.id != attemptId && it.academicPeriodId == input.academicPeriodId }
+                ) {
+                    add(AttemptValidationError.PERIOD_ALREADY_USED)
+                }
+            }
+            if (errors.isNotEmpty()) return@run AcademicRecordResult.Invalid(errors)
+
+            val now = clock.instant()
+            val updated = attempt.copy(
+                academicPeriodId = input.academicPeriodId,
+                status = input.status,
+                notes = input.notes.cleanNotes(),
+                updatedAt = now,
+            )
+            if (!recordRepository.updateAttempt(updated)) return@run AcademicRecordResult.NotFound
+            if (isLast) recordRepository.updateRecordStatus(history.record.id, updated.status, now)
+            AcademicRecordResult.Success(updated)
+        }
+}
+
+/**
+ * Elimina el último intento (para corregir un error). Si era el único, también el registro: la
+ * asignatura vuelve a estar pendiente. Si no, el estado consolidado pasa a ser el del anterior.
+ */
+class DeleteLastAttemptUseCase @Inject constructor(
+    private val recordRepository: AcademicRecordRepository,
+    private val transactionRunner: TransactionRunner,
+    private val clock: Clock,
+) {
+    suspend operator fun invoke(attemptId: String): AcademicRecordResult<Unit> = transactionRunner.run {
+        val attempt = recordRepository.getAttempt(attemptId) ?: return@run AcademicRecordResult.NotFound
+        val history = recordRepository.getHistoryById(attempt.academicRecordId) ?: return@run AcademicRecordResult.NotFound
+        if (history.attempts.last().id != attemptId) {
+            return@run AcademicRecordResult.Invalid(setOf(AttemptValidationError.NOT_LAST_ATTEMPT))
+        }
+
+        recordRepository.deleteAttempt(attemptId)
+        val previous = history.attempts.dropLast(1).lastOrNull()
+        if (previous == null) {
+            recordRepository.deleteRecord(history.record.id)
+        } else {
+            recordRepository.updateRecordStatus(history.record.id, previous.status, clock.instant())
+        }
+        AcademicRecordResult.Success(Unit)
+    }
+}
+
+/** Historial de una asignatura en un programa; `null` mientras esté pendiente (sin intentos). */
+class ObserveAcademicHistoryUseCase @Inject constructor(
+    private val recordRepository: AcademicRecordRepository,
+) {
+    operator fun invoke(programId: String, subjectId: String): Flow<AcademicHistory?> =
+        recordRepository.observeHistory(programId, subjectId)
+}
+
+/** Estado consolidado de cada asignatura cursada en un programa. */
+class ObserveAcademicRecordsUseCase @Inject constructor(
+    private val recordRepository: AcademicRecordRepository,
+) {
+    operator fun invoke(programId: String): Flow<List<AcademicRecord>> = recordRepository.observeRecords(programId)
+}

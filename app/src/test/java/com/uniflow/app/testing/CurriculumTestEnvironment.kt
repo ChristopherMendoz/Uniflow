@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.uniflow.app.core.database.AppDatabase
 import com.uniflow.app.data.local.RoomTransactionRunner
 import com.uniflow.app.data.repository.LocalAcademicPeriodRepository
+import com.uniflow.app.data.repository.LocalAcademicRecordRepository
 import com.uniflow.app.data.repository.LocalCurriculumRepository
 import com.uniflow.app.data.repository.LocalRequirementRepository
 import com.uniflow.app.data.repository.LocalStudentCurriculumRepository
@@ -25,6 +26,11 @@ import com.uniflow.app.domain.usecase.period.GetAcademicPeriodUseCase
 import com.uniflow.app.domain.usecase.period.ObserveAcademicPeriodsUseCase
 import com.uniflow.app.domain.usecase.period.SetAcademicPeriodStatusUseCase
 import com.uniflow.app.domain.usecase.period.UpdateAcademicPeriodUseCase
+import com.uniflow.app.domain.usecase.record.DeleteLastAttemptUseCase
+import com.uniflow.app.domain.usecase.record.ObserveAcademicHistoryUseCase
+import com.uniflow.app.domain.usecase.record.ObserveAcademicRecordsUseCase
+import com.uniflow.app.domain.usecase.record.RegisterAttemptUseCase
+import com.uniflow.app.domain.usecase.record.UpdateAttemptUseCase
 import com.uniflow.app.domain.usecase.curriculum.AddCurriculumPeriodUseCase
 import com.uniflow.app.domain.usecase.curriculum.AddSubjectEquivalenceUseCase
 import com.uniflow.app.domain.usecase.curriculum.DeleteRequirementGroupUseCase
@@ -115,6 +121,14 @@ internal class CurriculumTestEnvironment(
     val deleteAcademicPeriod = DeleteAcademicPeriodUseCase(periods)
     val getAcademicPeriod = GetAcademicPeriodUseCase(periods)
     val observeAcademicPeriods = ObserveAcademicPeriodsUseCase(observeActiveProgram, periods)
+
+    // Registro académico e intentos (#25)
+    val records = LocalAcademicRecordRepository(database.academicRecordDao(), io)
+    val registerAttempt = RegisterAttemptUseCase(profiles, programs, curricula, periods, records, RoomTransactionRunner(database), ids, clock)
+    val updateAttempt = UpdateAttemptUseCase(periods, records, RoomTransactionRunner(database), clock)
+    val deleteLastAttempt = DeleteLastAttemptUseCase(records, RoomTransactionRunner(database), clock)
+    val observeAcademicHistory = ObserveAcademicHistoryUseCase(records)
+    val observeAcademicRecords = ObserveAcademicRecordsUseCase(records)
 
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {
         if (profiles.getProfile() == null) profiles.createProfile(StudentProfile("perfil", "Ana", now, now))

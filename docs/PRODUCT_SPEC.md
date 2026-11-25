@@ -86,6 +86,14 @@ El sistema debe conservar cada intento real. Una reprobación anterior no desapa
 
 UniFlow **no registra calificaciones ni calcula promedios**. Cada intento guarda solo su resultado (aprobada, reprobada, retirada, etc.), porque muchas universidades no publican la nota hasta el examen final o solo informan si se aprobó. El estudiante marca el resultado directamente; la app no lo deduce de una nota.
 
+Reglas de los intentos (decididas el 2026-11-25):
+- **Resultados de un intento:** en curso, aprobada, exonerada, reprobada o retirada. **Exonerada** (aprobar sin examen final) cuenta como aprobada.
+- **Estado consolidado:** es el del último intento. Una asignatura sin intentos está pendiente.
+- **Nuevo intento:** no se puede añadir mientras haya uno en curso (primero se registra su resultado) ni si la asignatura ya está aprobada o exonerada. Por eso, solo el último intento puede estar en curso, aprobado o exonerado; los anteriores son reprobados o retirados.
+- **Una vez por período:** una asignatura no se cursa dos veces en el mismo período real.
+- **Correcciones:** se puede editar el resultado, el período y las notas de cualquier intento, respetando lo anterior. Solo se puede eliminar el último, para no dejar huecos en la numeración.
+- **Planificada y convalidada:** planificar una asignatura (M5) no crea un intento. Las convalidaciones son registros aparte (#27).
+
 ### 5.4 Planificación curricular
 - Consultar materias pendientes y disponibles.
 - Evaluar prerrequisitos.
@@ -144,7 +152,7 @@ El flujo debe extraer, interpretar, validar y presentar los resultados para revi
    - **Prerrequisito:** la asignatura requerida debe estar aprobada.
    - **Correquisito:** la asignatura requerida debe haberse cursado en un período anterior, aunque no se haya aprobado. Cursarla en el mismo período no basta.
 
-     Basta con **cualquier intento anterior**, también uno reprobado. Volver a inscribir la asignatura requerida más adelante, incluso en el mismo período que la objetivo, no invalida el correquisito ya cumplido. Ejemplo: se cursa Programación y se reprueba. Un período después se puede inscribir Analítica junto con Programación (repetida): el correquisito se cumple por el intento anterior.
+     Basta con **cualquier intento anterior**, también uno reprobado. Volver a inscribir la asignatura requerida más adelante, incluso en el mismo período que la objetivo, no invalida el correquisito ya cumplido. Ejemplo: se cursa Programación y se reprueba. Un período después se puede inscribir Analítica junto con Programación (repetida): el correquisito se cumple por el intento anterior. Un **retiro** no cuenta como cursada, ni un intento todavía en curso.
 
    Una misma alternativa puede combinar ambos tipos (por ejemplo, haber aprobado A y haber cursado B). Diseño en `DATABASE_SCHEMA.md` §7.
 7. Una regla incumplida debe generar una explicación; no debe bloquear universalmente toda planificación.

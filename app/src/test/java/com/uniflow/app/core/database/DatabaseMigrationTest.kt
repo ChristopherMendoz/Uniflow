@@ -418,6 +418,59 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion10A11_creaElRegistroAcademicoSinTocarLoExistente() {
+        helper.createDatabase(TEST_DB, 10).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
+                    "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Programa', 'saturday', 'active', NULL, NULL, 3000, 3000, NULL, NULL, NULL, NULL)",
+            )
+            execSQL(
+                "INSERT INTO subject (id, origin, owner_program_id, code, name, description, default_credits) " +
+                    "VALUES ('mat', 'custom', 'prog-1', NULL, 'Matemática', NULL, 4)",
+            )
+            execSQL(
+                "INSERT INTO academic_period (id, student_program_id, name, period_type, start_date, end_date, status, created_at, updated_at) " +
+                    "VALUES ('p1', 'prog-1', '2026 – I', 'semester', 20500, NULL, 'in_progress', 1, 1)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 11, true, Migration10To11)
+
+        db.query("SELECT name, default_credits FROM subject").use { it.moveToFirst(); assertEquals("Matemática", it.getString(0)); assertEquals(4, it.getInt(1)) }
+        db.query("SELECT name, start_date, status FROM academic_period").use {
+            it.moveToFirst()
+            assertEquals("2026 – I", it.getString(0))
+            assertEquals(20500L, it.getLong(1))
+            assertEquals("in_progress", it.getString(2))
+        }
+        db.query("SELECT COUNT(*) FROM academic_record").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+
+        db.execSQL("PRAGMA foreign_keys = ON")
+        db.execSQL(
+            "INSERT INTO academic_record (id, student_program_id, subject_id, current_status, created_at, updated_at) " +
+                "VALUES ('r1', 'prog-1', 'mat', 'failed', 1, 1)",
+        )
+        db.execSQL(
+            "INSERT INTO course_attempt (id, academic_record_id, academic_period_id, attempt_number, status, notes, created_at, updated_at) " +
+                "VALUES ('a1', 'r1', 'p1', 1, 'failed', NULL, 1, 1)",
+        )
+        assertThrows(SQLiteConstraintException::class.java) {
+            db.execSQL(
+                "INSERT INTO course_attempt (id, academic_record_id, academic_period_id, attempt_number, status, notes, created_at, updated_at) " +
+                    "VALUES ('a2', 'r1', NULL, 1, 'passed', NULL, 1, 1)",
+            )
+        }
+        // El historial protege el período, la asignatura y el registro.
+        assertThrows(SQLiteConstraintException::class.java) { db.execSQL("DELETE FROM academic_period WHERE id = 'p1'") }
+        assertThrows(SQLiteConstraintException::class.java) { db.execSQL("DELETE FROM subject WHERE id = 'mat'") }
+        assertThrows(SQLiteConstraintException::class.java) { db.execSQL("DELETE FROM academic_record WHERE id = 'r1'") }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(

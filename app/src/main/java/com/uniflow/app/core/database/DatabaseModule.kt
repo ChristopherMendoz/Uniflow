@@ -9,6 +9,7 @@ import com.uniflow.app.data.local.curriculum.RequirementDao
 import com.uniflow.app.data.local.curriculum.StudentCurriculumDao
 import com.uniflow.app.data.local.period.AcademicPeriodDao
 import com.uniflow.app.data.local.profile.StudentProfileDao
+import com.uniflow.app.data.local.record.AcademicRecordDao
 import com.uniflow.app.data.local.program.StudentProgramDao
 import dagger.Module
 import dagger.Provides
@@ -53,4 +54,7 @@ internal object DatabaseModule {
 
     @Provides
     fun provideAcademicPeriodDao(database: AppDatabase): AcademicPeriodDao = database.academicPeriodDao()
+
+    @Provides
+    fun provideAcademicRecordDao(database: AppDatabase): AcademicRecordDao = database.academicRecordDao()
 }
