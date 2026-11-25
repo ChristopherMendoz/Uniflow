@@ -164,6 +164,59 @@
     <string name="subject_equivalences_title">Equivalencias</string>
     <string name="subject_equivalence">Cuenta como esta asignatura: %1$s</string>
 
+    <!-- Editor de pensum -->
+    <string name="plan_edit">Editar pensum</string>
+    <string name="editor_title">Editar pensum</string>
+    <string name="editor_not_editable_title">Este pensum no se puede editar</string>
+    <string name="editor_not_editable_message">Los pensums del catálogo no se modifican. Más adelante podrás crear una copia personal para adaptarla.</string>
+    <string name="editor_add_period">Añadir período</string>
+    <string name="editor_add_subject">Añadir asignatura</string>
+    <string name="editor_empty_title">Empieza por los períodos</string>
+    <string name="editor_empty_message">Añade los semestres, cuatrimestres, años u otros períodos de tu plan y luego sus asignaturas.</string>
+    <string name="editor_period_actions">Acciones de %1$s</string>
+    <string name="editor_move_up">Subir %1$s</string>
+    <string name="editor_move_down">Bajar %1$s</string>
+    <string name="editor_rename">Editar %1$s</string>
+    <string name="editor_delete">Eliminar %1$s</string>
+    <string name="editor_period_dialog_new">Nuevo período</string>
+    <string name="editor_period_dialog_edit">Editar período</string>
+    <string name="editor_period_name">Nombre del período</string>
+    <string name="editor_period_name_hint">Por ejemplo: Semestre 1</string>
+    <string name="editor_period_name_required">Escribe el nombre del período.</string>
+    <string name="editor_period_type">Tipo de período</string>
+    <string name="period_type_semester">Semestre</string>
+    <string name="period_type_trimester">Trimestre</string>
+    <string name="period_type_quadrimester">Cuatrimestre</string>
+    <string name="period_type_year">Año</string>
+    <string name="period_type_block">Bloque</string>
+    <string name="period_type_other">Otro</string>
+    <string name="editor_delete_period_title">¿Eliminar el período?</string>
+    <string name="editor_delete_period_message">Se eliminará «%1$s». Esta acción no se puede deshacer.</string>
+    <string name="editor_delete_subject_title">¿Eliminar la asignatura?</string>
+    <string name="editor_delete_subject_message">Se eliminará «%1$s» del pensum, junto con sus requisitos y equivalencias. Esta acción no se puede deshacer.</string>
+    <string name="editor_delete_confirm">Eliminar</string>
+    <string name="editor_save">Guardar</string>
+    <string name="editor_blocked_title">No se puede eliminar</string>
+    <string name="editor_blocked_period_has_subjects">El período tiene asignaturas: %1$s. Muévelas a otro período o elimínalas primero.</string>
+    <string name="editor_blocked_subject_required">Es requisito de: %1$s. Quita primero esos requisitos.</string>
+    <string name="editor_blocked_dependent_data">Hay datos que dependen de este elemento (por ejemplo, historial académico). No se eliminó nada.</string>
+    <string name="editor_action_failed">No se pudo completar el cambio. Inténtalo de nuevo.</string>
+
+    <string name="subject_form_new_title">Nueva asignatura</string>
+    <string name="subject_form_edit_title">Editar asignatura</string>
+    <string name="subject_form_name">Nombre de la asignatura</string>
+    <string name="subject_form_code">Código (opcional)</string>
+    <string name="subject_form_credits">Créditos (opcional)</string>
+    <string name="subject_form_description">Descripción (opcional)</string>
+    <string name="subject_form_notes">Notas (opcional)</string>
+    <string name="subject_form_period">Período del plan</string>
+    <string name="subject_form_name_required">Escribe el nombre de la asignatura.</string>
+    <string name="subject_form_credits_invalid">Escribe un número entero de 0 o más.</string>
+    <string name="subject_form_code_duplicate">Ya hay una asignatura con ese código en este pensum.</string>
+    <string name="subject_form_duplicate_in_period">Ya hay una asignatura con ese nombre en este período.</string>
+    <string name="subject_form_save_failed">No se pudieron guardar los cambios. Lo que escribiste se conserva; inténtalo de nuevo.</string>
+    <string name="subject_form_unknown_hint">Déjalo vacío si no lo sabes.</string>
+
     <!-- Componentes compartidos del sistema de diseño -->
     <string name="state_loading">Cargando…</string>
     <string name="state_retry">Reintentar</string>

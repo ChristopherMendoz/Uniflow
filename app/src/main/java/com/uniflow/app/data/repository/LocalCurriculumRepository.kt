@@ -1,9 +1,11 @@
 package com.uniflow.app.data.repository
 
+import android.database.sqlite.SQLiteConstraintException
 import com.uniflow.app.core.common.dispatcher.IoDispatcher
 import com.uniflow.app.data.local.curriculum.CurriculumDao
 import com.uniflow.app.data.mapper.toDomain
 import com.uniflow.app.data.mapper.toEntity
+import com.uniflow.app.domain.common.DeleteOutcome
 import com.uniflow.app.domain.model.Curriculum
 import com.uniflow.app.domain.model.CurriculumPeriod
 import com.uniflow.app.domain.model.CurriculumSubject
@@ -64,6 +66,27 @@ class LocalCurriculumRepository @Inject constructor(
 
     override suspend fun updatePlacedSubject(subject: Subject, placement: CurriculumSubject): Boolean =
         withContext(ioDispatcher) { dao.updatePlacedSubject(subject.toEntity(), placement.toEntity()) }
+
+    override suspend fun reorderPeriods(versionId: String, orderedPeriodIds: List<String>) =
+        withContext(ioDispatcher) { dao.reorderPeriods(orderedPeriodIds) }
+
+    override suspend fun deletePeriod(periodId: String): DeleteOutcome = withContext(ioDispatcher) {
+        deleteGuarded { dao.deletePeriodAndCompact(periodId) }
+    }
+
+    override suspend fun reorderSubjects(orderedCurriculumSubjectIds: List<String>) =
+        withContext(ioDispatcher) { dao.reorderSubjects(orderedCurriculumSubjectIds) }
+
+    override suspend fun deletePlacedSubject(curriculumSubjectId: String): DeleteOutcome = withContext(ioDispatcher) {
+        deleteGuarded { dao.deletePlacedSubject(curriculumSubjectId) }
+    }
+
+    /** Una restricción de la base (FK) que impide el borrado se informa como bloqueo, no como error genérico. */
+    private suspend fun deleteGuarded(delete: suspend () -> Int): DeleteOutcome = try {
+        if (delete() > 0) DeleteOutcome.DELETED else DeleteOutcome.NOT_FOUND
+    } catch (e: SQLiteConstraintException) {
+        DeleteOutcome.BLOCKED
+    }
 
     override suspend fun movePlacement(curriculumSubjectId: String, periodId: String?): CurriculumSubject? =
         withContext(ioDispatcher) { dao.movePlacement(curriculumSubjectId, periodId)?.toDomain() }

@@ -23,6 +23,9 @@ enum class CurriculumValidationError {
 
     /** El período indicado no pertenece a la versión de la asignatura. */
     PERIOD_NOT_IN_VERSION,
+
+    /** El nuevo orden no contiene exactamente los mismos elementos que el actual. */
+    ORDER_MISMATCH,
 }
 
 sealed interface CurriculumResult<out T> {
@@ -32,4 +35,22 @@ sealed interface CurriculumResult<out T> {
 
     /** El pensum es del catálogo o pertenece a otro programa: no se puede modificar. */
     data object NotEditable : CurriculumResult<Nothing>
+
+    /**
+     * La operación se bloquea para no perder datos relacionados. [relatedNames] explica cuáles
+     * (p. ej. las asignaturas que requieren a la que se quiere eliminar).
+     */
+    data class Blocked(val reason: BlockReason, val relatedNames: List<String> = emptyList()) : CurriculumResult<Nothing>
 }
+
+enum class BlockReason {
+    /** El período tiene asignaturas: hay que moverlas o eliminarlas antes. */
+    PERIOD_HAS_SUBJECTS,
+
+    /** La asignatura es requisito de otras: hay que quitar esos requisitos antes. */
+    SUBJECT_IS_REQUIRED,
+
+    /** La base de datos rechazó el borrado por datos que dependen de él (p. ej. historial académico). */
+    HAS_DEPENDENT_DATA,
+}
+

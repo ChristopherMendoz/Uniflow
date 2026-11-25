@@ -25,9 +25,17 @@ import com.uniflow.app.domain.usecase.curriculum.ConditionInput
 import com.uniflow.app.domain.usecase.curriculum.CreateAndAdoptEmptyCustomCurriculumUseCase
 import com.uniflow.app.domain.usecase.curriculum.CreateCustomCurriculumUseCase
 import com.uniflow.app.domain.usecase.curriculum.CurriculumResult
+import com.uniflow.app.domain.usecase.curriculum.DeleteCurriculumPeriodUseCase
+import com.uniflow.app.domain.usecase.curriculum.DeleteCurriculumSubjectUseCase
 import com.uniflow.app.domain.usecase.curriculum.GetCurriculumSubjectDetailUseCase
+import com.uniflow.app.domain.usecase.curriculum.MoveCurriculumSubjectUseCase
+import com.uniflow.app.domain.usecase.curriculum.ReorderCurriculumPeriodsUseCase
+import com.uniflow.app.domain.usecase.curriculum.ReorderCurriculumSubjectsUseCase
+import com.uniflow.app.domain.usecase.curriculum.UpdateCurriculumPeriodUseCase
+import com.uniflow.app.domain.usecase.curriculum.UpdateCurriculumSubjectUseCase
 import com.uniflow.app.domain.usecase.curriculum.ObserveCurriculumPlanUseCase
 import com.uniflow.app.domain.usecase.curriculum.RequirementResult
+import com.uniflow.app.domain.usecase.curriculum.SaveCurriculumSubjectEditUseCase
 import com.uniflow.app.domain.usecase.curriculum.SubjectInput
 import com.uniflow.app.domain.usecase.program.ObserveActiveProgramUseCase
 import kotlinx.coroutines.Dispatchers
@@ -68,6 +76,14 @@ internal class CurriculumTestEnvironment(
     val addPeriod = AddCurriculumPeriodUseCase(curricula, ids)
     val addSubject = AddSubjectToCurriculumUseCase(curricula, ids)
     val addRequirement = AddRequirementGroupUseCase(curricula, requirements, ids)
+    val reorderPeriods = ReorderCurriculumPeriodsUseCase(curricula)
+    val deletePeriod = DeleteCurriculumPeriodUseCase(curricula)
+    val reorderSubjects = ReorderCurriculumSubjectsUseCase(curricula)
+    val deleteSubject = DeleteCurriculumSubjectUseCase(curricula, requirements)
+    val updatePeriod = UpdateCurriculumPeriodUseCase(curricula)
+    val updateSubject = UpdateCurriculumSubjectUseCase(curricula)
+    val moveSubject = MoveCurriculumSubjectUseCase(curricula)
+    val saveSubjectEdit = SaveCurriculumSubjectEditUseCase(updateSubject, moveSubject, RoomTransactionRunner(database))
     val observePlan = ObserveCurriculumPlanUseCase(observeActiveProgram, associations, curricula, requirements)
     val subjectDetail = GetCurriculumSubjectDetailUseCase(observeActiveProgram, associations, curricula, requirements)
 

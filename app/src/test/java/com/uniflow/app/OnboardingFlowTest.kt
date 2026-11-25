@@ -186,6 +186,51 @@ class OnboardingFlowTest {
     }
 
     @Test
+    fun editorDePensum_construyeElPlanYSeConservaAlReabrir() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitForText(string(R.string.onboarding_title))
+            composeRule.onNode(hasSetTextAction()).performTextInput("Ana")
+            composeRule.onNodeWithText(string(R.string.onboarding_submit)).performClick()
+            waitForText(string(R.string.home_no_programs_title))
+            createProgramFrom(string(R.string.programs_add), "Ingeniería", R.string.study_mode_saturday)
+            waitForText(string(R.string.home_open_plan))
+            composeRule.onNodeWithText(string(R.string.home_open_plan)).performClick()
+            waitForText(string(R.string.plan_create_personal))
+            composeRule.onNodeWithText(string(R.string.plan_create_personal)).performClick()
+
+            // Plan vacío → editor → nuevo período.
+            waitForText(string(R.string.plan_edit))
+            composeRule.onNodeWithText(string(R.string.plan_edit)).performClick()
+            waitForText(string(R.string.editor_add_period))
+            composeRule.onNodeWithText(string(R.string.editor_add_period)).performClick()
+            waitForText(string(R.string.editor_period_dialog_new))
+            composeRule.onNode(hasSetTextAction()).performTextInput("Semestre 1")
+            composeRule.onNodeWithText(string(R.string.editor_save)).performClick()
+            // El nombre también está en el diálogo: se espera a que se cierre y aparezca la sección.
+            waitForNoText(string(R.string.editor_period_dialog_new))
+            waitForText(string(R.string.editor_add_subject))
+
+            // Nueva asignatura en ese período.
+            composeRule.onNodeWithText(string(R.string.editor_add_subject)).performScrollTo().performClick()
+            waitForText(string(R.string.subject_form_new_title))
+            waitForText(string(R.string.subject_form_name)) // El formulario termina de cargar los períodos.
+            composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("Programación I")
+            composeRule.onAllNodes(hasSetTextAction())[2].performTextInput("4")
+            composeRule.onNodeWithText(string(R.string.program_form_save)).performScrollTo().performClick()
+            waitForNoText(string(R.string.subject_form_new_title))
+            waitForText("Programación I")
+        }
+
+        // Al reabrir, el plan conserva el período y la asignatura.
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitForText(string(R.string.home_open_plan))
+            composeRule.onNodeWithText(string(R.string.home_open_plan)).performClick()
+            waitForText("Programación I")
+            composeRule.onNodeWithText("Semestre 1").assertExists()
+        }
+    }
+
+    @Test
     fun nombreVacio_muestraElErrorYNoSaleDelOnboarding() {
         ActivityScenario.launch(MainActivity::class.java).use {
             waitForText(string(R.string.onboarding_title))

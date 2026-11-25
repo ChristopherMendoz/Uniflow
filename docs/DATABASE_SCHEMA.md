@@ -675,9 +675,13 @@ Decisiones:
   - Editar la asignatura no lo modifica, y cursarla en otro período real (M4) tampoco.
   - Mover coloca la asignatura al final del período destino.
 - **Creación:** la asignatura personal se crea con el mismo `origin` y propietario que su pensum, junto con su ubicación, en una sola transacción, al final del período.
-- **Pendiente:**
-  - Reordenar y eliminar asignaturas y períodos, con el editor (#19).
-  - Limpiar las asignaturas personales sin ubicación, si llegara a ser necesario.
+- **Editor (#19):**
+  - **Reordenar períodos:** reasigna las secuencias 1..n en dos fases dentro de una transacción (primero valores negativos temporales), para no chocar con `UNIQUE(curriculum_version_id, sequence)`.
+  - **Eliminar un período:** solo si no tiene asignaturas; las secuencias restantes se compactan.
+  - **Eliminar una asignatura:** borra su ubicación (con sus requisitos y equivalencias en cascada) y la asignatura personal si ya no está en otro pensum.
+  - **Bloqueo:** se bloquea si es requisito de otras e indica cuáles. Si una FK de la base impide el borrado (por ejemplo, el historial de M4), se informa como bloqueo y no se borra nada.
+  - **Editar con cambio de período:** se guarda en una sola transacción (`SaveCurriculumSubjectEditUseCase`).
+- **Pendiente:** limpiar asignaturas personales sin ubicación que queden de versiones borradas, si llegara a ser necesario.
 
 ### Versión 7
 
