@@ -52,36 +52,35 @@ No requiere email, contraseña ni ID de proveedor. La cuenta cloud futura sería
 - `id`, `universityId`, `facultyId?`, `name`, `degreeTitle?`, `description?`
 
 `Curriculum`
-- `id`, `academicProgramId?`, `name`, `description?`, `isCustom`, `sourceStatus`
+- `id`, `origin` (catálogo o personal), `ownerProgramId?`, `academicProgramId?`, `name`, `description?`, `sourceStatus?`, `derivedFromVersionId?`
 
 `CurriculumVersion`
 - `id`, `curriculumId`, `versionLabel`, `effectiveFrom?`, `effectiveTo?`, `status`, `sourceRevision?`
 
 `CurriculumPeriod`
-- `id`, `curriculumVersionId`, `name`, `sequence`, `periodType`, `expectedDuration?`
+- `id`, `curriculumVersionId`, `name`, `sequence`, `periodType`
 
 `Subject`
-- `id`, `code?`, `name`, `description?`, `defaultCredits?`, `defaultHours?`
+- `id`, `origin`, `ownerProgramId?`, `code?`, `name`, `description?`, `defaultCredits?`
 
 `CurriculumSubject`
-- `id`, `curriculumVersionId`, `subjectId`, `curriculumPeriodId?`, `displayOrder`, `creditsOverride?`, `notes?`
+- `id`, `curriculumVersionId`, `subjectId`, `curriculumPeriodId?`, `displayOrder`, `credits?`, `notes?`, `sourceCurriculumSubjectId?`
 
 Una misma asignatura puede aparecer en distintos pensums. Los atributos específicos del pensum pertenecen a `CurriculumSubject`, no necesariamente a `Subject`.
 
-### 3.3 Reglas curriculares
-`CurriculumRequirement`
-- `id`
-- `curriculumVersionId`
-- `targetCurriculumSubjectId`
-- `requirementType` — prerequisite, corequisite, equivalent u otro tipo soportado
-- `groupId`
-- `operator` — AND/OR según modelo elegido
-- `requiredCurriculumSubjectId?`
-- `requiredSubjectId?`
-- `minimumGrade?`
-- `notes?`
+Los pensums del catálogo y los personales comparten estas tablas; `origin` los distingue. El diseño concreto, con claves, índices y políticas de borrado, está en §7.
 
-El diseño definitivo debe permitir expresar grupos de requisitos AND/OR y equivalencias sin almacenar reglas como texto libre imposible de validar. Si se necesita una tabla de grupos (`RequirementGroup`), incorporarla. Evitar referencias ambiguas y verificar que las relaciones no creen ciclos inválidos.
+### 3.3 Reglas curriculares
+`RequirementGroup`
+- `id`, `targetCurriculumSubjectId`, `displayOrder`
+
+`RequirementCondition`
+- `id`, `groupId`, `kind` (prerrequisito o correquisito), `requiredCurriculumSubjectId`
+
+`CurriculumSubjectEquivalence`
+- `id`, `curriculumSubjectId`, `equivalentCurriculumSubjectId`, `notes?`
+
+Los requisitos se expresan como **grupos alternativos**. Una asignatura puede cursarse si cumple al menos uno de sus grupos (OR), y un grupo se cumple si se cumplen todas sus condiciones (AND). Sin grupos, la asignatura no tiene requisitos. El diseño concreto y las reglas de validación están en §7.
 
 ### 3.4 Programas del estudiante
 `StudentProgram`
@@ -101,13 +100,12 @@ El diseño definitivo debe permitir expresar grupos de requisitos AND/OR y equiv
 `StudentCurriculum`
 - `id`
 - `studentProgramId`
-- `curriculumVersionId?`
-- `customCurriculumId?`
-- `versionLabel`
+- `curriculumVersionId`
 - `adoptedAt`
-- `isActive`
+- `endedAt?`
+- `activeFlag?`
 
-Regla: un programa debe tener una asociación curricular activa coherente. El pensum puede ser personalizado y no estar en el catálogo.
+Regla: un programa tiene como máximo una asociación curricular activa. El pensum puede ser personal y no estar en el catálogo; en ambos casos se referencia una `CurriculumVersion`, porque comparten tablas (§7).
 
 ### 3.5 Calendario académico real
 `AcademicPeriod`
@@ -331,6 +329,10 @@ AcademicProgram 1 ── N Curriculum
 Curriculum 1 ── N CurriculumVersion
 CurriculumVersion 1 ── N CurriculumPeriod
 CurriculumVersion N ── N Subject (through CurriculumSubject)
+CurriculumSubject 1 ── N RequirementGroup (como asignatura objetivo)
+RequirementGroup 1 ── N RequirementCondition ── 1 CurriculumSubject (requerida)
+CurriculumSubject N ── N CurriculumSubject (through CurriculumSubjectEquivalence)
+StudentProgram 1 ── N Curriculum / Subject personales (origin = custom)
 ```
 
 ## 5. Índices y restricciones
@@ -349,8 +351,8 @@ CurriculumVersion N ── N Subject (through CurriculumSubject)
 
 Restricciones:
 - Unicidad de `attemptNumber` dentro de un `AcademicRecord`.
-- Unicidad de secuencia dentro de una versión de pensum cuando corresponda.
-- Evitar duplicar la misma asignatura en el mismo período curricular, salvo que el plan lo permita explícitamente.
+- Unicidad de secuencia dentro de una versión de pensum (§7).
+- Una asignatura aparece una sola vez por versión de pensum (§7).
 - Claves foráneas con políticas `onDelete` deliberadas.
 - Evitar borrados en cascada que destruyan historial académico.
 - Validar reglas adicionales en dominio cuando SQLite no pueda expresarlas.
@@ -366,16 +368,161 @@ Restricciones:
 - Los registros de catálogo no se modifican mediante operaciones de progreso del estudiante.
 - Una modificación de pensum se registra como nueva versión o copia personal, no como mutación silenciosa.
 
-## 7. Decisiones pendientes antes de cerrar entidades Room
+## 7. Modelo curricular aprobado (issue #12)
 
-El agente debe convertir este modelo lógico en entidades Room definitivas, revisando:
-- Si las reglas AND/OR requieren tablas `RequirementGroup` y `RequirementCondition`.
-- Si el pensum personalizado utiliza las mismas tablas de catálogo con `isCustom` o tablas separadas.
-- Cómo modelar escala de notas, nota mínima y reglas de créditos por institución/programa.
-- Si se necesita una tabla de historial de cambios para modificaciones manuales.
-- Cómo versionar y validar el JSON temporal de importación.
+Diseño concreto de las tablas curriculares de M3 (issues #13–#22), aprobado por el usuario el 24 de noviembre de 2026. Se implementa por fases; cada issue añade sus tablas con una migración explícita. Sigue las convenciones de §8 (IDs `TEXT`, fechas de calendario como día de época, enums como claves `TEXT` estables).
 
-No implementar todas las tablas futuras en la primera iteración si todavía no hay casos de uso. Mantener el modelo coherente y crear tablas por fases.
+### 7.1 Decisiones
+
+| Tema | Decisión | Motivo |
+|---|---|---|
+| Requisitos AND/OR | **Grupos alternativos.** Basta cumplir un grupo (OR); dentro de un grupo, todas sus condiciones (AND) | Cubre los pensums reales ("A y B, o C"). Son dos tablas simples, fáciles de editar, validar, importar y explicar. Un árbol lógico anidado no lo requiere ningún caso documentado |
+| Tipos de condición | **Por condición**, no por grupo, para poder mezclarlos en un mismo grupo ("haber aprobado A **y** haber cursado B"): <br>• `passed` (**prerrequisito**): la asignatura requerida debe estar **aprobada**. <br>• `taken` (**correquisito**): la asignatura requerida debe haberse **cursado en un período anterior**, aprobada o no. Cursarla en el mismo período no basta. Lo cumple **cualquier intento anterior**, también uno reprobado, y repetir después la asignatura requerida (aunque sea en el mismo período que la objetivo) no lo invalida | Definición del usuario. El correquisito no exige aprobar, pero sí haber cursado antes, aunque la asignatura objetivo esté uno o dos períodos después |
+| Requisitos por créditos | **Fuera de alcance.** Solo hay condiciones por asignatura | Decisión del usuario. Si se necesitan, se añadirá un nuevo `kind` con migración |
+| Pensum personalizado | **Mismas tablas que el catálogo**, con `origin` = `catalog` o `custom` | Un solo código para la vista, los requisitos y el historial, sin relaciones polimórficas. El aislamiento se garantiza con reglas, no con tablas espejo |
+| Cambios de pensum | **Los pensums del catálogo nunca se editan.** "Personalizar" crea una **copia personal** (`custom`) vinculada a su origen. Los pensums personales se editan directamente, pero no se puede borrar nada con historial. Las actualizaciones del catálogo añaden versiones nuevas; cambiar de versión es una acción explícita | Cumple la invariante de §6 ("nueva versión o copia personal, no mutación silenciosa") sin multiplicar versiones en cada edición personal |
+| Equivalencias | Tabla `curriculum_subject_equivalence`: cursar o aprobar la asignatura equivalente cuenta como la asignatura original. Las alternativas dentro de un mismo pensum se expresan con grupos OR | Necesaria para cambiar de versión de pensum (#17) sin perder el progreso. Sin texto libre |
+| Programa activo de un pensum | Una sola asociación activa por programa, **garantizada por la base** (§7.3) | Evita estados ambiguos ante errores o concurrencia |
+
+**Pertenencia.** Las filas `custom` de `curriculum` y `subject` tienen `owner_program_id`: pertenecen a un programa del estudiante y no se comparten con otros programas, para no mezclar progreso. Las filas `catalog` tienen `owner_program_id = NULL`. Las operaciones del estudiante nunca modifican ni borran filas `catalog`; lo comprueban los casos de uso y está cubierto por pruebas.
+
+**Copia personal (transacción única).** Copia la versión, sus períodos, asignaturas (como `subject` `custom` nuevas), requisitos y equivalencias internas. Además:
+- Rellena `curriculum.derived_from_version_id` y `curriculum_subject.source_curriculum_subject_id`, para conservar la procedencia y poder trasladar el historial del programa a la copia (#17).
+- No toca las filas del catálogo.
+
+### 7.2 Tablas
+
+Las tablas del catálogo institucional (`country`, `university`, `faculty`, `academic_program`) se diseñan en #13 con las mismas reglas:
+- IDs estables del catálogo.
+- Sin borrado físico de filas referenciadas; se marcan como retiradas.
+- FK `RESTRICT`.
+
+`curriculum`
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | TEXT | No | PK. En el catálogo, ID estable del JSON del catálogo (carga idempotente, #21); en los personales, UUID |
+| `origin` | TEXT | No | `catalog` o `custom` |
+| `owner_program_id` | TEXT | Sí | FK → `student_program.id`, `RESTRICT`. Obligatorio si `origin = custom` y `NULL` si `catalog` (regla de dominio) |
+| `academic_program_id` | TEXT | Sí | FK → `academic_program.id`, `RESTRICT` (#13) |
+| `name` | TEXT | No | |
+| `description` | TEXT | Sí | |
+| `source_status` | TEXT | Sí | Verificación del catálogo (`verified`, `unverified`…); `NULL` en los personales |
+| `derived_from_version_id` | TEXT | Sí | FK → `curriculum_version.id`, `SET NULL`. Procedencia de una copia personal |
+| `created_at`, `updated_at` | INTEGER | No | Epoch millis UTC |
+
+`curriculum_version`
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | TEXT | No | PK |
+| `curriculum_id` | TEXT | No | FK → `curriculum.id`, `CASCADE` (composición; ver §7.3) |
+| `version_label` | TEXT | No | `UNIQUE(curriculum_id, version_label)` |
+| `effective_from`, `effective_to` | INTEGER | Sí | Día de época |
+| `status` | TEXT | No | `active` o `withdrawn` (retirada del catálogo: deja de ofrecerse, pero los programas que la usan la conservan) |
+| `source_revision` | TEXT | Sí | Revisión del catálogo de la que procede |
+| `created_at`, `updated_at` | INTEGER | No | |
+
+`curriculum_period`: ubicación original dentro del pensum. No es el período real cursado (`AcademicPeriod`).
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | TEXT | No | PK |
+| `curriculum_version_id` | TEXT | No | FK, `CASCADE`. `UNIQUE(curriculum_version_id, sequence)` |
+| `name` | TEXT | No | "Primer semestre", "Año 1"… |
+| `sequence` | INTEGER | No | ≥ 1; define el orden |
+| `period_type` | TEXT | No | `semester`, `trimester`, `quadrimester`, `year`, `block` u `other`. Independiente de la modalidad de estudio |
+
+`subject`
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | TEXT | No | PK |
+| `origin` | TEXT | No | `catalog` o `custom` |
+| `owner_program_id` | TEXT | Sí | FK → `student_program.id`, `RESTRICT`. Igual regla que en `curriculum` |
+| `code` | TEXT | Sí | Código institucional; no es clave |
+| `name` | TEXT | No | |
+| `description` | TEXT | Sí | |
+| `default_credits` | INTEGER | Sí | |
+
+`curriculum_subject`: la asignatura dentro de una versión.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | TEXT | No | PK |
+| `curriculum_version_id` | TEXT | No | FK, `CASCADE`. `UNIQUE(curriculum_version_id, subject_id)` |
+| `subject_id` | TEXT | No | FK → `subject.id`, `RESTRICT`. Debe tener el mismo `origin` y propietario que el pensum |
+| `curriculum_period_id` | TEXT | Sí | FK → `curriculum_period.id`, `RESTRICT` (para borrar un período primero hay que mover sus asignaturas). `NULL` = sin período fijo, p. ej. electivas. Debe pertenecer a la misma versión (dominio) |
+| `display_order` | INTEGER | No | Orden dentro del período |
+| `credits` | INTEGER | Sí | Créditos en este pensum; si es `NULL`, se usa `subject.default_credits` |
+| `notes` | TEXT | Sí | |
+| `source_curriculum_subject_id` | TEXT | Sí | FK → `curriculum_subject.id`, `SET NULL`. Origen en una copia personal |
+
+`requirement_group`
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | TEXT | No | PK |
+| `target_curriculum_subject_id` | TEXT | No | FK → `curriculum_subject.id`, `CASCADE` |
+| `display_order` | INTEGER | No | Orden de las alternativas al mostrarlas |
+
+`requirement_condition`
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | TEXT | No | PK |
+| `group_id` | TEXT | No | FK → `requirement_group.id`, `CASCADE`. `UNIQUE(group_id, required_curriculum_subject_id)` |
+| `kind` | TEXT | No | `passed` (prerrequisito) o `taken` (correquisito) |
+| `required_curriculum_subject_id` | TEXT | No | FK → `curriculum_subject.id`, `RESTRICT`: no se puede borrar una asignatura que es requisito de otra sin quitar antes el requisito |
+
+`curriculum_subject_equivalence`
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | TEXT | No | PK |
+| `curriculum_subject_id` | TEXT | No | FK, `CASCADE`. Asignatura que se da por satisfecha |
+| `equivalent_curriculum_subject_id` | TEXT | No | FK, `CASCADE`. Asignatura que la satisface; puede ser de otra versión. `UNIQUE(curriculum_subject_id, equivalent_curriculum_subject_id)` |
+| `notes` | TEXT | Sí | |
+
+`student_curriculum`: pensum adoptado por un programa.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | TEXT | No | PK |
+| `student_program_id` | TEXT | No | FK → `student_program.id`, `RESTRICT` |
+| `curriculum_version_id` | TEXT | No | FK → `curriculum_version.id`, `RESTRICT`: una versión en uso no puede borrarse |
+| `adopted_at` | INTEGER | No | Epoch millis UTC |
+| `ended_at` | INTEGER | Sí | Cuándo dejó de ser la asociación activa |
+| `active_flag` | INTEGER | Sí | `1` si es la activa y `NULL` si no. `UNIQUE(student_program_id, active_flag)` |
+
+Todas las columnas FK llevan índice (los `UNIQUE` compuestos cubren su primera columna).
+
+### 7.3 Borrado, unicidad e integridad
+
+- **Composición con `CASCADE`, datos del estudiante con `RESTRICT`.**
+  - La estructura interna de un pensum (versión → períodos, asignaturas del pensum, grupos y condiciones, equivalencias) se borra en cascada.
+  - Todo lo que referencia datos del estudiante usa `RESTRICT`: `student_curriculum` y, en M4, los registros académicos que apunten a `curriculum_subject`.
+  - Así, intentar borrar un pensum, versión o asignatura con historial **falla en la base de datos** aunque el código tenga un error, y el editor (#19) muestra el bloqueo en lugar de borrar.
+- **Una sola asociación activa por programa:**
+  - `UNIQUE(student_program_id, active_flag)`, con `active_flag` igual a `1` o `NULL`. SQLite considera distintos los `NULL` en un índice único, así que admite varias asociaciones históricas y como mucho una activa.
+  - Se usa este patrón porque Room no permite declarar índices parciales (`WHERE`) en las entidades.
+  - El cambio de pensum (#17) desactiva la anterior y activa la nueva en una sola transacción.
+- **Validaciones de dominio** (SQLite no las expresa; se cubren con pruebas):
+  - El período y las asignaturas requeridas pertenecen a la misma versión que la asignatura objetivo.
+  - Una asignatura no puede requerirse a sí misma.
+  - No hay grupos vacíos: un grupo se crea o borra junto con sus condiciones en una transacción.
+  - `origin` y `owner_program_id` son coherentes entre `curriculum`, `subject` y `curriculum_subject`.
+  - **Sin ciclos:** las condiciones `passed` y `taken` exigen haber cursado la requerida antes que la objetivo, así que todas forman un grafo dirigido que debe ser acíclico dentro de la versión. El validador (#16) lo comprueba con un recorrido en profundidad al guardar requisitos y al importar o cargar un pensum, e indica qué asignaturas forman el ciclo.
+  - Si una asignatura requerida está en un período curricular igual o posterior al de la objetivo, se muestra una **advertencia**, no un error: el pensum oficial puede tenerlo así.
+
+### 7.4 Diferido fuera de M3 (no bloquea M3)
+
+| Tema | Dónde se decidirá | Nota |
+|---|---|---|
+| Escala de notas, nota mínima de aprobación y reglas de créditos | M4, con `AcademicRecord` y `CourseAttempt` | Requiere conocer la escala de cada institución o programa. La nota mínima por condición, si se necesita, se añadirá a `requirement_condition` con migración |
+| Si un retiro cuenta como "cursada" para un correquisito | M4, con los estados de intento (#24–#29) | Ya decidido: cuenta cualquier intento finalizado en un período anterior, aprobado o reprobado, y una repetición posterior no lo invalida (PRODUCT_SPEC §6.6). Solo queda decidir el caso de los retiros |
+| Tabla genérica de historial de cambios | **No se crea** | La trazabilidad la dan las versiones, las copias personales (`derived_from_*`) y el historial de intentos. Sin auditoría genérica, que podría registrar datos personales innecesarios |
+| Formato y versionado del JSON temporal de importación | M7 (`IMPORT_PIPELINE.md`) | Los datos importados no se escriben en estas tablas hasta su confirmación |
 
 ## 8. Esquema implementado
 
