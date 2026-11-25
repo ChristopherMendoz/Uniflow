@@ -21,17 +21,18 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.uniflow.app.R
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
-import com.uniflow.app.feature.home.navigation.HomeRoute
-import com.uniflow.app.feature.home.navigation.homeScreen
 import kotlinx.serialization.Serializable
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Verifica la convención de navegación (docs/ARCHITECTURE.md §7.1) con destinos de prueba
+ * registrados igual que los de las features. El grafo real y el arranque condicionado se
+ * prueban en `OnboardingFlowTest`, porque sus destinos dependen de Hilt.
+ */
 @RunWith(AndroidJUnit4::class)
 class UniFlowNavHostTest {
 
@@ -40,37 +41,22 @@ class UniFlowNavHostTest {
 
     private lateinit var navController: NavHostController
 
-    private fun string(id: Int) = composeRule.activity.getString(id)
-
     @Test
-    fun grafoRaiz_iniciaEnElDestinoDeInicio() {
-        composeRule.setContent {
-            navController = rememberNavController()
-            UniFlowTheme { UniFlowNavHost(navController = navController) }
-        }
-
-        composeRule.onNodeWithText(string(R.string.home_tagline)).assertExists()
-        composeRule.runOnIdle {
-            assertTrue(navController.currentDestination?.hasRoute<HomeRoute>() == true)
-            assertEquals(HomeRoute::class.qualifiedName, navController.graph.startDestinationRoute)
-        }
-    }
-
-    @Test
-    fun destinoDeFeature_seRegistraConLaConvencionYAtrasVuelveAlInicio() {
+    fun destinoDeFeature_recibeSuArgumentoTipadoYAtrasVuelveAlInicio() {
         composeRule.setContent {
             navController = rememberNavController()
             UniFlowTheme { TestNavHost(navController) }
         }
+        composeRule.onNodeWithText("inicio").assertExists()
 
-        composeRule.runOnIdle { navController.navigate(TestRoute(id = "abc")) }
+        composeRule.runOnIdle { navController.navigate(DetailRoute(id = "abc")) }
         composeRule.onNodeWithText("destino abc").assertExists()
 
         // Botón atrás del sistema: lo recibe el dispatcher de la actividad, como en un dispositivo.
         composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
 
-        composeRule.onNodeWithText(string(R.string.home_tagline)).assertExists()
-        composeRule.runOnIdle { assertTrue(navController.currentDestination?.hasRoute<HomeRoute>() == true) }
+        composeRule.onNodeWithText("inicio").assertExists()
+        composeRule.runOnIdle { assertTrue(navController.currentDestination?.hasRoute<StartRoute>() == true) }
     }
 
     @Test
@@ -81,7 +67,7 @@ class UniFlowNavHostTest {
             UniFlowTheme { TestNavHost(navController) }
         }
 
-        composeRule.runOnIdle { navController.navigate(TestRoute(id = "abc")) }
+        composeRule.runOnIdle { navController.navigate(DetailRoute(id = "abc")) }
         composeRule.onNodeWithText("contador 0").performClick()
         composeRule.onNodeWithText("contador 1").assertExists()
 
@@ -91,27 +77,33 @@ class UniFlowNavHostTest {
         composeRule.onNodeWithText("destino abc").assertExists()
         composeRule.onNodeWithText("contador 1").assertExists()
         composeRule.runOnIdle {
-            assertTrue(navController.currentDestination?.hasRoute<TestRoute>() == true)
-            assertTrue(navController.previousBackStackEntry?.destination?.hasRoute<HomeRoute>() == true)
+            assertTrue(navController.currentDestination?.hasRoute<DetailRoute>() == true)
+            assertTrue(navController.previousBackStackEntry?.destination?.hasRoute<StartRoute>() == true)
         }
     }
 
-    /** Grafo equivalente al raíz más un destino de prueba registrado con la misma convención. */
     @Composable
     private fun TestNavHost(navController: NavHostController) {
-        NavHost(navController = navController, startDestination = HomeRoute) {
-            homeScreen()
-            testScreen()
+        NavHost(navController = navController, startDestination = StartRoute) {
+            startScreen()
+            detailScreen()
         }
     }
 }
 
 @Serializable
-private data class TestRoute(val id: String)
+internal data object StartRoute
 
-private fun NavGraphBuilder.testScreen() {
-    composable<TestRoute> { entry ->
-        val route = entry.toRoute<TestRoute>()
+@Serializable
+internal data class DetailRoute(val id: String)
+
+private fun NavGraphBuilder.startScreen() {
+    composable<StartRoute> { Text("inicio") }
+}
+
+private fun NavGraphBuilder.detailScreen() {
+    composable<DetailRoute> { entry ->
+        val route = entry.toRoute<DetailRoute>()
         var count by rememberSaveable { mutableIntStateOf(0) }
         Column {
             Text("destino ${route.id}")

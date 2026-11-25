@@ -4,6 +4,8 @@ import com.uniflow.app.domain.common.IdGenerator
 import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProfile
 import com.uniflow.app.domain.model.StudyMode
+import com.uniflow.app.testing.FakeStudentProfileRepository
+import com.uniflow.app.testing.FakeStudentProgramRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
