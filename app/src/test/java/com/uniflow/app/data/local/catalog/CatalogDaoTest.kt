@@ -40,14 +40,14 @@ class CatalogDaoTest {
         sql("INSERT INTO country (id, iso_code, name) VALUES ('ni', 'NI', 'Nicaragua'), ('cr', 'CR', 'Costa Rica')")
         sql(
             "INSERT INTO university (id, country_id, name, short_name, website, source_status, status) VALUES " +
-                "('uni', 'ni', 'Universidad Nacional de Ingeniería', 'UNI', NULL, 'verified', 'active'), " +
+                "('uni', 'ni', 'Universidad Politécnica de Prueba', 'UPP', NULL, 'verified', 'active'), " +
                 "('anterior', 'ni', 'Antigua Universidad', NULL, NULL, 'unverified', 'withdrawn'), " +
                 "('ucr', 'cr', 'Universidad de Costa Rica', 'UCR', NULL, 'verified', 'active')",
         )
         sql(
             "INSERT INTO faculty (id, university_id, name, status) VALUES " +
-                "('fec', 'uni', 'Facultad de Electrotecnia y Computación', 'active'), " +
-                "('fcys', 'uni', 'Facultad de Ciencias y Sistemas', 'active'), " +
+                "('fec', 'uni', 'Facultad de Ingeniería', 'active'), " +
+                "('fcys', 'uni', 'Facultad de Ciencias', 'active'), " +
                 "('fold', 'uni', 'Facultad cerrada', 'withdrawn')",
         )
         sql(

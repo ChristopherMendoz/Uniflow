@@ -90,6 +90,9 @@ object CatalogValidator {
 
         uniqueIds("curricula", bundle.curricula.map { it.id })
         uniqueIds("versions", bundle.curricula.flatMap { c -> c.versions.map { it.id } })
+        // Los IDs de período son claves globales en la base: deben ser únicos en todo el catálogo,
+        // no solo dentro de su versión (con INSERT OR IGNORE, un ID repetido se omitiría en silencio).
+        uniqueIds("periods", bundle.curricula.flatMap { c -> c.versions.flatMap { v -> v.periods.map { it.id } } })
         val subjectNames = mutableMapOf<String, String>()
         bundle.curricula.forEach { curriculum ->
             val path = "curricula[${curriculum.id}]"

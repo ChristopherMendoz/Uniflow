@@ -73,9 +73,18 @@ class CatalogValidatorTest {
     }
 
     @Test
+    fun idsDePeriodoRepetidosEntreVersiones_seRechazan() {
+        // En la base los períodos son globales: dos versiones no pueden reutilizar "s1".
+        val second = version.copy(id = "xx-up-sis-2020", label = "2020", requirements = emptyList())
+        val file = university.copy(curricula = listOf(curriculum.copy(versions = listOf(version, second))))
+        assertTrue(validate(file).any { it.path == "periods" && it.message == "ID repetido: s1" })
+    }
+
+    @Test
     fun unaAsignaturaCompartidaEntreVersiones_debeConservarSuNombre() {
         val second = version.copy(id = "xx-up-sis-2020", label = "2020", requirements = emptyList(),
-            subjects = version.subjects.map { if (it.id == "intro") it.copy(name = "Otra") else it })
+            periods = version.periods.map { it.copy(id = "2020-${it.id}") },
+            subjects = version.subjects.map { s -> s.copy(periodId = s.periodId?.let { "2020-$it" }, name = if (s.id == "intro") "Otra" else s.name) })
         val file = university.copy(curricula = listOf(curriculum.copy(versions = listOf(version, second))))
         assertTrue(messages(file).any { it.contains("tiene otro nombre en otra versión") })
     }

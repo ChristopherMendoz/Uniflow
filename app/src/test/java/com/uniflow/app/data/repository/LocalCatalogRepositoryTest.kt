@@ -32,7 +32,7 @@ class LocalCatalogRepositoryTest {
             execSQL("INSERT INTO country (id, iso_code, name) VALUES ('ni', 'NI', 'Nicaragua')")
             execSQL(
                 "INSERT INTO university (id, country_id, name, short_name, website, source_status, status) " +
-                    "VALUES ('uni', 'ni', 'Universidad Nacional de Ingeniería', 'UNI', NULL, 'verified', 'active')",
+                    "VALUES ('uni', 'ni', 'Universidad Politécnica de Prueba', 'UPP', NULL, 'verified', 'active')",
             )
             execSQL(
                 "INSERT INTO academic_program (id, university_id, faculty_id, name, degree_title, description, " +
@@ -49,7 +49,7 @@ class LocalCatalogRepositoryTest {
     @Test
     fun exponeElCatalogoComoModelosDeDominio() = runTest {
         assertEquals(listOf("NI"), repository.observeCountries().first().map { it.isoCode })
-        assertEquals(listOf("UNI"), repository.observeUniversities("ni").first().map { it.shortName })
+        assertEquals(listOf("UPP"), repository.observeUniversities("ni").first().map { it.shortName })
 
         val expected = AcademicProgram(
             id = "sist", universityId = "uni", facultyId = null, name = "Ingeniería de Sistemas", degreeTitle = null,

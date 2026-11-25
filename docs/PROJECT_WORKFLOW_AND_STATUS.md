@@ -235,7 +235,8 @@ Por tanto:
   - #18: vista del plan curricular del programa actual y detalle de asignatura.
   - #19: editor de pensum personal (períodos y asignaturas).
   - #20: edición de requisitos y equivalencias desde la app.
-- **En revisión:** #21, formato y cargador del catálogo offline (esquema v9). El catálogo incluido no publica datos institucionales hasta contar con fuentes verificadas.
+  - #21: formato y cargador del catálogo offline (esquema v9).
+- **En revisión:** validación de IDs de período únicos en todo el catálogo, para admitir varios planes de una misma carrera.
 - **Esquema Room actual:** v9. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
 - **Validación:**
   - Cada PR se valida con `testDebugUnitTest`, `assembleDebug` y `lintDebug` desde un clon limpio y sin caché.

@@ -29,9 +29,9 @@ class CatalogMapperTest {
 
     @Test
     fun universidad_seConvierteConSusEstados() {
-        val university = UniversityEntity("uni", "ni", "UNI", "UNI", "https://uni.edu.ni", "unverified", "withdrawn").toDomain()
+        val university = UniversityEntity("uni", "ni", "Universidad de Prueba", "UP", "https://example.org", "unverified", "withdrawn").toDomain()
         assertEquals(CatalogSourceStatus.UNVERIFIED, university.sourceStatus)
         assertEquals(CatalogEntryStatus.WITHDRAWN, university.status)
-        assertEquals("https://uni.edu.ni", university.website)
+        assertEquals("https://example.org", university.website)
     }
 }
