@@ -236,16 +236,17 @@ Por tanto:
   - #19: editor de pensum personal (períodos y asignaturas).
   - #20: edición de requisitos y equivalencias desde la app.
   - #21: formato y cargador del catálogo offline (esquema v9).
+  - #24: períodos académicos reales del programa (esquema v10).
   - Validación de IDs de período únicos en todo el catálogo, para admitir varios planes de una misma carrera.
 - **Decisión de producto (2026-11-25):** UniFlow no registra calificaciones ni calcula promedios; cada intento guarda solo su resultado. Se descartan #23 y #30.
-- **Esquema Room actual:** v9. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
+- **Esquema Room actual:** v10. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
 - **Validación:**
   - Cada PR se valida con `testDebugUnitTest`, `assembleDebug` y `lintDebug` desde un clon limpio y sin caché.
   - La app se instaló y abrió en un dispositivo físico (Android 16) con el onboarding de #8. La revisión manual completa en dispositivo y con TalkBack sigue pendiente.
 - **GitHub:**
   - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.
   - Las issues con `status: needs-decision` requieren una decisión del usuario.
-- **Siguiente:** implementar M3 según `DATABASE_SCHEMA.md` §7, continuando con #22 (selección de pensum del catálogo al configurar un programa).
+- **Siguiente:** M4, continuando con #25 (registro académico consolidado e historial de intentos). #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
 
 ### 3.3 Próximo paso de referencia
 

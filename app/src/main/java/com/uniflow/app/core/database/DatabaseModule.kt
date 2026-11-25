@@ -7,6 +7,7 @@ import com.uniflow.app.data.local.catalog.CatalogImportDao
 import com.uniflow.app.data.local.curriculum.CurriculumDao
 import com.uniflow.app.data.local.curriculum.RequirementDao
 import com.uniflow.app.data.local.curriculum.StudentCurriculumDao
+import com.uniflow.app.data.local.period.AcademicPeriodDao
 import com.uniflow.app.data.local.profile.StudentProfileDao
 import com.uniflow.app.data.local.program.StudentProgramDao
 import dagger.Module
@@ -49,4 +50,7 @@ internal object DatabaseModule {
 
     @Provides
     fun provideCatalogImportDao(database: AppDatabase): CatalogImportDao = database.catalogImportDao()
+
+    @Provides
+    fun provideAcademicPeriodDao(database: AppDatabase): AcademicPeriodDao = database.academicPeriodDao()
 }

@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.uniflow.app.core.database.AppDatabase
 import com.uniflow.app.data.local.RoomTransactionRunner
+import com.uniflow.app.data.repository.LocalAcademicPeriodRepository
 import com.uniflow.app.data.repository.LocalCurriculumRepository
 import com.uniflow.app.data.repository.LocalRequirementRepository
 import com.uniflow.app.data.repository.LocalStudentCurriculumRepository
@@ -16,7 +17,14 @@ import com.uniflow.app.domain.model.RequirementKind
 import com.uniflow.app.domain.model.StudentProfile
 import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.model.StudyMode
+import com.uniflow.app.domain.repository.AcademicPeriodRepository
 import com.uniflow.app.domain.repository.StudentCurriculumRepository
+import com.uniflow.app.domain.usecase.period.CreateAcademicPeriodUseCase
+import com.uniflow.app.domain.usecase.period.DeleteAcademicPeriodUseCase
+import com.uniflow.app.domain.usecase.period.GetAcademicPeriodUseCase
+import com.uniflow.app.domain.usecase.period.ObserveAcademicPeriodsUseCase
+import com.uniflow.app.domain.usecase.period.SetAcademicPeriodStatusUseCase
+import com.uniflow.app.domain.usecase.period.UpdateAcademicPeriodUseCase
 import com.uniflow.app.domain.usecase.curriculum.AddCurriculumPeriodUseCase
 import com.uniflow.app.domain.usecase.curriculum.AddSubjectEquivalenceUseCase
 import com.uniflow.app.domain.usecase.curriculum.DeleteRequirementGroupUseCase
@@ -53,7 +61,9 @@ import java.time.ZoneOffset
  * de uso reales, y preferencias falsas para el programa actual.
  */
 internal class CurriculumTestEnvironment(
-    /** Permite sustituir el repositorio de asociaciones (p. ej. para simular fallos). */
+    /** Permite sustituir el repositorio de períodos académicos (p. ej. para simular un borrado bloqueado). */
+    wrapPeriods: (AcademicPeriodRepository) -> AcademicPeriodRepository = { it },
+    /** Permite sustituir el repositorio de asociaciones (p. ej. para simular fallos). Último: admite lambda final. */
     wrapAssociations: (StudentCurriculumRepository) -> StudentCurriculumRepository = { it },
 ) {
     val database: AppDatabase = Room.inMemoryDatabaseBuilder(
@@ -96,6 +106,15 @@ internal class CurriculumTestEnvironment(
     val observePlan = ObserveCurriculumPlanUseCase(observeActiveProgram, associations, curricula, requirements)
     val observeSubjectRequirements by lazy { ObserveSubjectRequirementsUseCase(observePlan, requirements) }
     val subjectDetail = GetCurriculumSubjectDetailUseCase(observeActiveProgram, associations, curricula, requirements)
+
+    // Períodos académicos reales (#24)
+    val periods: AcademicPeriodRepository = wrapPeriods(LocalAcademicPeriodRepository(database.academicPeriodDao(), io))
+    val createAcademicPeriod = CreateAcademicPeriodUseCase(profiles, programs, periods, ids, clock)
+    val updateAcademicPeriod = UpdateAcademicPeriodUseCase(periods, clock)
+    val setAcademicPeriodStatus = SetAcademicPeriodStatusUseCase(periods, clock)
+    val deleteAcademicPeriod = DeleteAcademicPeriodUseCase(periods)
+    val getAcademicPeriod = GetAcademicPeriodUseCase(periods)
+    val observeAcademicPeriods = ObserveAcademicPeriodsUseCase(observeActiveProgram, periods)
 
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {
         if (profiles.getProfile() == null) profiles.createProfile(StudentProfile("perfil", "Ana", now, now))
