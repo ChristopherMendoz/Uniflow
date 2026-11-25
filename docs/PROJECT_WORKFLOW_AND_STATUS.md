@@ -225,7 +225,8 @@ Por tanto:
   - #6: preferencias con DataStore.
   - #8: onboarding y perfil local.
   - #10: pantallas de programas y esquema v3 con el horario de la modalidad diurna.
-- **En revisión:** #11, programa activo ("programa actual") con selector e inicio que lo muestra.
+  - #11: programa activo ("programa actual") con selector e inicio que lo muestra.
+- **En revisión:** #12, diseño aprobado del modelo curricular (`DATABASE_SCHEMA.md` §7), que desbloquea la implementación de M3.
 - **Esquema Room actual:** v3. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
 - **Validación:**
   - Cada PR se valida con `testDebugUnitTest`, `assembleDebug` y `lintDebug` desde un clon limpio y sin caché.
@@ -233,7 +234,7 @@ Por tanto:
 - **GitHub:**
   - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.
   - Las issues con `status: needs-decision` requieren una decisión del usuario.
-- **Siguiente bloque:** M3 (currículos y catálogo), empezando por #12.
+- **Siguiente:** implementar M3 según `DATABASE_SCHEMA.md` §7, empezando por #13 (catálogo institucional) y #14 (pensum, versiones y períodos).
 
 ### 3.3 Próximo paso de referencia
 

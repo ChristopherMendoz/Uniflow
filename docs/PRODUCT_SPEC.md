@@ -138,7 +138,11 @@ El flujo debe extraer, interpretar, validar y presentar los resultados para revi
 3. Cada intento debe ser un registro separado.
 4. El estado consolidado de una materia no sustituye el historial de intentos.
 5. Las equivalencias y convalidaciones deben registrar su origen y fecha.
-6. Los prerrequisitos pueden expresarse como reglas AND/OR, no solo como una lista plana.
+6. Los prerrequisitos pueden expresarse como reglas AND/OR, no solo como una lista plana. Una asignatura puede tener varias alternativas de requisitos; basta cumplir una, y cada alternativa exige todas sus condiciones. Cada condición es de uno de estos tipos:
+   - **Prerrequisito:** la asignatura requerida debe estar aprobada.
+   - **Correquisito:** la asignatura requerida debe haberse cursado en un período anterior, aunque no se haya aprobado. Cursarla en el mismo período no basta.
+
+   Una misma alternativa puede combinar ambos tipos (por ejemplo, haber aprobado A y haber cursado B). Diseño en `DATABASE_SCHEMA.md` §7.
 7. Una regla incumplida debe generar una explicación; no debe bloquear universalmente toda planificación.
 8. Las reglas de créditos, notas mínimas y promedio deben ser configurables.
 9. Una modificación o nueva versión de pensum no debe reescribir silenciosamente el historial del estudiante.
