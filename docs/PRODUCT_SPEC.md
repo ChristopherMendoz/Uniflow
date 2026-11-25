@@ -20,7 +20,7 @@ Debe adaptarse a distintas universidades y estructuras académicas, sin asumir q
 4. Representar el avance real, incluidos atrasos, reprobaciones, retiros y convalidaciones.
 5. Ayudar a planificar períodos futuros respetando prerrequisitos y reglas configurables.
 6. Organizar horarios, tareas, exámenes y recordatorios.
-7. Ofrecer estadísticas útiles sobre progreso, créditos e intentos.
+7. Ofrecer estadísticas útiles sobre progreso e intentos.
 8. Mantener los datos privados y disponibles sin conexión.
 9. Permitir respaldar y restaurar la información del usuario.
 10. Crear una base preparada para futuras mejoras sin exigir infraestructura cloud.
@@ -67,9 +67,10 @@ Puede consultar y editar sus datos, gestionar materias, horarios y tareas, y rea
 ### 5.2 Estructura académica
 - Admitir semestres, trimestres, cuatrimestres, años, bloques y períodos personalizados.
 - Cada pensum define sus propios períodos curriculares.
-- Las asignaturas pueden tener código, nombre, descripción, créditos, horas, área y ubicación curricular.
+- Las asignaturas pueden tener código, nombre, descripción, horas, área y ubicación curricular.
 - Soportar prerrequisitos, correquisitos, equivalencias y notas aclaratorias.
-- No asumir que todos los planes tienen códigos o créditos.
+- No asumir que todos los planes tienen códigos.
+- UniFlow **no maneja créditos** (decidido el 2026-11-25): no se piden, no se muestran ni se calculan. El avance se mide por asignaturas.
 
 ### 5.3 Seguimiento académico
 Estados mínimos:
@@ -157,7 +158,7 @@ El flujo debe extraer, interpretar, validar y presentar los resultados para revi
 
    Una misma alternativa puede combinar ambos tipos (por ejemplo, haber aprobado A y haber cursado B). Diseño en `DATABASE_SCHEMA.md` §7.
 7. Una regla incumplida debe generar una explicación; no debe bloquear universalmente toda planificación.
-8. El progreso se mide por asignaturas aprobadas y créditos, sin calificaciones, escalas, notas mínimas ni promedios.
+8. El progreso se mide **solo por asignaturas**: aprobadas (o exoneradas) sobre el total del plan actual, sin calificaciones, créditos, escalas, notas mínimas ni promedios. Cada asignatura cuenta una vez aunque se haya repetido.
 9. Una modificación o nueva versión de pensum no debe reescribir silenciosamente el historial del estudiante.
 10. La estimación de graduación no debe presentarse como garantía.
 

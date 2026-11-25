@@ -26,13 +26,7 @@ import javax.inject.Inject
 data class PlanSection(
     val period: CurriculumPeriod?,
     val subjects: List<PlacedSubject>,
-) {
-    /** Suma de los créditos conocidos de la sección. */
-    val knownCredits: Int get() = subjects.sumOf { it.effectiveCredits ?: 0 }
-
-    /** Hay asignaturas sin créditos registrados: la suma es parcial. */
-    val hasUnknownCredits: Boolean get() = subjects.any { it.effectiveCredits == null }
-}
+)
 
 data class CurriculumPlan(
     val program: StudentProgram,

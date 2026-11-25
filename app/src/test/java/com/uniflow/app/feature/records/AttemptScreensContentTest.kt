@@ -57,8 +57,8 @@ class AttemptScreensContentTest {
     private val detail = CurriculumSubjectDetail(
         programId = "prog",
         subject = PlacedSubject(
-            CurriculumSubject("cs", "v", "s", null, 1, null, null),
-            Subject("s", CurriculumOrigin.CUSTOM, "prog", null, "Programación", null, 4),
+            CurriculumSubject("cs", "v", "s", null, 1, null),
+            Subject("s", CurriculumOrigin.CUSTOM, "prog", null, "Programación", null),
         ),
         period = null,
         requirementAlternatives = emptyList(),
@@ -202,10 +202,10 @@ class AttemptScreensContentTest {
             programName = "Ingeniería", curriculumName = "Pensum", versionLabel = "Personal", programId = "prog",
             sections = listOf(
                 PlanSectionUi(
-                    "Semestre 1", 0, true,
+                    "Semestre 1",
                     listOf(
-                        SubjectRowUi("c1", "Matemática", null, null, 0, subjectId = "s1"),
-                        SubjectRowUi("c2", "Física", null, null, 0, status = AttemptStatus.PASSED, subjectId = "s2"),
+                        SubjectRowUi("c1", "Matemática", null, 0, subjectId = "s1"),
+                        SubjectRowUi("c2", "Física", null, 0, status = AttemptStatus.PASSED, subjectId = "s2"),
                     ),
                 ),
             ),

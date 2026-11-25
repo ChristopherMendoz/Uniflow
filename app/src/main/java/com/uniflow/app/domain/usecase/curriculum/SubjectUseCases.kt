@@ -11,12 +11,11 @@ import javax.inject.Inject
 
 /**
  * Datos de una asignatura tal como los introduce el estudiante. Lo que no se conoce queda `null`;
- * no se inventan códigos ni créditos.
+ * no se inventan códigos. UniFlow no maneja créditos.
  */
 data class SubjectInput(
     val name: String,
     val code: String? = null,
-    val credits: Int? = null,
     val description: String? = null,
     val notes: String? = null,
 )
@@ -25,7 +24,6 @@ private fun String?.cleaned(): String? = this?.trim()?.takeIf { it.isNotEmpty() 
 
 private fun SubjectInput.basicErrors(): Set<CurriculumValidationError> = buildSet {
     if (name.isBlank()) add(CurriculumValidationError.SUBJECT_NAME_REQUIRED)
-    if (credits != null && credits < 0) add(CurriculumValidationError.CREDITS_INVALID)
 }
 
 /**
@@ -86,7 +84,6 @@ class AddSubjectToCurriculumUseCase @Inject constructor(
             code = input.code.cleaned(),
             name = input.name.trim(),
             description = input.description.cleaned(),
-            defaultCredits = input.credits,
         )
         val placement = curriculumRepository.addSubject(
             subject,
@@ -96,7 +93,6 @@ class AddSubjectToCurriculumUseCase @Inject constructor(
                 subjectId = subject.id,
                 curriculumPeriodId = periodId,
                 displayOrder = 0, // Lo asigna el repositorio dentro de la transacción.
-                credits = null,
                 notes = input.notes.cleaned(),
             ),
         )
@@ -128,7 +124,6 @@ class UpdateCurriculumSubjectUseCase @Inject constructor(
             code = input.code.cleaned(),
             name = input.name.trim(),
             description = input.description.cleaned(),
-            defaultCredits = input.credits,
         )
         val placement = current.placement.copy(notes = input.notes.cleaned())
         if (!curriculumRepository.updatePlacedSubject(subject, placement)) return CurriculumResult.NotFound

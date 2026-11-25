@@ -10,7 +10,6 @@ data class SubjectRowUi(
     val curriculumSubjectId: String,
     val name: String,
     val code: String?,
-    val credits: Int?,
     /** Número de alternativas de requisitos; 0 = sin requisitos. */
     val requirementAlternatives: Int,
     /** Estado consolidado en el programa; `null` = pendiente (nunca cursada). */
@@ -25,12 +24,13 @@ data class SubjectRowUi(
 data class PlanSectionUi(
     /** Nombre del período; `null` para "sin período asignado". */
     val periodName: String?,
-    val knownCredits: Int,
-    val hasUnknownCredits: Boolean,
     val subjects: List<SubjectRowUi>,
     val periodId: String? = null,
     val periodType: PeriodType? = null,
-)
+) {
+    /** Asignaturas aprobadas o exoneradas de la sección. */
+    val approvedCount: Int get() = subjects.count { it.status?.isApproved == true }
+}
 
 data class CurriculumPlanUi(
     val programName: String?,
@@ -58,14 +58,11 @@ fun CurriculumPlan.toUi(): CurriculumPlanUi = CurriculumPlanUi(
             periodId = section.period?.id,
             periodType = section.period?.periodType,
             periodName = section.period?.name,
-            knownCredits = section.knownCredits,
-            hasUnknownCredits = section.hasUnknownCredits,
             subjects = section.subjects.map { placed ->
                 SubjectRowUi(
                     curriculumSubjectId = placed.placement.id,
                     name = placed.subject.name,
                     code = placed.subject.code,
-                    credits = placed.effectiveCredits,
                     requirementAlternatives = requirementsBySubject[placed.placement.id].orEmpty().size,
                     status = recordStatusBySubject[placed.subject.id],
                     subjectId = placed.subject.id,

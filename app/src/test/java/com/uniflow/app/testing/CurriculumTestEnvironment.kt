@@ -150,8 +150,8 @@ internal class CurriculumTestEnvironment(
     suspend fun period(versionId: String, name: String): String =
         (addPeriod(versionId, name, PeriodType.SEMESTER) as CurriculumResult.Success).value.id
 
-    suspend fun subject(versionId: String, periodId: String?, name: String, code: String? = null, credits: Int? = null): String =
-        (addSubject(versionId, periodId, SubjectInput(name, code, credits)) as CurriculumResult.Success).value.placement.id
+    suspend fun subject(versionId: String, periodId: String?, name: String, code: String? = null): String =
+        (addSubject(versionId, periodId, SubjectInput(name, code)) as CurriculumResult.Success).value.placement.id
 
     suspend fun requirement(target: String, vararg required: Pair<String, RequirementKind>) {
         check(addRequirement(target, required.map { ConditionInput(it.first, it.second) }) is RequirementResult.Success)

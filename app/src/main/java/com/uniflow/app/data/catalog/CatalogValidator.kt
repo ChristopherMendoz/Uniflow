@@ -121,7 +121,6 @@ object CatalogValidator {
         version.subjects.forEach { s ->
             val subjectPath = "$path.subjects[${s.id}]"
             if (s.name.isBlank()) add(CatalogIssue(subjectPath, "Falta el nombre"))
-            if (s.credits != null && s.credits < 0) add(CatalogIssue(subjectPath, "Créditos negativos"))
             if (s.periodId != null && s.periodId !in periods) add(CatalogIssue(subjectPath, "Período inexistente: ${s.periodId}"))
             // Una asignatura con el mismo ID en varias versiones es la misma asignatura: el nombre debe coincidir.
             val known = subjectNames.putIfAbsent(s.id, s.name)
@@ -131,8 +130,8 @@ object CatalogValidator {
         // Requisitos: claves válidas y, con el validador de dominio, referencias y ciclos.
         val placed = version.subjects.map { s ->
             PlacedSubject(
-                CurriculumSubject(s.id, version.id, s.id, s.periodId, s.order, s.credits, null),
-                Subject(s.id, CurriculumOrigin.CATALOG, null, s.code, s.name, null, s.credits),
+                CurriculumSubject(s.id, version.id, s.id, s.periodId, s.order, null),
+                Subject(s.id, CurriculumOrigin.CATALOG, null, s.code, s.name, null),
             )
         }
         val periodModels = version.periods.map { CurriculumPeriod(it.id, version.id, it.name, it.sequence, PeriodType.OTHER) }

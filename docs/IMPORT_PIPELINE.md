@@ -14,7 +14,7 @@ La importación es un asistente de captura, no una autoridad académica. Ningún
 3. Identificar formato y características (PDF digital, PDF escaneado, imagen, DOCX).
 4. Extraer texto/tablas o aplicar OCR.
 5. Normalizar texto sin perder la referencia al contenido original.
-6. Interpretar períodos, materias, códigos, créditos y relaciones.
+6. Interpretar períodos, materias, códigos y relaciones. Los créditos que aparezcan en el documento se ignoran: UniFlow no los maneja.
 7. Validar duplicados, datos ausentes, referencias y consistencia.
 8. Generar un resultado estructurado común.
 9. Mostrar pantalla de revisión.
@@ -79,7 +79,6 @@ data class ExtractedPeriod(
 data class ExtractedSubject(
     val code: ExtractedField<String>,
     val name: ExtractedField<String>,
-    val credits: ExtractedField<Double>,
     val prerequisites: List<ExtractedRequirement>
 )
 ```
@@ -91,14 +90,12 @@ El contrato real debe adaptarse al dominio final y versionarse. No utilizar `con
 - Materias sin nombre.
 - Código repetido.
 - Nombre repetido posiblemente duplicado.
-- Créditos inválidos o fuera de rango razonable.
 - Períodos sin secuencia.
 - Materia asignada a período inexistente.
 - Prerrequisito que apunta a una materia desconocida.
 - Ciclos de prerrequisitos.
 - Texto incompleto o OCR de baja calidad.
 - Filas/columnas de tabla desalineadas.
-- Conflictos entre créditos detectados en distintas secciones.
 
 Las advertencias no deben convertirse automáticamente en errores bloqueantes salvo que impidan crear una estructura coherente.
 
@@ -106,7 +103,7 @@ Las advertencias no deben convertirse automáticamente en errores bloqueantes sa
 
 La pantalla debe:
 - Mostrar materias agrupadas por período.
-- Permitir editar nombre, código, créditos y relaciones.
+- Permitir editar nombre, código y relaciones.
 - Marcar campos inciertos o incompletos.
 - Mostrar página y fragmento fuente cuando esté disponible.
 - Permitir omitir filas no reconocidas.

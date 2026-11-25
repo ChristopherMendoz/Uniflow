@@ -41,7 +41,7 @@ La fuente ejecutable es `data/catalog/CatalogFormat.kt`; la validación está en
 - Cada pensum (`curricula`) lleva `versions`.
 - Cada versión lleva:
   - `periods`: `id`, `name`, `sequence` y `type`;
-  - `subjects`: `id`, `name`, `code?`, `credits?`, `periodId?` y `order`;
+  - `subjects`: `id`, `name`, `code?`, `periodId?` y `order` (sin créditos: UniFlow no los maneja; una clave `credits` hace inválido el archivo);
   - `requirements`: `subjectId`, más `options`, que es una lista de alternativas (OR), cada una con condiciones (AND) `{ subjectId, kind }`.
 - Las claves de tipo y estado son las mismas que guarda la base: `semester`, `passed`, `taken`, `verified`…
 - Ver un ejemplo completo en las pruebas (`CatalogFixtures`).

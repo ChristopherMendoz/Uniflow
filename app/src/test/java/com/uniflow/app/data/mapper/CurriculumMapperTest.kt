@@ -5,12 +5,12 @@ import com.uniflow.app.domain.model.Curriculum
 import com.uniflow.app.domain.model.CurriculumOrigin
 import com.uniflow.app.domain.model.CurriculumPeriod
 import com.uniflow.app.domain.model.CurriculumSubject
-import com.uniflow.app.domain.model.PlacedSubject
 import com.uniflow.app.domain.model.Subject
 import com.uniflow.app.domain.model.CurriculumVersion
 import com.uniflow.app.domain.model.CurriculumVersionStatus
 import com.uniflow.app.domain.model.PeriodType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.Instant
@@ -53,14 +53,13 @@ class CurriculumMapperTest {
     }
 
     @Test
-    fun asignaturas_idaYVueltaYCreditosEfectivos() {
-        val subject = Subject("s", CurriculumOrigin.CUSTOM, "prog", null, "Cálculo", null, 5)
-        val placement = CurriculumSubject("cs", "v", "s", null, 3, null, "Nota", "origen")
+    fun asignaturas_idaYVuelta_sinCreditos() {
+        val subject = Subject("s", CurriculumOrigin.CUSTOM, "prog", null, "Cálculo", null)
+        val placement = CurriculumSubject("cs", "v", "s", null, 3, "Nota", "origen")
         assertEquals(subject, subject.toEntity().toDomain())
         assertEquals(placement, placement.toEntity().toDomain())
-
-        assertEquals(5, PlacedSubject(placement, subject).effectiveCredits)
-        assertEquals(3, PlacedSubject(placement.copy(credits = 3), subject).effectiveCredits)
-        assertEquals(null, PlacedSubject(placement, subject.copy(defaultCredits = null)).effectiveCredits)
+        // Las columnas de créditos quedan sin uso: siempre se escriben vacías.
+        assertNull(subject.toEntity().defaultCredits)
+        assertNull(placement.toEntity().credits)
     }
 }

@@ -129,7 +129,6 @@ internal fun SubjectEntity.toDomain() = Subject(
     code = code,
     name = name,
     description = description,
-    defaultCredits = defaultCredits,
 )
 
 internal fun Subject.toEntity() = SubjectEntity(
@@ -139,7 +138,8 @@ internal fun Subject.toEntity() = SubjectEntity(
     code = code,
     name = name,
     description = description,
-    defaultCredits = defaultCredits,
+    // Columna sin uso: UniFlow no maneja créditos (#28).
+    defaultCredits = null,
 )
 
 internal fun CurriculumSubjectEntity.toDomain() = CurriculumSubject(
@@ -148,7 +148,6 @@ internal fun CurriculumSubjectEntity.toDomain() = CurriculumSubject(
     subjectId = subjectId,
     curriculumPeriodId = curriculumPeriodId,
     displayOrder = displayOrder,
-    credits = credits,
     notes = notes,
     sourceCurriculumSubjectId = sourceCurriculumSubjectId,
 )
@@ -159,7 +158,8 @@ internal fun CurriculumSubject.toEntity() = CurriculumSubjectEntity(
     subjectId = subjectId,
     curriculumPeriodId = curriculumPeriodId,
     displayOrder = displayOrder,
-    credits = credits,
+    // Columna sin uso: UniFlow no maneja créditos (#28).
+    credits = null,
     notes = notes,
     sourceCurriculumSubjectId = sourceCurriculumSubjectId,
 )

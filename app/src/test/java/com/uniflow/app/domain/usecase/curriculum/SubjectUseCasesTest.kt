@@ -77,18 +77,17 @@ class SubjectUseCasesTest {
         database.close()
     }
 
-    private suspend fun add(name: String, periodId: String? = period1.id, code: String? = null, credits: Int? = null) =
-        addSubject(version.id, periodId, SubjectInput(name, code, credits))
+    private suspend fun add(name: String, periodId: String? = period1.id, code: String? = null) =
+        addSubject(version.id, periodId, SubjectInput(name, code))
 
     private fun CurriculumResult<PlacedSubject>.value() = (this as CurriculumResult.Success).value
 
     @Test
     fun anadir_creaAsignaturaPersonalDelProgramaEnSuPeriodo() = runTest {
-        val placed = add("  Programación I  ", code = " INF-101 ", credits = 4).value()
+        val placed = add("  Programación I  ", code = " INF-101 ").value()
 
         assertEquals("Programación I", placed.subject.name)
         assertEquals("INF-101", placed.subject.code)
-        assertEquals(4, placed.effectiveCredits)
         assertEquals(CurriculumOrigin.CUSTOM, placed.subject.origin)
         assertEquals("prog", placed.subject.ownerProgramId)
         assertEquals(period1.id, placed.placement.curriculumPeriodId)
@@ -96,20 +95,16 @@ class SubjectUseCasesTest {
     }
 
     @Test
-    fun sinCodigoNiCreditos_seGuardanComoNull() = runTest {
-        val placed = add("Seminario", code = "  ", credits = null).value()
+    fun sinCodigo_seGuardaComoNull() = runTest {
+        val placed = add("Seminario", code = "  ").value()
         assertNull(placed.subject.code)
-        assertNull(placed.effectiveCredits)
         assertNull(curricula.getPlacedSubject(placed.placement.id)?.subject?.code)
     }
 
     @Test
-    fun validaNombreYCreditos() = runTest {
-        assertEquals(
-            CurriculumResult.Invalid(setOf(CurriculumValidationError.SUBJECT_NAME_REQUIRED, CurriculumValidationError.CREDITS_INVALID)),
-            add(" ", credits = -1),
-        )
-        assertTrue(add("Práctica", credits = 0) is CurriculumResult.Success)
+    fun validaNombre() = runTest {
+        assertEquals(CurriculumResult.Invalid(setOf(CurriculumValidationError.SUBJECT_NAME_REQUIRED)), add(" "))
+        assertTrue(add("Práctica") is CurriculumResult.Success)
     }
 
     @Test
@@ -144,14 +139,13 @@ class SubjectUseCasesTest {
     @Test
     fun editar_conservaElPeriodoOriginalYElOrden() = runTest {
         add("Primera")
-        val placed = add("Programación I", credits = 4).value()
+        val placed = add("Programación I").value()
 
-        val updated = updateSubject(placed.placement.id, SubjectInput("Programación I (2024)", "INF-101", null)).value()
+        val updated = updateSubject(placed.placement.id, SubjectInput("Programación I (2024)", "INF-101")).value()
 
         assertEquals(period1.id, updated.placement.curriculumPeriodId)
         assertEquals(2, updated.placement.displayOrder)
         assertEquals("INF-101", updated.subject.code)
-        assertNull("Créditos borrados quedan desconocidos", updated.effectiveCredits)
         assertEquals(updated, curricula.getPlacedSubject(placed.placement.id))
     }
 

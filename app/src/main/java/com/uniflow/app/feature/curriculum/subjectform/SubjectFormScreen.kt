@@ -44,7 +44,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uniflow.app.R
@@ -60,7 +59,6 @@ import com.uniflow.app.domain.usecase.curriculum.CurriculumValidationError
 data class SubjectFormActions(
     val onNameChange: (String) -> Unit = {},
     val onCodeChange: (String) -> Unit = {},
-    val onCreditsChange: (String) -> Unit = {},
     val onDescriptionChange: (String) -> Unit = {},
     val onNotesChange: (String) -> Unit = {},
     val onPeriodChange: (String?) -> Unit = {},
@@ -84,7 +82,6 @@ fun SubjectFormScreen(
         actions = SubjectFormActions(
             onNameChange = viewModel::onNameChange,
             onCodeChange = viewModel::onCodeChange,
-            onCreditsChange = viewModel::onCreditsChange,
             onDescriptionChange = viewModel::onDescriptionChange,
             onNotesChange = viewModel::onNotesChange,
             onPeriodChange = viewModel::onPeriodChange,
@@ -171,11 +168,6 @@ private fun Fields(state: SubjectFormUiState, actions: SubjectFormActions, modif
                 fields.code, actions.onCodeChange, R.string.subject_form_code,
                 stringResource(R.string.subject_form_code_duplicate).takeIf { CurriculumValidationError.SUBJECT_CODE_DUPLICATE in errors },
                 stringResource(R.string.subject_form_unknown_hint), enabled, KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-            )
-            FormField(
-                fields.credits, actions.onCreditsChange, R.string.subject_form_credits,
-                stringResource(R.string.subject_form_credits_invalid).takeIf { CurriculumValidationError.CREDITS_INVALID in errors },
-                stringResource(R.string.subject_form_unknown_hint), enabled, KeyboardOptions(keyboardType = KeyboardType.Number),
             )
             FormField(fields.description, actions.onDescriptionChange, R.string.subject_form_description, null, null, enabled, KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), singleLine = false)
             FormField(fields.notes, actions.onNotesChange, R.string.subject_form_notes, null, null, enabled, KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), singleLine = false)

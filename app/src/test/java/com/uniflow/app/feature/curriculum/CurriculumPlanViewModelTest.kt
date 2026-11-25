@@ -83,7 +83,7 @@ class CurriculumPlanViewModelTest {
         val vm = viewModel()
         vm.awaitLoaded()
         val s1 = env.period(version, "Semestre 1")
-        env.subject(version, s1, "Programación I", credits = 4)
+        env.subject(version, s1, "Programación I")
 
         val content = vm.awaitState { (it as? CurriculumPlanUiState.Content)?.plan?.isEmpty == false } as CurriculumPlanUiState.Content
         assertEquals(listOf("Semestre 1"), content.plan.sections.map { it.periodName })

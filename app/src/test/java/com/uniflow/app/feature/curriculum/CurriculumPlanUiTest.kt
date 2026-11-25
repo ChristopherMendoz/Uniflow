@@ -1,6 +1,7 @@
 package com.uniflow.app.feature.curriculum
 
 import com.uniflow.app.domain.model.Curriculum
+import com.uniflow.app.domain.model.AttemptStatus
 import com.uniflow.app.domain.model.CurriculumOrigin
 import com.uniflow.app.domain.model.CurriculumPeriod
 import com.uniflow.app.domain.model.CurriculumSubject
@@ -31,20 +32,21 @@ class CurriculumPlanUiTest {
     private val version = CurriculumVersion("v", "c", "2024", null, null, CurriculumVersionStatus.ACTIVE, null, Instant.EPOCH, Instant.EPOCH)
     private val period = CurriculumPeriod("p1", "v", "Semestre 1", 1, PeriodType.SEMESTER)
 
-    private fun placed(id: String, name: String, code: String?, defaultCredits: Int?, credits: Int? = null) = PlacedSubject(
-        CurriculumSubject(id, "v", "s$id", "p1", 1, credits, null),
-        Subject("s$id", CurriculumOrigin.CUSTOM, "prog", code, name, null, defaultCredits),
+    private fun placed(id: String, name: String, code: String?) = PlacedSubject(
+        CurriculumSubject(id, "v", "s$id", "p1", 1, null),
+        Subject("s$id", CurriculumOrigin.CUSTOM, "prog", code, name, null),
     )
 
     @Test
-    fun mapeo_conservaLosDatosAusentesComoNulosYSumaSoloLosCreditosConocidos() {
+    fun mapeo_conservaLosDatosAusentesComoNulosYCuentaLasAprobadas() {
         val plan = CurriculumPlan(
             program, curriculum, version,
             sections = listOf(
-                PlanSection(period, listOf(placed("a", "Cálculo", "MAT-1", 4), placed("b", "Seminario", null, null), placed("c", "Física", null, 3, credits = 5))),
+                PlanSection(period, listOf(placed("a", "Cálculo", "MAT-1"), placed("b", "Seminario", null), placed("c", "Física", null))),
                 PlanSection(null, emptyList()),
             ),
             requirementsBySubject = mapOf("a" to listOf(RequirementGroup("g1", "a", 1, emptyList()), RequirementGroup("g2", "a", 2, emptyList()))),
+            recordStatusBySubject = mapOf("sa" to AttemptStatus.PASSED, "sb" to AttemptStatus.FAILED),
         )
 
         val ui = plan.toUi()
@@ -58,18 +60,17 @@ class CurriculumPlanUiTest {
         assertEquals(
             PlanSectionUi(
                 periodName = "Semestre 1",
-                knownCredits = 9,
-                hasUnknownCredits = true,
                 subjects = listOf(
-                    SubjectRowUi("a", "Cálculo", "MAT-1", 4, 2, subjectId = "sa"),
-                    SubjectRowUi("b", "Seminario", null, null, 0, subjectId = "sb"),
-                    SubjectRowUi("c", "Física", null, 5, 0, subjectId = "sc"),
+                    SubjectRowUi("a", "Cálculo", "MAT-1", 2, AttemptStatus.PASSED, subjectId = "sa"),
+                    SubjectRowUi("b", "Seminario", null, 0, AttemptStatus.FAILED, subjectId = "sb"),
+                    SubjectRowUi("c", "Física", null, 0, subjectId = "sc"),
                 ),
                 periodId = "p1",
                 periodType = PeriodType.SEMESTER,
             ),
             ui.sections[0],
         )
+        assertEquals(1, ui.sections[0].approvedCount)
         assertEquals(null, ui.sections[1].periodName)
         assertFalse(ui.isEmpty)
     }

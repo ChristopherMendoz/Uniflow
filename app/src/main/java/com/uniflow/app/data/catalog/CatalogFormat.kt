@@ -104,7 +104,6 @@ data class SubjectJson(
     val id: String,
     val name: String,
     val code: String? = null,
-    val credits: Int? = null,
     val periodId: String? = null,
     val order: Int,
 )

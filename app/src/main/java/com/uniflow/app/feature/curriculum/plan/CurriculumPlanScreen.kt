@@ -411,11 +411,7 @@ private fun SectionHeader(
         )
         if (section.subjects.isNotEmpty()) {
             Text(
-                text = if (section.hasUnknownCredits) {
-                    pluralStringResource(R.plurals.plan_section_credits_partial, section.knownCredits, section.knownCredits)
-                } else {
-                    pluralStringResource(R.plurals.plan_section_credits, section.knownCredits, section.knownCredits)
-                },
+                text = pluralStringResource(R.plurals.plan_section_approved, section.subjects.size, section.approvedCount, section.subjects.size),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -459,12 +455,6 @@ private fun SubjectCard(subject: SubjectRowUi, onClick: () -> Unit, modifier: Mo
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
-                text = subject.credits?.let { pluralStringResource(R.plurals.plan_credits, it, it) }
-                    ?: stringResource(R.string.plan_credits_unknown),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
                 text = if (subject.requirementAlternatives == 0) {
                     stringResource(R.string.plan_no_requirements)
                 } else {
@@ -486,8 +476,8 @@ private fun PlanLightPreview() {
                 CurriculumPlanUi(
                     "Ingeniería de Sistemas", "Pensum 2024", "2024",
                     listOf(
-                        PlanSectionUi("Semestre 1", 8, false, listOf(SubjectRowUi("1", "Programación I", "INF-101", 4, 0), SubjectRowUi("2", "Matemática I", null, 4, 0))),
-                        PlanSectionUi("Semestre 2", 4, true, listOf(SubjectRowUi("3", "Programación II", null, 4, 2), SubjectRowUi("4", "Seminario", null, null, 1))),
+                        PlanSectionUi("Semestre 1", listOf(SubjectRowUi("1", "Programación I", "INF-101", 0, AttemptStatus.PASSED), SubjectRowUi("2", "Matemática I", null, 0))),
+                        PlanSectionUi("Semestre 2", listOf(SubjectRowUi("3", "Programación II", null, 2, AttemptStatus.IN_PROGRESS), SubjectRowUi("4", "Seminario", null, 1))),
                     ),
                 ),
             ),
