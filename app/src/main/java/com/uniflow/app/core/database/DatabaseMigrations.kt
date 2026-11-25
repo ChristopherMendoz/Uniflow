@@ -18,5 +18,6 @@ object DatabaseMigrations {
         Migration6To7,
         Migration7To8,
         Migration8To9,
+        Migration9To10,
     )
 }

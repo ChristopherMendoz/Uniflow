@@ -378,6 +378,46 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion9A10_creaLosPeriodosAcademicosSinTocarLoExistente() {
+        helper.createDatabase(TEST_DB, 9).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            listOf("prog-1", "prog-2").forEach {
+                execSQL(
+                    "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
+                        "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id) " +
+                        "VALUES ('$it', 'perfil-1', 'Programa $it', 'saturday', 'active', 19000, NULL, 3000, 3000, NULL, NULL, NULL, NULL)",
+                )
+            }
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 10, true, Migration9To10)
+
+        db.query("SELECT id, custom_program_name, start_date FROM student_program ORDER BY id").use { cursor ->
+            assertEquals(2, cursor.count)
+            cursor.moveToFirst()
+            assertEquals("prog-1", cursor.getString(0))
+            assertEquals("Programa prog-1", cursor.getString(1))
+            assertEquals(19000L, cursor.getLong(2))
+        }
+        db.query("SELECT COUNT(*) FROM academic_period").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+
+        db.execSQL("PRAGMA foreign_keys = ON")
+        fun insert(id: String, program: String, name: String) = db.execSQL(
+            "INSERT INTO academic_period (id, student_program_id, name, period_type, start_date, end_date, status, created_at, updated_at) " +
+                "VALUES ('$id', '$program', '$name', 'semester', NULL, NULL, 'planned', 1, 1)",
+        )
+        insert("p1", "prog-1", "2026 – I")
+        // El mismo nombre se admite en otro programa, no en el mismo.
+        insert("p2", "prog-2", "2026 – I")
+        assertThrows(SQLiteConstraintException::class.java) { insert("p3", "prog-1", "2026 – I") }
+        // Programa inexistente, y un programa con períodos no se puede borrar.
+        assertThrows(SQLiteConstraintException::class.java) { insert("p4", "no-existe", "X") }
+        assertThrows(SQLiteConstraintException::class.java) { db.execSQL("DELETE FROM student_program WHERE id = 'prog-1'") }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(

@@ -143,6 +143,7 @@ UniFlow/
 │   ├── programs/
 │   ├── catalog/
 │   ├── curriculum/
+│   ├── periods/            # períodos académicos reales (#24)
 │   ├── import/
 │   ├── academicrecords/
 │   ├── planner/

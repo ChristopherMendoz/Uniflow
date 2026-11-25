@@ -51,6 +51,7 @@ class ActiveProgramScreensContentTest {
                         onOpenPrograms = { events += "programs" },
                         onChooseProgram = { events += "choose" },
                         onAddProgram = { events += "add" },
+                        onOpenPeriods = { events += "periods" },
                     ),
                 )
             }
@@ -64,9 +65,10 @@ class ActiveProgramScreensContentTest {
 
         composeRule.onNodeWithText(string(R.string.home_greeting, "Ana")).assertExists()
         composeRule.onNodeWithText("Ingeniería").assertExists()
+        composeRule.onNodeWithText(string(R.string.home_open_periods)).performClick()
         composeRule.onNodeWithText(string(R.string.home_change_program)).performClick()
         composeRule.onNodeWithText(string(R.string.home_open_programs)).performClick()
-        assertEquals(listOf("choose", "programs"), events)
+        assertEquals(listOf("periods", "choose", "programs"), events)
     }
 
     @Test

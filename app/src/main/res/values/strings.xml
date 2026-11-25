@@ -80,10 +80,10 @@
     <string name="program_form_dates_label">Fechas (opcionales)</string>
     <string name="program_form_start_date">Fecha de inicio</string>
     <string name="program_form_expected_end_date">Fecha prevista de finalización</string>
-    <string name="program_form_date_unset">Sin fecha</string>
-    <string name="program_form_date_choose">Elegir</string>
-    <string name="program_form_date_clear">Quitar</string>
-    <string name="program_form_date_value">%1$s: %2$s</string>
+    <string name="date_field_unset">Sin fecha</string>
+    <string name="date_field_choose">Elegir</string>
+    <string name="date_field_clear">Quitar</string>
+    <string name="date_field_value">%1$s: %2$s</string>
     <string name="program_form_end_before_start">La fecha de finalización no puede ser anterior a la de inicio.</string>
     <string name="program_form_save">Guardar</string>
     <string name="program_form_saving">Guardando…</string>
@@ -252,4 +252,47 @@
     <!-- Componentes compartidos del sistema de diseño -->
     <string name="state_loading">Cargando…</string>
     <string name="state_retry">Reintentar</string>
+
+    <!-- Períodos académicos reales (#24) -->
+    <string name="home_open_periods">Períodos académicos</string>
+    <string name="periods_title">Períodos académicos</string>
+    <string name="periods_add">Añadir período</string>
+    <string name="periods_section_in_progress">En curso</string>
+    <string name="periods_section_planned">Planificados</string>
+    <string name="periods_section_closed">Cerrados</string>
+    <string name="period_status_planned">Planificado</string>
+    <string name="period_status_in_progress">En curso</string>
+    <string name="period_status_closed">Cerrado</string>
+    <string name="periods_action_start">Marcar en curso</string>
+    <string name="periods_action_close">Cerrar período</string>
+    <string name="periods_action_reopen">Reabrir</string>
+    <string name="periods_action_failed">No se pudo cambiar el estado del período. Inténtalo de nuevo.</string>
+    <string name="periods_dates_range">%1$s – %2$s</string>
+    <string name="periods_dates_from">Desde %1$s</string>
+    <string name="periods_dates_until">Hasta %1$s</string>
+    <string name="periods_empty_title">Aún no hay períodos</string>
+    <string name="periods_empty_message">Registra los períodos en que cursas asignaturas, por ejemplo «2026 – I semestre». Son distintos de los semestres del plan de estudios.</string>
+    <string name="periods_no_program_title">Elige un programa</string>
+    <string name="periods_no_program_message">Los períodos pertenecen a un programa. Elige tu programa actual desde el inicio.</string>
+    <string name="periods_error_title">Algo salió mal</string>
+    <string name="periods_error_message">No se pudieron leer los períodos académicos.</string>
+    <string name="period_form_new_title">Nuevo período</string>
+    <string name="period_form_edit_title">Editar período</string>
+    <string name="period_form_name_label">Nombre del período</string>
+    <string name="period_form_name_supporting">Por ejemplo: 2026 – I semestre</string>
+    <string name="period_form_name_required">Escribe el nombre del período.</string>
+    <string name="period_form_name_duplicate">Ya tienes un período con ese nombre en este programa.</string>
+    <string name="period_form_status_label">Estado</string>
+    <string name="period_form_start_date">Inicio</string>
+    <string name="period_form_end_date">Fin</string>
+    <string name="period_form_end_before_start">La fecha de fin no puede ser anterior a la de inicio.</string>
+    <string name="period_form_save_failed">No se pudo guardar el período. Lo que escribiste se conserva; inténtalo de nuevo.</string>
+    <string name="period_form_delete">Eliminar período</string>
+    <string name="period_form_delete_title">¿Eliminar el período?</string>
+    <string name="period_form_delete_message">Se eliminará «%1$s». Esta acción no se puede deshacer.</string>
+    <string name="period_form_delete_failed">No se pudo eliminar el período. Inténtalo de nuevo.</string>
+    <string name="period_form_delete_blocked">Este período tiene asignaturas cursadas registradas, así que no se puede eliminar. Puedes cerrarlo.</string>
+    <string name="period_form_load_error_message">No se pudo leer el período.</string>
+    <string name="period_form_not_found_title">Período no encontrado</string>
+    <string name="period_form_not_found_message">Este período ya no existe o pertenece a otro programa.</string>
 </resources>

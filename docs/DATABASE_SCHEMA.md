@@ -119,6 +119,8 @@ Regla: un programa tiene como máximo una asociación curricular activa. El pens
 
 No confundir con `CurriculumPeriod`, que es la ubicación prevista en el pensum.
 
+Estados: `planned` (futuro), `in_progress` y `closed`; un período cerrado se puede reabrir. Varios períodos del mismo programa pueden estar en curso a la vez (p. ej. semestre regular y curso de verano). Implementado en la versión 10 (§8).
+
 ### 3.6 Seguimiento e historial
 `AcademicRecord`
 - `id`
@@ -543,6 +545,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 7 | `requirement_group`, `requirement_condition` y `curriculum_subject_equivalence` (issue #16) | `Migration6To7`: crea las tres tablas vacías y sus índices; no modifica las existentes |
 | 8 | `student_curriculum` (issue #17) | `Migration7To8`: crea la tabla vacía; los programas existentes quedan sin pensum asociado (estado válido) |
 | 9 | `catalog_revision` (issue #21) | `Migration8To9`: crea la tabla vacía; no modifica las existentes |
+| 10 | `academic_period` (issue #24) | `Migration9To10`: crea la tabla vacía y su índice; no modifica las existentes |
 
 ### Versión 1
 
@@ -737,3 +740,19 @@ Implementación:
 - **IDs y filas del catálogo:** las filas cargadas tienen `origin = catalog`, `owner_program_id = NULL` y `status = active`. Las ubicaciones usan IDs `<versión>/<asignatura>`, y los grupos y condiciones, IDs derivados, para que la carga sea estable.
 - **Formato y reglas:** CATALOG_AND_BACKUP §1.1.
 
+### Versión 10
+
+Períodos académicos reales de cada programa (§3.5).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `academic_period` | `id`, `student_program_id`, `name`, `period_type`, `start_date?`, `end_date?` (día de época), `status`, `created_at`, `updated_at` | FK `student_program_id` `RESTRICT`. `UNIQUE(student_program_id, name)`, que también sirve de índice para consultar por programa |
+
+Implementación:
+
+- **Pertenencia:** cada período pertenece a un único programa y todas las consultas se filtran por él. La pantalla muestra los del programa actual y un formulario rechaza abrir un período de otro programa.
+- **Tipo de período:** reutiliza las claves de `curriculum_period.period_type` (`semester`, `trimester`, `quadrimester`, `year`, `block`, `other`).
+- **Estado:** `planned`, `in_progress` o `closed`. No hay restricción de un solo período en curso. Cambiar el estado no borra nada.
+- **Validación en el dominio** (`domain/usecase/period`): el nombre es obligatorio y no se repite dentro del programa sin distinguir mayúsculas (la base garantiza la unicidad exacta), y la fecha de fin no puede ser anterior a la de inicio. Las fechas son opcionales.
+- **Orden:** por fecha de inicio (los que no tienen, al final) y después por creación. La lista los agrupa por estado: en curso, planificados y cerrados.
+- **Borrado:** se permite. Los intentos académicos (#25) referenciarán esta tabla con `RESTRICT`, así que un período con intentos no se podrá borrar, solo cerrar. El repositorio traduce ese rechazo de la base a `DeleteOutcome.BLOCKED` y la app lo explica.
