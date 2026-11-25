@@ -3,6 +3,9 @@ package com.uniflow.app.data.repository
 import com.uniflow.app.domain.repository.CatalogRepository
 import com.uniflow.app.domain.repository.CurriculumRepository
 import com.uniflow.app.domain.repository.RequirementRepository
+import com.uniflow.app.domain.repository.StudentCurriculumRepository
+import com.uniflow.app.domain.common.TransactionRunner
+import com.uniflow.app.data.local.RoomTransactionRunner
 import com.uniflow.app.domain.repository.StudentProfileRepository
 import com.uniflow.app.domain.repository.StudentProgramRepository
 import com.uniflow.app.domain.repository.UserPreferencesRepository
@@ -39,6 +42,13 @@ internal abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindRequirementRepository(repository: LocalRequirementRepository): RequirementRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindStudentCurriculumRepository(repository: LocalStudentCurriculumRepository): StudentCurriculumRepository
+
+    @Binds
+    abstract fun bindTransactionRunner(runner: RoomTransactionRunner): TransactionRunner
 
     @Binds
     @Singleton

@@ -116,3 +116,16 @@ data class PlacedSubject(
     val effectiveCredits: Int? get() = placement.credits ?: subject.defaultCredits
 }
 
+
+/**
+ * Pensum adoptado por un programa. Un programa tiene como máximo una asociación activa; las
+ * anteriores se conservan con [endedAt] como historial, nunca se borran ni se reescriben.
+ */
+data class StudentCurriculum(
+    val id: String,
+    val studentProgramId: String,
+    val curriculumVersionId: String,
+    val adoptedAt: java.time.Instant,
+    val endedAt: java.time.Instant?,
+    val isActive: Boolean,
+)

@@ -309,6 +309,50 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion7A8_creaLaAsociacionDePensumSinTocarLoExistente() {
+        helper.createDatabase(TEST_DB, 7).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, day_shift, status, start_date, " +
+                    "expected_end_date, created_at, updated_at, university_id, faculty_id, academic_program_id) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Ingeniería', 'saturday', NULL, 'active', NULL, NULL, 3000, 4000, NULL, NULL, NULL)",
+            )
+            execSQL(
+                "INSERT INTO curriculum (id, origin, owner_program_id, academic_program_id, name, description, source_status, " +
+                    "derived_from_version_id, created_at, updated_at) VALUES ('cur', 'custom', 'prog-1', NULL, 'Pensum', NULL, NULL, NULL, 1, 1)",
+            )
+            execSQL(
+                "INSERT INTO curriculum_version (id, curriculum_id, version_label, effective_from, effective_to, status, " +
+                    "source_revision, created_at, updated_at) VALUES ('v1', 'cur', '2024', NULL, NULL, 'active', NULL, 1, 1)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 8, true, Migration7To8)
+
+        db.query("SELECT custom_program_name, study_mode FROM student_program").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals("Ingeniería", cursor.getString(0))
+            assertEquals("saturday", cursor.getString(1))
+        }
+        db.query("SELECT COUNT(*) FROM student_curriculum").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+
+        db.execSQL("PRAGMA foreign_keys = ON")
+        db.execSQL(
+            "INSERT INTO student_curriculum (id, student_program_id, curriculum_version_id, adopted_at, ended_at, active_flag) " +
+                "VALUES ('a1', 'prog-1', 'v1', 1, NULL, 1)",
+        )
+        assertThrows(SQLiteConstraintException::class.java) {
+            db.execSQL(
+                "INSERT INTO student_curriculum (id, student_program_id, curriculum_version_id, adopted_at, ended_at, active_flag) " +
+                    "VALUES ('a2', 'prog-1', 'v1', 2, NULL, 1)",
+            )
+        }
+        assertThrows(SQLiteConstraintException::class.java) { db.execSQL("DELETE FROM curriculum_version WHERE id = 'v1'") }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(
