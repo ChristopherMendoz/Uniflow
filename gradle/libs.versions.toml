@@ -14,7 +14,6 @@ lifecycle = "2.11.1"
 room = "2.8.5"
 coroutines = "1.11.0"
 navigation = "2.10.2"
-# Preparada para su issue (todavía no se aplica al módulo app).
 datastore = "1.3.0"
 # Pruebas
 junit = "4.13.2"

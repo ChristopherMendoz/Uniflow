@@ -2,6 +2,7 @@ package com.uniflow.app.data.repository
 
 import com.uniflow.app.domain.repository.StudentProfileRepository
 import com.uniflow.app.domain.repository.StudentProgramRepository
+import com.uniflow.app.domain.repository.UserPreferencesRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -23,4 +24,10 @@ internal abstract class RepositoryModule {
     abstract fun bindStudentProgramRepository(
         repository: LocalStudentProgramRepository,
     ): StudentProgramRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindUserPreferencesRepository(
+        repository: DataStoreUserPreferencesRepository,
+    ): UserPreferencesRepository
 }
