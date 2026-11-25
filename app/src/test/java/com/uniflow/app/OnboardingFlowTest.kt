@@ -167,6 +167,25 @@ class OnboardingFlowTest {
     }
 
     @Test
+    fun planDeEstudios_sinPensumSeCreaUnoPersonalYSeVeVacio() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitForText(string(R.string.onboarding_title))
+            composeRule.onNode(hasSetTextAction()).performTextInput("Ana")
+            composeRule.onNodeWithText(string(R.string.onboarding_submit)).performClick()
+
+            waitForText(string(R.string.home_no_programs_title))
+            createProgramFrom(string(R.string.programs_add), "Ingeniería", R.string.study_mode_saturday)
+            waitForText(string(R.string.home_open_plan))
+            composeRule.onNodeWithText(string(R.string.home_open_plan)).performClick()
+
+            waitForText(string(R.string.plan_no_curriculum_title))
+            composeRule.onNodeWithText(string(R.string.plan_create_personal)).performClick()
+            waitForText(string(R.string.plan_empty_title))
+            composeRule.onNodeWithText("Ingeniería").assertExists()
+        }
+    }
+
+    @Test
     fun nombreVacio_muestraElErrorYNoSaleDelOnboarding() {
         ActivityScenario.launch(MainActivity::class.java).use {
             waitForText(string(R.string.onboarding_title))

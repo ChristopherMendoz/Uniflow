@@ -106,6 +106,64 @@
     <string name="dialog_cancel">Cancelar</string>
     <string name="dialog_accept">Aceptar</string>
 
+    <!-- Plan curricular -->
+    <string name="home_open_plan">Ver plan de estudios</string>
+    <string name="plan_title">Plan de estudios</string>
+    <string name="plan_loading">Cargando tu plan de estudios…</string>
+    <string name="plan_error_title">No se pudo cargar el plan</string>
+    <string name="plan_error_message">Ocurrió un problema al leer los datos guardados en este dispositivo. No se ha modificado nada.</string>
+    <string name="plan_no_program_title">No hay un programa actual</string>
+    <string name="plan_no_program_message">Elige en el inicio con qué programa quieres trabajar para ver su plan de estudios.</string>
+    <string name="plan_no_curriculum_title">Este programa no tiene pensum</string>
+    <string name="plan_no_curriculum_message">Crea un pensum personal para registrar sus períodos y asignaturas. Más adelante también podrás elegir uno del catálogo.</string>
+    <string name="plan_create_personal">Crear pensum personal</string>
+    <string name="plan_create_personal_failed">No se pudo crear el pensum. Inténtalo de nuevo.</string>
+    <string name="plan_personal_version_label">Personal</string>
+    <string name="plan_empty_title">Este pensum todavía no tiene asignaturas</string>
+    <string name="plan_empty_message">Cuando registres períodos y asignaturas, aparecerán aquí agrupadas por período.</string>
+    <string name="plan_version">Versión %1$s</string>
+    <string name="plan_unplaced_section">Sin período asignado</string>
+    <string name="plan_section_empty">Sin asignaturas en este período.</string>
+    <string name="plan_credits_unknown">Créditos sin registrar</string>
+    <string name="plan_no_requirements">Sin requisitos</string>
+    <plurals name="plan_credits">
+        <item quantity="one">%1$d crédito</item>
+        <item quantity="many">%1$d créditos</item>
+        <item quantity="other">%1$d créditos</item>
+    </plurals>
+    <plurals name="plan_section_credits">
+        <item quantity="one">%1$d crédito</item>
+        <item quantity="many">%1$d créditos</item>
+        <item quantity="other">%1$d créditos</item>
+    </plurals>
+    <plurals name="plan_section_credits_partial">
+        <item quantity="one">Al menos %1$d crédito (hay asignaturas sin créditos registrados)</item>
+        <item quantity="many">Al menos %1$d créditos (hay asignaturas sin créditos registrados)</item>
+        <item quantity="other">Al menos %1$d créditos (hay asignaturas sin créditos registrados)</item>
+    </plurals>
+    <plurals name="plan_requirement_alternatives">
+        <item quantity="one">Con requisitos</item>
+        <item quantity="many">Requisitos: %1$d alternativas</item>
+        <item quantity="other">Requisitos: %1$d alternativas</item>
+    </plurals>
+
+    <string name="subject_title">Asignatura</string>
+    <string name="subject_not_found_title">La asignatura no está disponible</string>
+    <string name="subject_not_found_message">No pertenece al plan del programa actual o ya no existe.</string>
+    <string name="subject_code">Código: %1$s</string>
+    <string name="subject_code_unknown">Código sin registrar</string>
+    <string name="subject_period">Período del plan: %1$s</string>
+    <string name="subject_period_none">Sin período asignado en el plan</string>
+    <string name="subject_notes">Notas: %1$s</string>
+    <string name="subject_requirements_title">Requisitos</string>
+    <string name="subject_requirements_none">Esta asignatura no tiene requisitos.</string>
+    <string name="subject_requirements_any">Basta con cumplir una de estas opciones:</string>
+    <string name="subject_requirement_option">Opción %1$d</string>
+    <string name="subject_condition_passed">Haber aprobado %1$s</string>
+    <string name="subject_condition_taken">Haber cursado %1$s (correquisito)</string>
+    <string name="subject_equivalences_title">Equivalencias</string>
+    <string name="subject_equivalence">Cuenta como esta asignatura: %1$s</string>
+
     <!-- Componentes compartidos del sistema de diseño -->
     <string name="state_loading">Cargando…</string>
     <string name="state_retry">Reintentar</string>
