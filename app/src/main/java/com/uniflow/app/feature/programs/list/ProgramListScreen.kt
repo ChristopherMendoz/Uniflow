@@ -32,8 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,9 +46,7 @@ import com.uniflow.app.domain.model.DayShift
 import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.model.StudyMode
-import com.uniflow.app.feature.programs.formatDate
-import com.uniflow.app.feature.programs.rememberDateFormatter
-import com.uniflow.app.feature.programs.studyModeText
+import com.uniflow.app.feature.programs.ProgramSummary
 import java.time.Instant
 import java.time.LocalDate
 
@@ -204,41 +200,14 @@ private fun ProgramCard(
     modifier: Modifier = Modifier,
 ) {
     val spacing = UniFlowTheme.spacing
-    val formatter = rememberDateFormatter()
     Card(onClick = onClick, modifier = modifier) {
-        Column(
-            modifier = Modifier.padding(spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.xxs),
-        ) {
-            Text(
-                text = program.customProgramName ?: stringResource(R.string.programs_unnamed),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = studyModeText(program),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            program.startDate?.let {
-                Text(
-                    text = stringResource(R.string.programs_start_date, formatter.formatDate(it)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            program.expectedEndDate?.let {
-                Text(
-                    text = stringResource(R.string.programs_expected_end_date, formatter.formatDate(it)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        Column(modifier = Modifier.padding(spacing.md)) {
+            ProgramSummary(program)
             if (onRestore != null) {
                 SecondaryButton(
                     text = stringResource(R.string.programs_restore),
                     onClick = onRestore,
-                    modifier = Modifier.padding(top = spacing.xs),
+                    modifier = Modifier.padding(top = spacing.sm),
                 )
             }
         }

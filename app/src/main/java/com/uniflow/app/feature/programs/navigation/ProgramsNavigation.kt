@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.uniflow.app.feature.programs.form.ProgramFormScreen
 import com.uniflow.app.feature.programs.list.ProgramListScreen
+import com.uniflow.app.feature.programs.picker.ActiveProgramPickerScreen
 import kotlinx.serialization.Serializable
 
 /** Lista de programas activos y archivados. */
@@ -20,6 +21,12 @@ data class ProgramFormRoute(val programId: String? = null) {
     }
 }
 
+/** Selector del programa activo. */
+@Serializable
+data object ActiveProgramPickerRoute
+
+fun NavController.navigateToActiveProgramPicker() = navigate(ActiveProgramPickerRoute)
+
 fun NavController.navigateToProgramList() = navigate(ProgramListRoute)
 
 fun NavController.navigateToProgramForm(programId: String? = null) = navigate(ProgramFormRoute(programId))
@@ -34,5 +41,8 @@ fun NavGraphBuilder.programsScreens(
     }
     composable<ProgramFormRoute> {
         ProgramFormScreen(onClose = onBack)
+    }
+    composable<ActiveProgramPickerRoute> {
+        ActiveProgramPickerScreen(onClose = onBack, onAddProgram = onAddProgram)
     }
 }

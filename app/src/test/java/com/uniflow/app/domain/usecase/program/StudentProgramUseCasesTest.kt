@@ -7,6 +7,7 @@ import com.uniflow.app.domain.model.StudentProfile
 import com.uniflow.app.domain.model.StudyMode
 import com.uniflow.app.testing.FakeStudentProfileRepository
 import com.uniflow.app.testing.FakeStudentProgramRepository
+import com.uniflow.app.testing.FakeUserPreferencesRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -24,11 +25,12 @@ class StudentProgramUseCasesTest {
     private val profile = StudentProfile("perfil-1", "Estudiante", t0, t0)
     private val profiles = FakeStudentProfileRepository(profile)
     private val programs = FakeStudentProgramRepository()
+    private val preferences = FakeUserPreferencesRepository()
     private var nextId = 0
     private val ids = IdGenerator { "prog-${++nextId}" }
 
     private fun create(clock: Clock = Clock.fixed(t0, ZoneOffset.UTC)) =
-        CreateStudentProgramUseCase(profiles, programs, ids, clock)
+        CreateStudentProgramUseCase(profiles, programs, preferences, ids, clock)
 
     private val later = Clock.fixed(t1, ZoneOffset.UTC)
 

@@ -3,8 +3,13 @@ package com.uniflow.app.feature.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -13,80 +18,165 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uniflow.app.R
 import com.uniflow.app.core.designsystem.component.PrimaryButton
+import com.uniflow.app.core.designsystem.component.SecondaryButton
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
+import com.uniflow.app.domain.model.ActiveProgramState
+import com.uniflow.app.domain.model.ProgramStatus
+import com.uniflow.app.domain.model.StudentProgram
+import com.uniflow.app.domain.model.StudyMode
+import com.uniflow.app.feature.programs.ProgramSummary
+import java.time.Instant
+
+/** Acciones de navegación que ofrece el inicio. */
+data class HomeActions(
+    val onOpenPrograms: () -> Unit = {},
+    val onChooseProgram: () -> Unit = {},
+    val onAddProgram: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+)
 
 /**
- * Inicio provisional tras el onboarding: saluda con el perfil local para confirmar que se
- * conserva. Se sustituirá por el dashboard o la lista de programas en issues posteriores.
+ * Inicio: saluda con el perfil local y muestra el programa actual (programa activo validado).
+ * El dashboard académico del programa llegará en issues posteriores.
  */
 @Composable
-fun HomeScreen(onOpenPrograms: () -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreen(
+    onOpenPrograms: () -> Unit,
+    onChooseProgram: () -> Unit,
+    onAddProgram: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeContent(displayName = state.displayName, onOpenPrograms = onOpenPrograms)
+    HomeContent(
+        state = state,
+        actions = HomeActions(onOpenPrograms, onChooseProgram, onAddProgram, viewModel::retry),
+    )
 }
 
 @Composable
-fun HomeContent(displayName: String?, onOpenPrograms: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeContent(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {
     val spacing = UniFlowTheme.spacing
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(spacing.md, Alignment.CenterVertically),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = spacing.md, vertical = spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.semantics { heading() },
-            )
-            if (displayName != null) {
+            Column(
+                modifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing.lg),
+            ) {
                 Text(
-                    text = stringResource(R.string.home_greeting, displayName),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(max = spacing.maxContentWidth),
+                    text = state.displayName?.let { stringResource(R.string.home_greeting, it) }
+                        ?: stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { heading() },
+                )
+                CurrentProgramSection(state.program, actions)
+                SecondaryButton(
+                    text = stringResource(R.string.home_open_programs),
+                    onClick = actions.onOpenPrograms,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Text(
-                text = stringResource(R.string.home_tagline),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = spacing.maxContentWidth),
-            )
-            Text(
-                text = stringResource(R.string.home_foundation_status),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = spacing.maxContentWidth),
-            )
-            PrimaryButton(text = stringResource(R.string.home_open_programs), onClick = onOpenPrograms)
         }
     }
 }
 
-@Preview(name = "Claro", showBackground = true)
 @Composable
-private fun HomeScreenLightPreview() {
-    UniFlowTheme(darkTheme = false) { HomeContent(displayName = "Ana", onOpenPrograms = {}) }
+private fun CurrentProgramSection(content: HomeProgramContent, actions: HomeActions) {
+    val spacing = UniFlowTheme.spacing
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(spacing.md),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            Text(
+                text = stringResource(R.string.home_current_program_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            when (content) {
+                HomeProgramContent.Loading -> {
+                    val loading = stringResource(R.string.state_loading)
+                    CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = loading })
+                }
+                HomeProgramContent.Error -> {
+                    Text(stringResource(R.string.home_program_error), color = MaterialTheme.colorScheme.error)
+                    SecondaryButton(text = stringResource(R.string.state_retry), onClick = actions.onRetry)
+                }
+                is HomeProgramContent.Loaded -> when (val state = content.state) {
+                    is ActiveProgramState.Selected -> {
+                        ProgramSummary(state.program)
+                        SecondaryButton(text = stringResource(R.string.home_change_program), onClick = actions.onChooseProgram)
+                    }
+                    is ActiveProgramState.NeedsSelection -> {
+                        Text(
+                            text = stringResource(
+                                when (state.reason) {
+                                    ActiveProgramState.Reason.NONE_SELECTED -> R.string.home_needs_selection_none
+                                    ActiveProgramState.Reason.ARCHIVED -> R.string.home_needs_selection_archived
+                                    ActiveProgramState.Reason.MISSING -> R.string.home_needs_selection_missing
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        PrimaryButton(text = stringResource(R.string.home_choose_program), onClick = actions.onChooseProgram)
+                    }
+                    ActiveProgramState.NoActivePrograms -> {
+                        Text(
+                            text = stringResource(R.string.home_no_programs_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        Text(
+                            text = stringResource(R.string.home_no_programs_message),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        PrimaryButton(text = stringResource(R.string.programs_add), onClick = actions.onAddProgram)
+                    }
+                }
+            }
+        }
+    }
 }
 
-@Preview(name = "Oscuro", showBackground = true)
+private val previewProgram = StudentProgram(
+    id = "1", studentId = "p", customProgramName = "Ingeniería en Sistemas", studyMode = StudyMode.SATURDAY,
+    status = ProgramStatus.ACTIVE, startDate = null, expectedEndDate = null, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH,
+)
+
+@Preview(name = "Inicio · claro", showBackground = true)
 @Composable
-private fun HomeScreenDarkPreview() {
-    UniFlowTheme(darkTheme = true) { HomeContent(displayName = "Ana", onOpenPrograms = {}) }
+private fun HomeLightPreview() {
+    UniFlowTheme(darkTheme = false) {
+        HomeContent(
+            state = HomeUiState("Ana", HomeProgramContent.Loaded(ActiveProgramState.Selected(previewProgram))),
+            actions = HomeActions(),
+        )
+    }
+}
+
+@Preview(name = "Inicio · oscuro · elegir", showBackground = true)
+@Composable
+private fun HomeDarkPreview() {
+    UniFlowTheme(darkTheme = true) {
+        HomeContent(
+            state = HomeUiState("Ana", HomeProgramContent.Loaded(ActiveProgramState.NeedsSelection(ActiveProgramState.Reason.ARCHIVED))),
+            actions = HomeActions(),
+        )
+    }
 }

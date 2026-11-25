@@ -1,11 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">UniFlow</string>
-    <string name="home_tagline">Tu trayectoria académica, organizada y en tu dispositivo.</string>
-    <string name="home_foundation_status">Pronto podrás seguir aquí tu avance académico. Por ahora, registra los programas que cursas.</string>
     <string name="home_greeting">Hola, %1$s</string>
 
     <string name="home_open_programs">Mis programas</string>
+    <string name="home_current_program_title">Programa actual</string>
+    <string name="home_change_program">Cambiar programa</string>
+    <string name="home_choose_program">Elegir programa</string>
+    <string name="home_needs_selection_none">Elige con qué programa quieres trabajar. Puedes cambiarlo cuando quieras.</string>
+    <string name="home_needs_selection_archived">El programa que usabas se archivó. Elige otro para seguir trabajando.</string>
+    <string name="home_needs_selection_missing">El programa que usabas ya no está disponible. Elige otro para seguir trabajando.</string>
+    <string name="home_no_programs_title">Añade tu primer programa</string>
+    <string name="home_no_programs_message">Registra la carrera o programa que cursas para empezar a organizar tu trayectoria.</string>
+    <string name="home_program_error">No se pudo leer tu programa actual.</string>
+
+    <string name="picker_title">Elegir programa</string>
+    <string name="picker_current">Actual</string>
+    <string name="picker_select_failed">No se pudo cambiar el programa. Inténtalo de nuevo.</string>
 
     <!-- Arranque -->
     <string name="startup_error_title">No se pudo abrir UniFlow</string>
