@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.error
@@ -130,8 +131,9 @@ fun OnboardingContent(
 @Composable
 private fun nameErrorMessage(error: ProfileValidationError): String = when (error) {
     ProfileValidationError.NAME_REQUIRED -> stringResource(R.string.onboarding_name_error_required)
-    ProfileValidationError.NAME_TOO_LONG ->
-        stringResource(R.string.onboarding_name_error_too_long, StudentProfileRules.DISPLAY_NAME_MAX_LENGTH)
+    ProfileValidationError.NAME_TOO_LONG -> StudentProfileRules.DISPLAY_NAME_MAX_LENGTH.let { max ->
+        pluralStringResource(R.plurals.onboarding_name_error_too_long, max, max)
+    }
 }
 
 @Preview(name = "Onboarding · claro", showBackground = true)

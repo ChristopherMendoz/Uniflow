@@ -3,6 +3,7 @@ package com.uniflow.app.feature.onboarding
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -33,7 +34,7 @@ class OnboardingContentTest {
 
     private fun show(initial: OnboardingUiState, onSubmit: () -> Unit = {}) {
         composeRule.setContent {
-            var state by mutableStateOf(initial)
+            var state by remember { mutableStateOf(initial) }
             UniFlowTheme {
                 OnboardingContent(state = state, onNameChange = { state = state.copy(name = it) }, onSubmit = onSubmit)
             }
@@ -62,7 +63,7 @@ class OnboardingContentTest {
     @Test
     fun nombreDemasiadoLargo_indicaElLimite() {
         show(OnboardingUiState(name = "x", nameError = ProfileValidationError.NAME_TOO_LONG))
-        composeRule.onNodeWithText(string(R.string.onboarding_name_error_too_long, 50)).assertExists()
+        composeRule.onNodeWithText(composeRule.activity.resources.getQuantityString(R.plurals.onboarding_name_error_too_long, 50, 50)).assertExists()
     }
 
     @Test
