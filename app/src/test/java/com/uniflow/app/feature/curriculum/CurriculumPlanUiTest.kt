@@ -51,6 +51,9 @@ class CurriculumPlanUiTest {
 
         assertEquals("Sistemas", ui.programName)
         assertEquals("2024", ui.versionLabel)
+        assertEquals("v", ui.versionId)
+        assertTrue("Un pensum personal es editable", ui.isEditable)
+        assertFalse(plan.copy(curriculum = curriculum.copy(origin = CurriculumOrigin.CATALOG)).toUi().isEditable)
         assertEquals(
             PlanSectionUi(
                 periodName = "Semestre 1",
@@ -61,6 +64,8 @@ class CurriculumPlanUiTest {
                     SubjectRowUi("b", "Seminario", null, null, 0),
                     SubjectRowUi("c", "Física", null, 5, 0),
                 ),
+                periodId = "p1",
+                periodType = PeriodType.SEMESTER,
             ),
             ui.sections[0],
         )

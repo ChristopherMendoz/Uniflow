@@ -173,7 +173,6 @@
     <string name="editor_add_subject">Añadir asignatura</string>
     <string name="editor_empty_title">Empieza por los períodos</string>
     <string name="editor_empty_message">Añade los semestres, cuatrimestres, años u otros períodos de tu plan y luego sus asignaturas.</string>
-    <string name="editor_period_actions">Acciones de %1$s</string>
     <string name="editor_move_up">Subir %1$s</string>
     <string name="editor_move_down">Bajar %1$s</string>
     <string name="editor_rename">Editar %1$s</string>
