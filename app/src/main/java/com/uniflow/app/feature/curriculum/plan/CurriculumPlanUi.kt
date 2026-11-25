@@ -15,7 +15,12 @@ data class SubjectRowUi(
     val requirementAlternatives: Int,
     /** Estado consolidado en el programa; `null` = pendiente (nunca cursada). */
     val status: AttemptStatus? = null,
-)
+    /** ID de la asignatura (no de su ubicación): el historial académico se registra con él. */
+    val subjectId: String = "",
+) {
+    /** En el modo de selección, las ya aprobadas o exoneradas no se pueden marcar. */
+    val isSelectable: Boolean get() = status?.isApproved != true
+}
 
 data class PlanSectionUi(
     /** Nombre del período; `null` para "sin período asignado". */
@@ -35,6 +40,7 @@ data class CurriculumPlanUi(
     val versionId: String = "",
     /** Solo los pensums personales se editan; los del catálogo se modifican mediante una copia. */
     val isEditable: Boolean = false,
+    val programId: String = "",
 ) {
     val isEmpty: Boolean get() = sections.all { it.subjects.isEmpty() }
 }
@@ -46,6 +52,7 @@ fun CurriculumPlan.toUi(): CurriculumPlanUi = CurriculumPlanUi(
     versionLabel = version.versionLabel,
     versionId = version.id,
     isEditable = curriculum.origin == CurriculumOrigin.CUSTOM,
+    programId = program.id,
     sections = sections.map { section ->
         PlanSectionUi(
             periodId = section.period?.id,
@@ -61,6 +68,7 @@ fun CurriculumPlan.toUi(): CurriculumPlanUi = CurriculumPlanUi(
                     credits = placed.effectiveCredits,
                     requirementAlternatives = requirementsBySubject[placed.placement.id].orEmpty().size,
                     status = recordStatusBySubject[placed.subject.id],
+                    subjectId = placed.subject.id,
                 )
             },
         )

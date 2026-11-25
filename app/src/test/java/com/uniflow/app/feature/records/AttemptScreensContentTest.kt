@@ -4,6 +4,18 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
+import com.uniflow.app.feature.curriculum.plan.CurriculumPlanContent
+import com.uniflow.app.feature.curriculum.plan.CurriculumPlanUi
+import com.uniflow.app.feature.curriculum.plan.CurriculumPlanUiState
+import com.uniflow.app.feature.curriculum.plan.PlanActionState
+import com.uniflow.app.feature.curriculum.plan.PlanSectionUi
+import com.uniflow.app.feature.curriculum.plan.PlanSelectionActions
+import com.uniflow.app.feature.curriculum.plan.PlanSelectionState
+import com.uniflow.app.feature.curriculum.plan.SubjectRowUi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -179,5 +191,55 @@ class AttemptScreensContentTest {
     fun formulario_bloqueado_explicaPorQue() {
         showForm(AttemptFormUiState(isEdit = false, load = AttemptFormLoad.BLOCKED))
         composeRule.onNodeWithText(string(R.string.attempt_form_blocked_title)).assertIsDisplayed()
+    }
+
+    // ---- Selección múltiple en el plan ----
+
+    @Test
+    fun plan_modoSeleccion_marcaAsignaturas_yLasAprobadasNoSePuedenMarcar() {
+        val events = mutableListOf<String>()
+        val plan = CurriculumPlanUi(
+            programName = "Ingeniería", curriculumName = "Pensum", versionLabel = "Personal", programId = "prog",
+            sections = listOf(
+                PlanSectionUi(
+                    "Semestre 1", 0, true,
+                    listOf(
+                        SubjectRowUi("c1", "Matemática", null, null, 0, subjectId = "s1"),
+                        SubjectRowUi("c2", "Física", null, null, 0, status = AttemptStatus.PASSED, subjectId = "s2"),
+                    ),
+                ),
+            ),
+        )
+        composeRule.setContent {
+            UniFlowTheme {
+                CurriculumPlanContent(
+                    state = CurriculumPlanUiState.Content(plan),
+                    actionState = PlanActionState(),
+                    onBack = {},
+                    onOpenSubject = { events += "open:$it" },
+                    onCreatePersonal = {},
+                    onRetry = {},
+                    selection = PlanSelectionState(isActive = true, selected = setOf("c1")),
+                    selectionActions = PlanSelectionActions(
+                        onToggleSubject = { events += "toggle:$it" },
+                        onToggleSection = { events += "section:$it" },
+                        onOpenResultForm = { events += "form" },
+                        onCancel = { events += "cancel" },
+                    ),
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(composeRule.activity.resources.getQuantityString(R.plurals.plan_selected_count, 1, 1)).assertExists()
+        composeRule.onNodeWithText("Matemática").assertIsOn()
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Física"))
+        composeRule.onNodeWithText("Física").assertIsNotEnabled()
+        composeRule.onNodeWithText("Matemática").performClick()
+        // La única seleccionable del período ya está marcada: el botón ofrece quitarla.
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(string(R.string.plan_select_section_none)))
+        composeRule.onNodeWithText(string(R.string.plan_select_section_none)).performClick()
+        composeRule.onNodeWithText(string(R.string.plan_select_register)).performClick()
+        composeRule.onNodeWithContentDescription(string(R.string.plan_select_cancel)).performClick()
+        assertEquals(listOf("toggle:c1", "section:0", "form", "cancel"), events)
     }
 }

@@ -43,7 +43,7 @@ class CurriculumPlanViewModelTest {
     fun tearDown() = env.close()
 
     private fun TestScope.viewModel(): CurriculumPlanViewModel {
-        val vm = CurriculumPlanViewModel(env.observePlan, env.createAndAdopt)
+        val vm = CurriculumPlanViewModel(env.observePlan, env.createAndAdopt, env.observeProgramPeriods, env.registerAttemptsInBulk)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }

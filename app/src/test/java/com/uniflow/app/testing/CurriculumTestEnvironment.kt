@@ -32,6 +32,7 @@ import com.uniflow.app.domain.usecase.period.ObserveProgramAcademicPeriodsUseCas
 import com.uniflow.app.domain.usecase.record.ObserveAcademicHistoryUseCase
 import com.uniflow.app.domain.usecase.record.ObserveAcademicRecordsUseCase
 import com.uniflow.app.domain.usecase.record.RegisterAttemptUseCase
+import com.uniflow.app.domain.usecase.record.RegisterAttemptsInBulkUseCase
 import com.uniflow.app.domain.usecase.record.UpdateAttemptUseCase
 import com.uniflow.app.domain.usecase.curriculum.AddCurriculumPeriodUseCase
 import com.uniflow.app.domain.usecase.curriculum.AddSubjectEquivalenceUseCase
@@ -132,6 +133,7 @@ internal class CurriculumTestEnvironment(
     val observeAcademicHistory = ObserveAcademicHistoryUseCase(records)
     val observeAcademicRecords = ObserveAcademicRecordsUseCase(records)
     val getAttemptContext = GetAttemptContextUseCase(programs, curricula, periods, records)
+    val registerAttemptsInBulk = RegisterAttemptsInBulkUseCase(periods, registerAttempt, RoomTransactionRunner(database))
     val observeProgramPeriods = ObserveProgramAcademicPeriodsUseCase(periods)
 
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {

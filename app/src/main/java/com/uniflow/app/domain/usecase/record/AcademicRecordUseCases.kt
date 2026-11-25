@@ -193,6 +193,58 @@ class DeleteLastAttemptUseCase @Inject constructor(
     }
 }
 
+/** Resultado de registrar varias asignaturas a la vez, por ID de asignatura. */
+data class BulkAttemptResult(
+    val registered: List<String> = emptyList(),
+    /** Tienen un intento en curso: se omiten (primero se registra su resultado). */
+    val skippedInProgress: List<String> = emptyList(),
+    /** Ya estaban aprobadas o exoneradas. */
+    val skippedApproved: List<String> = emptyList(),
+    /** Ya tienen un intento en el período elegido. */
+    val skippedPeriodUsed: List<String> = emptyList(),
+    /** No existen o son personales de otro programa. */
+    val skippedOther: List<String> = emptyList(),
+) {
+    val skippedCount: Int get() = skippedInProgress.size + skippedApproved.size + skippedPeriodUsed.size + skippedOther.size
+}
+
+/**
+ * Registra el mismo resultado (y período opcional) en varias asignaturas a la vez, p. ej. las
+ * aprobadas antes de empezar a usar la app. Aplica a cada una las reglas de [RegisterAttemptUseCase]
+ * y omite las que no lo permiten, informando por qué. Todo en una transacción: ante un fallo
+ * inesperado no queda ninguna registrada a medias.
+ */
+class RegisterAttemptsInBulkUseCase @Inject constructor(
+    private val periodRepository: AcademicPeriodRepository,
+    private val registerAttempt: RegisterAttemptUseCase,
+    private val transactionRunner: TransactionRunner,
+) {
+    suspend operator fun invoke(programId: String, subjectIds: List<String>, input: AttemptInput): AcademicRecordResult<BulkAttemptResult> {
+        // El período es común a todas: si no es del programa, no se registra ninguna.
+        periodRepository.periodError(input.academicPeriodId, programId)?.let { return AcademicRecordResult.Invalid(setOf(it)) }
+        return transactionRunner.run {
+            val registered = mutableListOf<String>()
+            val inProgress = mutableListOf<String>()
+            val approved = mutableListOf<String>()
+            val periodUsed = mutableListOf<String>()
+            val other = mutableListOf<String>()
+            for (subjectId in subjectIds.distinct()) {
+                when (val result = registerAttempt(programId, subjectId, input)) {
+                    is AcademicRecordResult.Success -> registered += subjectId
+                    is AcademicRecordResult.Invalid -> when {
+                        AttemptValidationError.ATTEMPT_IN_PROGRESS in result.errors -> inProgress += subjectId
+                        AttemptValidationError.ALREADY_APPROVED in result.errors -> approved += subjectId
+                        AttemptValidationError.PERIOD_ALREADY_USED in result.errors -> periodUsed += subjectId
+                        else -> other += subjectId
+                    }
+                    AcademicRecordResult.NotFound -> other += subjectId
+                }
+            }
+            AcademicRecordResult.Success(BulkAttemptResult(registered, inProgress, approved, periodUsed, other))
+        }
+    }
+}
+
 /** Historial de una asignatura en un programa; `null` mientras esté pendiente (sin intentos). */
 class ObserveAcademicHistoryUseCase @Inject constructor(
     private val recordRepository: AcademicRecordRepository,

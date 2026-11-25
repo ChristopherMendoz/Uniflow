@@ -1,5 +1,22 @@
 package com.uniflow.app.feature.curriculum.plan
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.Role
+import com.uniflow.app.domain.model.AttemptStatus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,6 +66,7 @@ fun CurriculumPlanScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val actionState by viewModel.actionState.collectAsStateWithLifecycle()
+    val selection by viewModel.selection.collectAsStateWithLifecycle()
     val fallbackName = stringResource(R.string.plan_title)
     val versionLabel = stringResource(R.string.plan_personal_version_label)
     CurriculumPlanContent(
@@ -59,8 +77,37 @@ fun CurriculumPlanScreen(
         onCreatePersonal = { viewModel.createPersonalCurriculum(fallbackName, versionLabel) },
         onRetry = viewModel::retry,
         onEdit = onEdit,
+        selection = selection,
+        selectionActions = PlanSelectionActions(
+            onStart = viewModel::startSelection,
+            onCancel = viewModel::cancelSelection,
+            onToggleSubject = viewModel::toggleSubject,
+            onToggleSection = viewModel::toggleSection,
+            onOpenResultForm = viewModel::openResultForm,
+            onStatusChange = viewModel::onBulkStatusChange,
+            onPeriodChange = viewModel::onBulkPeriodChange,
+            onDismissResultForm = viewModel::dismissResultForm,
+            onApply = viewModel::applyBulkResult,
+            onDismissSummary = viewModel::dismissSummary,
+            onDismissFailure = viewModel::dismissFailure,
+        ),
     )
 }
+
+/** Acciones del modo de selección múltiple. */
+data class PlanSelectionActions(
+    val onStart: () -> Unit = {},
+    val onCancel: () -> Unit = {},
+    val onToggleSubject: (String) -> Unit = {},
+    val onToggleSection: (Int) -> Unit = {},
+    val onOpenResultForm: () -> Unit = {},
+    val onStatusChange: (AttemptStatus) -> Unit = {},
+    val onPeriodChange: (String?) -> Unit = {},
+    val onDismissResultForm: () -> Unit = {},
+    val onApply: () -> Unit = {},
+    val onDismissSummary: () -> Unit = {},
+    val onDismissFailure: () -> Unit = {},
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,26 +120,61 @@ fun CurriculumPlanContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onEdit: () -> Unit = {},
+    selection: PlanSelectionState = PlanSelectionState(),
+    selectionActions: PlanSelectionActions = PlanSelectionActions(),
 ) {
+    val content = state as? CurriculumPlanUiState.Content
+    val selecting = selection.isActive && content != null
+    // Atrás sale del modo de selección antes que de la pantalla.
+    BackHandler(enabled = selecting, onBack = selectionActions.onCancel)
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.plan_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    // Solo los pensums personales se editan.
-                    if ((state as? CurriculumPlanUiState.Content)?.plan?.isEditable == true) {
-                        IconButton(onClick = onEdit) {
-                            Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.plan_edit))
+            if (selecting) {
+                TopAppBar(
+                    title = { Text(pluralStringResource(R.plurals.plan_selected_count, selection.selected.size, selection.selected.size)) },
+                    navigationIcon = {
+                        IconButton(onClick = selectionActions.onCancel) {
+                            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.plan_select_cancel))
                         }
-                    }
-                },
-            )
+                    },
+                )
+            } else {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.plan_title)) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+                        }
+                    },
+                    actions = {
+                        if (content != null && !content.plan.isEmpty) {
+                            TextButton(onClick = selectionActions.onStart) { Text(stringResource(R.string.plan_select)) }
+                        }
+                        // Solo los pensums personales se editan.
+                        if (content?.plan?.isEditable == true) {
+                            IconButton(onClick = onEdit) {
+                                Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.plan_edit))
+                            }
+                        }
+                    },
+                )
+            }
+        },
+        bottomBar = {
+            if (selecting) {
+                Surface(tonalElevation = UniFlowTheme.spacing.xxs) {
+                    PrimaryButton(
+                        text = stringResource(R.string.plan_select_register),
+                        onClick = selectionActions.onOpenResultForm,
+                        enabled = selection.selected.isNotEmpty() && !selection.isSaving,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(UniFlowTheme.spacing.md),
+                    )
+                }
+            }
         },
     ) { innerPadding ->
         val contentModifier = Modifier.fillMaxSize().padding(innerPadding)
@@ -121,9 +203,112 @@ fun CurriculumPlanContent(
                     )
                 }
             } else {
-                PlanList(state.plan, onOpenSubject, contentModifier)
+                PlanList(state.plan, onOpenSubject, contentModifier, selection.takeIf { selecting }, selectionActions)
             }
         }
+    }
+    SelectionDialogs(selection, selectionActions)
+}
+
+@Composable
+private fun SelectionDialogs(selection: PlanSelectionState, actions: PlanSelectionActions) {
+    selection.form?.let { BulkResultSheet(it, selection.isSaving, selection.selected.size, actions) }
+    selection.summary?.let { summary ->
+        AlertDialog(
+            onDismissRequest = actions.onDismissSummary,
+            title = { Text(pluralStringResource(R.plurals.plan_bulk_registered, summary.registered, summary.registered)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(UniFlowTheme.spacing.xs)) {
+                    if (summary.skippedInProgress.isNotEmpty()) {
+                        Text(stringResource(R.string.plan_bulk_skipped_in_progress, summary.skippedInProgress.joinToString(", ")))
+                    }
+                    if (summary.skippedPeriodUsed.isNotEmpty()) {
+                        Text(stringResource(R.string.plan_bulk_skipped_period, summary.skippedPeriodUsed.joinToString(", ")))
+                    }
+                    if (summary.skippedOther.isNotEmpty()) {
+                        Text(stringResource(R.string.plan_bulk_skipped_other, summary.skippedOther.joinToString(", ")))
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = actions.onDismissSummary) { Text(stringResource(R.string.dialog_accept)) } },
+        )
+    }
+    if (selection.failed) {
+        AlertDialog(
+            onDismissRequest = actions.onDismissFailure,
+            title = { Text(stringResource(R.string.plan_error_title)) },
+            text = { Text(stringResource(R.string.plan_bulk_failed)) },
+            confirmButton = { TextButton(onClick = actions.onDismissFailure) { Text(stringResource(R.string.dialog_accept)) } },
+        )
+    }
+}
+
+/** Resultado y período comunes para las asignaturas seleccionadas. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BulkResultSheet(form: BulkResultForm, saving: Boolean, count: Int, actions: PlanSelectionActions) {
+    val spacing = UniFlowTheme.spacing
+    ModalBottomSheet(onDismissRequest = actions.onDismissResultForm) {
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = spacing.md)
+                .padding(bottom = spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            Text(
+                pluralStringResource(R.plurals.plan_bulk_title, count, count),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(stringResource(R.string.attempt_form_result), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+            Column(Modifier.selectableGroup()) {
+                AttemptStatus.entries.forEach { status ->
+                    SheetOption(form.status == status, !saving, { actions.onStatusChange(status) }) {
+                        AttemptStatusLabel(status, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+            Text(stringResource(R.string.attempt_form_period), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+            Text(
+                stringResource(R.string.plan_bulk_period_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Column(Modifier.selectableGroup()) {
+                SheetOption(form.periodId == null, !saving, { actions.onPeriodChange(null) }) {
+                    Text(stringResource(R.string.attempt_form_no_period), style = MaterialTheme.typography.bodyLarge)
+                }
+                form.periodOptions.forEach { period ->
+                    SheetOption(form.periodId == period.id, !saving, { actions.onPeriodChange(period.id) }) {
+                        Text(period.name, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+            PrimaryButton(
+                text = stringResource(if (saving) R.string.program_form_saving else R.string.program_form_save),
+                onClick = actions.onApply,
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth().padding(top = spacing.sm),
+            )
+        }
+    }
+}
+
+/** Opción excluyente: la fila completa es el objetivo táctil. */
+@Composable
+private fun SheetOption(selected: Boolean, enabled: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val spacing = UniFlowTheme.spacing
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = spacing.minTouchTarget)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
+        content()
     }
 }
 
@@ -162,8 +347,15 @@ private fun PlanHeader(plan: CurriculumPlanUi, modifier: Modifier = Modifier) {
     }
 }
 
+/** [selection] no nulo = modo de selección: las tarjetas se marcan en lugar de abrirse. */
 @Composable
-private fun PlanList(plan: CurriculumPlanUi, onOpenSubject: (String) -> Unit, modifier: Modifier) {
+private fun PlanList(
+    plan: CurriculumPlanUi,
+    onOpenSubject: (String) -> Unit,
+    modifier: Modifier,
+    selection: PlanSelectionState? = null,
+    selectionActions: PlanSelectionActions = PlanSelectionActions(),
+) {
     val spacing = UniFlowTheme.spacing
     LazyColumn(
         modifier = modifier,
@@ -174,7 +366,12 @@ private fun PlanList(plan: CurriculumPlanUi, onOpenSubject: (String) -> Unit, mo
         item { PlanHeader(plan, Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()) }
         plan.sections.forEachIndexed { index, section ->
             item(key = "section-$index") {
-                SectionHeader(section, Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth().padding(top = spacing.md))
+                SectionHeader(
+                    section,
+                    Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth().padding(top = spacing.md),
+                    selection = selection,
+                    onToggleSection = { selectionActions.onToggleSection(index) },
+                )
             }
             if (section.subjects.isEmpty()) {
                 item(key = "section-$index-empty") {
@@ -187,14 +384,24 @@ private fun PlanList(plan: CurriculumPlanUi, onOpenSubject: (String) -> Unit, mo
                 }
             }
             items(section.subjects, key = { it.curriculumSubjectId }) { subject ->
-                SubjectCard(subject, { onOpenSubject(subject.curriculumSubjectId) }, Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth())
+                val itemModifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()
+                if (selection == null) {
+                    SubjectCard(subject, { onOpenSubject(subject.curriculumSubjectId) }, itemModifier)
+                } else {
+                    SelectableSubjectCard(subject, subject.curriculumSubjectId in selection.selected, { selectionActions.onToggleSubject(subject.curriculumSubjectId) }, itemModifier)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun SectionHeader(section: PlanSectionUi, modifier: Modifier) {
+private fun SectionHeader(
+    section: PlanSectionUi,
+    modifier: Modifier,
+    selection: PlanSelectionState? = null,
+    onToggleSection: () -> Unit = {},
+) {
     Column(modifier) {
         Text(
             text = section.periodName ?: stringResource(R.string.plan_unplaced_section),
@@ -212,6 +419,30 @@ private fun SectionHeader(section: PlanSectionUi, modifier: Modifier) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        val selectable = section.subjects.filter { it.isSelectable }.map { it.curriculumSubjectId }
+        if (selection != null && selectable.isNotEmpty()) {
+            val allSelected = selection.selected.containsAll(selectable)
+            TextButton(onClick = onToggleSection) {
+                Text(stringResource(if (allSelected) R.string.plan_select_section_none else R.string.plan_select_section_all))
+            }
+        }
+    }
+}
+
+/** Tarjeta en modo de selección: casilla accesible; las ya aprobadas se muestran deshabilitadas. */
+@Composable
+private fun SelectableSubjectCard(subject: SubjectRowUi, checked: Boolean, onToggle: () -> Unit, modifier: Modifier) {
+    val spacing = UniFlowTheme.spacing
+    Card(
+        modifier = modifier.toggleable(value = checked, enabled = subject.isSelectable, role = Role.Checkbox, onValueChange = { onToggle() }),
+    ) {
+        Row(Modifier.padding(spacing.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Checkbox(checked = checked, onCheckedChange = null, enabled = subject.isSelectable)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                Text(subject.name, style = MaterialTheme.typography.titleSmall)
+                subject.status?.let { AttemptStatusLabel(it) }
+            }
         }
     }
 }

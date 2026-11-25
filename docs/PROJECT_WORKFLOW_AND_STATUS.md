@@ -238,7 +238,7 @@ Por tanto:
   - #21: formato y cargador del catálogo offline (esquema v9).
   - #24: períodos académicos reales del programa (esquema v10).
   - #25: registro académico consolidado e historial de intentos (esquema v11).
-  - #26: registro de intentos e historial de cada asignatura desde el plan.
+  - #26: registro de intentos e historial de cada asignatura desde el plan, incluido el registro del mismo resultado en varias asignaturas a la vez.
   - Validación de IDs de período únicos en todo el catálogo, para admitir varios planes de una misma carrera.
 - **Decisión de producto (2026-11-25):** UniFlow no registra calificaciones ni calcula promedios; cada intento guarda solo su resultado. Se descartan #23 y #30.
 - **Esquema Room actual:** v11. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
