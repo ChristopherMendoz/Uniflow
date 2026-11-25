@@ -1,0 +1,43 @@
+package com.uniflow.app.domain.model
+
+/*
+ * Requisitos curriculares (docs/DATABASE_SCHEMA.md §7, PRODUCT_SPEC §6.6).
+ *
+ * Una asignatura puede cursarse si cumple **al menos uno** de sus grupos (OR); un grupo se
+ * cumple si se cumplen **todas** sus condiciones (AND). Sin grupos, no tiene requisitos.
+ * Ejemplo (A y B) o C: grupo 1 = [A, B], grupo 2 = [C].
+ */
+
+enum class RequirementKind {
+    /** Prerrequisito: la asignatura requerida debe estar aprobada. */
+    PASSED,
+
+    /**
+     * Correquisito: la asignatura requerida debe haberse cursado en un período anterior,
+     * aprobada o no. Lo cumple cualquier intento anterior, aunque después se repita.
+     */
+    TAKEN,
+}
+
+data class RequirementCondition(
+    val id: String,
+    val groupId: String,
+    val kind: RequirementKind,
+    val requiredCurriculumSubjectId: String,
+)
+
+data class RequirementGroup(
+    val id: String,
+    /** Asignatura que exige el grupo. */
+    val targetCurriculumSubjectId: String,
+    val displayOrder: Int,
+    val conditions: List<RequirementCondition>,
+)
+
+/** Cursar o aprobar [equivalentCurriculumSubjectId] cuenta como [curriculumSubjectId]. */
+data class SubjectEquivalence(
+    val id: String,
+    val curriculumSubjectId: String,
+    val equivalentCurriculumSubjectId: String,
+    val notes: String?,
+)

@@ -12,6 +12,10 @@ import com.uniflow.app.data.local.curriculum.CurriculumEntity
 import com.uniflow.app.data.local.curriculum.CurriculumPeriodEntity
 import com.uniflow.app.data.local.curriculum.CurriculumSubjectEntity
 import com.uniflow.app.data.local.curriculum.CurriculumVersionEntity
+import com.uniflow.app.data.local.curriculum.RequirementConditionEntity
+import com.uniflow.app.data.local.curriculum.RequirementDao
+import com.uniflow.app.data.local.curriculum.RequirementGroupEntity
+import com.uniflow.app.data.local.curriculum.SubjectEquivalenceEntity
 import com.uniflow.app.data.local.curriculum.SubjectEntity
 import com.uniflow.app.data.local.profile.StudentProfileDao
 import com.uniflow.app.data.local.profile.StudentProfileEntity
@@ -40,6 +44,9 @@ import com.uniflow.app.data.local.program.StudentProgramEntity
         CurriculumPeriodEntity::class,
         SubjectEntity::class,
         CurriculumSubjectEntity::class,
+        RequirementGroupEntity::class,
+        RequirementConditionEntity::class,
+        SubjectEquivalenceEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -54,8 +61,10 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun curriculumDao(): CurriculumDao
 
+    abstract fun requirementDao(): RequirementDao
+
     companion object {
-        const val VERSION = 6
+        const val VERSION = 7
         const val NAME = "uniflow.db"
     }
 }
