@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
-import com.uniflow.app.feature.home.HomeScreen
+import com.uniflow.app.core.navigation.UniFlowNavHost
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             UniFlowTheme {
-                HomeScreen()
+                UniFlowNavHost()
             }
         }
     }
