@@ -2,7 +2,24 @@
 <resources>
     <string name="app_name">UniFlow</string>
     <string name="home_tagline">Tu trayectoria académica, organizada y en tu dispositivo.</string>
-    <string name="home_foundation_status">Fundación técnica lista. Las funciones académicas se incorporarán en las próximas entregas.</string>
+    <string name="home_foundation_status">Tu perfil local está listo. La gestión de programas académicos llegará en las próximas entregas.</string>
+    <string name="home_greeting">Hola, %1$s</string>
+
+    <!-- Arranque -->
+    <string name="startup_error_title">No se pudo abrir UniFlow</string>
+    <string name="startup_error_message">No se pudieron leer los datos guardados en este dispositivo. Tus datos no se han modificado.</string>
+
+    <!-- Onboarding (primer uso) -->
+    <string name="onboarding_title">Bienvenido a UniFlow</string>
+    <string name="onboarding_message">Organiza tu trayectoria académica sin crear una cuenta. Todo se guarda solo en este dispositivo y funciona sin conexión.</string>
+    <string name="onboarding_name_label">¿Cómo quieres que te llamemos?</string>
+    <string name="onboarding_name_supporting">Puedes cambiarlo más adelante.</string>
+    <string name="onboarding_name_error_required">Escribe un nombre para continuar.</string>
+    <string name="onboarding_name_error_too_long">Usa como máximo %1$d caracteres.</string>
+    <string name="onboarding_save_error">No se pudo guardar tu perfil. Lo que escribiste se conserva; inténtalo de nuevo.</string>
+    <string name="onboarding_submit">Comenzar</string>
+    <string name="onboarding_saving">Guardando…</string>
+
     <!-- Componentes compartidos del sistema de diseño -->
     <string name="state_loading">Cargando…</string>
     <string name="state_retry">Reintentar</string>

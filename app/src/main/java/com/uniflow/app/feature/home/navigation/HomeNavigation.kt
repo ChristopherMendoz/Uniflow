@@ -2,7 +2,7 @@ package com.uniflow.app.feature.home.navigation
 
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavOptions
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.composable
 import com.uniflow.app.feature.home.HomeScreen
 import kotlinx.serialization.Serializable
@@ -11,8 +11,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object HomeRoute
 
-fun NavController.navigateToHome(navOptions: NavOptions? = null) {
-    navigate(HomeRoute, navOptions)
+fun NavController.navigateToHome(builder: NavOptionsBuilder.() -> Unit = {}) {
+    navigate(HomeRoute, builder)
 }
 
 fun NavGraphBuilder.homeScreen() {
