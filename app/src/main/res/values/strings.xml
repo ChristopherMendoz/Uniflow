@@ -216,6 +216,39 @@
     <string name="subject_form_save_failed">No se pudieron guardar los cambios. Lo que escribiste se conserva; inténtalo de nuevo.</string>
     <string name="subject_form_unknown_hint">Déjalo vacío si no lo sabes.</string>
 
+    <!-- Editor de requisitos -->
+    <string name="subject_form_edit_requirements">Editar requisitos</string>
+    <string name="requirements_title">Requisitos</string>
+    <string name="requirements_subject">Requisitos de %1$s</string>
+    <string name="requirements_explanation">Basta con cumplir una de las opciones. Dentro de cada opción hay que cumplir todas sus condiciones.</string>
+    <string name="requirements_none">Esta asignatura todavía no tiene requisitos.</string>
+    <string name="requirements_add_option">Añadir opción</string>
+    <string name="requirements_option">Opción %1$d</string>
+    <string name="requirements_edit_option">Editar la opción %1$d</string>
+    <string name="requirements_delete_option">Eliminar la opción %1$d</string>
+    <string name="requirements_delete_title">¿Eliminar la opción %1$d?</string>
+    <string name="requirements_delete_message">Se quitarán sus condiciones. Las asignaturas no se modifican.</string>
+    <string name="requirements_editor_new">Nueva opción</string>
+    <string name="requirements_editor_edit">Editar opción</string>
+    <string name="requirements_editor_hint">Marca las asignaturas que exige esta opción: «Aprobada» si debe estar aprobada (prerrequisito) o «Cursada» si basta con haberla cursado antes (correquisito).</string>
+    <string name="requirements_kind_passed">Aprobada</string>
+    <string name="requirements_kind_taken">Cursada</string>
+    <string name="requirements_kind_passed_for">Aprobada: %1$s</string>
+    <string name="requirements_kind_taken_for">Cursada: %1$s</string>
+    <string name="requirements_no_candidates">No hay otras asignaturas en este pensum. Añádelas primero en el editor.</string>
+    <string name="requirements_error_empty">Marca al menos una asignatura.</string>
+    <string name="requirements_error_cycle">No se puede guardar porque se formaría un ciclo: %1$s. Una asignatura no puede requerir, directa o indirectamente, a otra que la requiere a ella.</string>
+    <string name="requirements_error_invalid">Alguna asignatura ya no existe en este pensum. Revisa la selección.</string>
+    <string name="requirements_warning_order">Se guardó. Aviso: %1$s está en el mismo período o en uno posterior al de esta asignatura.</string>
+    <string name="requirements_equivalences_title">Equivalencias</string>
+    <string name="requirements_equivalences_explanation">Asignaturas que cuentan como esta (por ejemplo, de otra versión del plan).</string>
+    <string name="requirements_equivalences_none">Sin equivalencias.</string>
+    <string name="requirements_add_equivalence">Añadir equivalencia</string>
+    <string name="requirements_remove_equivalence">Quitar la equivalencia con %1$s</string>
+    <string name="requirements_choose_equivalence">Elegir asignatura equivalente</string>
+    <string name="requirements_other_version">Asignatura de otra versión</string>
+    <string name="requirements_not_editable">Los requisitos de un pensum del catálogo no se modifican.</string>
+
     <!-- Componentes compartidos del sistema de diseño -->
     <string name="state_loading">Cargando…</string>
     <string name="state_retry">Reintentar</string>

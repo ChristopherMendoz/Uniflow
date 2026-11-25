@@ -711,6 +711,7 @@ Implementación:
 - **Solo pensums personales:** los casos de uso (`AddRequirementGroupUseCase`, `UpdateRequirementGroupUseCase`, `DeleteRequirementGroupUseCase`, `AddSubjectEquivalenceUseCase` y `RemoveSubjectEquivalenceUseCase`) devuelven `NotEditable` con un pensum del catálogo.
 - **Equivalencias:** la asignatura equivalente puede ser de otra versión, para cambiar de versión en #17. No admiten autorreferencia ni pares repetidos.
 - **Orden de las condiciones:** no tienen orden propio; se leen de forma estable por la asignatura requerida.
+- **Interfaz (#20):** pantalla "Requisitos" de cada asignatura (desde su formulario). Cada alternativa se edita marcando asignaturas como "Aprobada" (`passed`) o "Cursada" (`taken`). Los errores del validador se muestran antes de guardar (el ciclo, con su camino), y los avisos de período, después de guardar.
 - **Fuera de alcance (M4):** evaluar si un estudiante cumple los requisitos con su historial.
 
 ### Versión 8

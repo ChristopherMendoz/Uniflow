@@ -18,6 +18,11 @@ import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.model.StudyMode
 import com.uniflow.app.domain.repository.StudentCurriculumRepository
 import com.uniflow.app.domain.usecase.curriculum.AddCurriculumPeriodUseCase
+import com.uniflow.app.domain.usecase.curriculum.AddSubjectEquivalenceUseCase
+import com.uniflow.app.domain.usecase.curriculum.DeleteRequirementGroupUseCase
+import com.uniflow.app.domain.usecase.curriculum.ObserveSubjectRequirementsUseCase
+import com.uniflow.app.domain.usecase.curriculum.RemoveSubjectEquivalenceUseCase
+import com.uniflow.app.domain.usecase.curriculum.UpdateRequirementGroupUseCase
 import com.uniflow.app.domain.usecase.curriculum.AddRequirementGroupUseCase
 import com.uniflow.app.domain.usecase.curriculum.AddSubjectToCurriculumUseCase
 import com.uniflow.app.domain.usecase.curriculum.AdoptCurriculumVersionUseCase
@@ -84,7 +89,12 @@ internal class CurriculumTestEnvironment(
     val updateSubject = UpdateCurriculumSubjectUseCase(curricula)
     val moveSubject = MoveCurriculumSubjectUseCase(curricula)
     val saveSubjectEdit = SaveCurriculumSubjectEditUseCase(updateSubject, moveSubject, RoomTransactionRunner(database))
+    val updateRequirement = UpdateRequirementGroupUseCase(curricula, requirements, ids)
+    val deleteRequirement = DeleteRequirementGroupUseCase(curricula, requirements)
+    val addEquivalence = AddSubjectEquivalenceUseCase(curricula, requirements, ids)
+    val removeEquivalence = RemoveSubjectEquivalenceUseCase(curricula, requirements)
     val observePlan = ObserveCurriculumPlanUseCase(observeActiveProgram, associations, curricula, requirements)
+    val observeSubjectRequirements by lazy { ObserveSubjectRequirementsUseCase(observePlan, requirements) }
     val subjectDetail = GetCurriculumSubjectDetailUseCase(observeActiveProgram, associations, curricula, requirements)
 
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {

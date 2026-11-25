@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.uniflow.app.feature.curriculum.editor.CurriculumEditorScreen
 import com.uniflow.app.feature.curriculum.plan.CurriculumPlanScreen
+import com.uniflow.app.feature.curriculum.requirements.SubjectRequirementsScreen
 import com.uniflow.app.feature.curriculum.subjectform.SubjectFormScreen
 import com.uniflow.app.feature.curriculum.subject.SubjectDetailScreen
 import kotlinx.serialization.Serializable
@@ -41,6 +42,17 @@ data class SubjectFormRoute(
     }
 }
 
+/** Requisitos y equivalencias de una asignatura del pensum personal. */
+@Serializable
+data class SubjectRequirementsRoute(val curriculumSubjectId: String) {
+    companion object {
+        /** Nombre del argumento en `SavedStateHandle`; debe coincidir con la propiedad. */
+        const val ARG_ID = "curriculumSubjectId"
+    }
+}
+
+fun NavController.navigateToSubjectRequirements(curriculumSubjectId: String) = navigate(SubjectRequirementsRoute(curriculumSubjectId))
+
 fun NavController.navigateToCurriculumEditor() = navigate(CurriculumEditorRoute)
 
 fun NavController.navigateToSubjectForm(versionId: String, periodId: String? = null, curriculumSubjectId: String? = null) =
@@ -56,6 +68,7 @@ fun NavGraphBuilder.curriculumScreens(
     onOpenEditor: () -> Unit,
     onAddSubject: (versionId: String, periodId: String?) -> Unit,
     onEditSubject: (versionId: String, curriculumSubjectId: String) -> Unit,
+    onEditRequirements: (curriculumSubjectId: String) -> Unit,
 ) {
     composable<CurriculumPlanRoute> {
         CurriculumPlanScreen(onBack = onBack, onOpenSubject = onOpenSubject, onEdit = onOpenEditor)
@@ -64,7 +77,10 @@ fun NavGraphBuilder.curriculumScreens(
         CurriculumEditorScreen(onBack = onBack, onAddSubject = onAddSubject, onEditSubject = onEditSubject)
     }
     composable<SubjectFormRoute> {
-        SubjectFormScreen(onClose = onBack)
+        SubjectFormScreen(onClose = onBack, onEditRequirements = onEditRequirements)
+    }
+    composable<SubjectRequirementsRoute> {
+        SubjectRequirementsScreen(onBack = onBack)
     }
     composable<CurriculumSubjectRoute> {
         SubjectDetailScreen(onBack = onBack)

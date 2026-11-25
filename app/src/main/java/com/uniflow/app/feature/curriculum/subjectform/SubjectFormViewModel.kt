@@ -60,7 +60,8 @@ class SubjectFormViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val versionId: String = checkNotNull(savedStateHandle[SubjectFormRoute.ARG_VERSION_ID])
-    private val curriculumSubjectId: String? = savedStateHandle[SubjectFormRoute.ARG_SUBJECT_ID]
+    /** ID de la asignatura en edición; nulo al crear una nueva. */
+    val curriculumSubjectId: String? = savedStateHandle[SubjectFormRoute.ARG_SUBJECT_ID]
     private var initialFields = SubjectFormFields(periodId = savedStateHandle[SubjectFormRoute.ARG_PERIOD_ID])
 
     private val _uiState = MutableStateFlow(SubjectFormUiState(isEdit = curriculumSubjectId != null, load = SubjectFormLoad.LOADING))
