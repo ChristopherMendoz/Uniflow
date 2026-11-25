@@ -353,6 +353,31 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion8A9_creaElRegistroDeVersionDelCatalogoSinTocarLoExistente() {
+        helper.createDatabase(TEST_DB, 8).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            execSQL("INSERT INTO country (id, iso_code, name) VALUES ('ni', 'NI', 'Nicaragua')")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 9, true, Migration8To9)
+
+        db.query("SELECT display_name FROM student_profile").use { it.moveToFirst(); assertEquals("Estudiante", it.getString(0)) }
+        db.query("SELECT name FROM country").use { it.moveToFirst(); assertEquals("Nicaragua", it.getString(0)) }
+        db.execSQL(
+            "INSERT INTO catalog_revision (catalog_version, schema_version, published_at, content_sha256, installed_at) " +
+                "VALUES ('2026.11.0', 1, 20000, 'abc', 1)",
+        )
+        assertThrows(SQLiteConstraintException::class.java) {
+            db.execSQL(
+                "INSERT INTO catalog_revision (catalog_version, schema_version, published_at, content_sha256, installed_at) " +
+                    "VALUES ('2026.11.0', 1, 20000, 'otro', 2)",
+            )
+        }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(

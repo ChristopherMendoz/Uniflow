@@ -6,6 +6,8 @@ import com.uniflow.app.domain.repository.RequirementRepository
 import com.uniflow.app.domain.repository.StudentCurriculumRepository
 import com.uniflow.app.domain.common.TransactionRunner
 import com.uniflow.app.data.local.RoomTransactionRunner
+import com.uniflow.app.data.catalog.AndroidCatalogAssetSource
+import com.uniflow.app.data.catalog.CatalogAssetSource
 import com.uniflow.app.domain.repository.StudentProfileRepository
 import com.uniflow.app.domain.repository.StudentProgramRepository
 import com.uniflow.app.domain.repository.UserPreferencesRepository
@@ -46,6 +48,9 @@ internal abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindStudentCurriculumRepository(repository: LocalStudentCurriculumRepository): StudentCurriculumRepository
+
+    @Binds
+    abstract fun bindCatalogAssetSource(source: AndroidCatalogAssetSource): CatalogAssetSource
 
     @Binds
     abstract fun bindTransactionRunner(runner: RoomTransactionRunner): TransactionRunner

@@ -611,8 +611,8 @@ Las siguientes decisiones deben cerrarse cuando exista información suficiente; 
 
 1. ~~Versión mínima de Android y niveles de SDK objetivo.~~ **Resuelta (2026-11-24):** minSdk 26, targetSdk 36, compileSdk 37.2. Ver `ARCHITECTURE.md` §2.1.
 2. Paleta de marca definitiva y detalles de identidad visual.
-3. Formato exacto y estructura de los archivos de catálogo.
-4. Fuentes institucionales verificadas para los primeros planes de estudio.
+3. ~~Formato exacto y estructura de los archivos de catálogo.~~ **Resuelta (2026-11-24):** JSON versionado (esquema 1). Ver `CATALOG_AND_BACKUP.md` §1.1.
+4. Fuentes institucionales verificadas para los primeros planes de estudio. *(Pendiente: el catálogo incluido no publica universidades ni pensums hasta contar con ellas.)*
 5. Bibliotecas concretas para extracción PDF y DOCX, verificando compatibilidad y licencias.
 6. Estrategia final de OCR offline y tamaño del modelo integrado.
 7. Reglas de cálculo de promedio y créditos para universidades con criterios diferentes.

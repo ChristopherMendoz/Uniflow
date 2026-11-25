@@ -27,6 +27,51 @@ El formato de los archivos debe tener versión explícita y validación de esque
 - No sobrescribir personalizaciones del usuario.
 - Registrar versión de catálogo instalada.
 
+### 1.1 Formato implementado (esquema 1, issue #21)
+
+La fuente ejecutable es `data/catalog/CatalogFormat.kt`; la validación está en `CatalogValidator` y la carga en `CatalogInstaller`.
+
+**`catalog_manifest.json`:**
+
+```json
+{ "schemaVersion": 1, "catalogVersion": "2026.11.0", "publishedAt": "2026-11-24", "files": ["nicaragua/uni.json"] }
+```
+
+**Cada archivo** (`schemaVersion: 1`) puede contener `countries`, `universities`, `faculties`, `academicPrograms` y `curricula`.
+- Cada pensum (`curricula`) lleva `versions`.
+- Cada versión lleva:
+  - `periods`: `id`, `name`, `sequence` y `type`;
+  - `subjects`: `id`, `name`, `code?`, `credits?`, `periodId?` y `order`;
+  - `requirements`: `subjectId`, más `options`, que es una lista de alternativas (OR), cada una con condiciones (AND) `{ subjectId, kind }`.
+- Las claves de tipo y estado son las mismas que guarda la base: `semester`, `passed`, `taken`, `verified`…
+- Ver un ejemplo completo en las pruebas (`CatalogFixtures`).
+
+**Reglas:**
+- **IDs:** estables y únicos en todo el catálogo (p. ej. `ni-uni-sist-2015`). Una asignatura con el mismo `id` en varias versiones es la misma asignatura y debe conservar su nombre. Dentro de una versión, la asignatura se identifica como `<versión>/<asignatura>`.
+- **Solo datos verificados:** universidades, carreras y pensums deben tener `sourceStatus: "verified"` y una fuente (`source`: `title`, `url?`, `retrievedAt`). Lo que no esté verificado no se publica en el catálogo incluido.
+- **Validación completa antes de escribir:**
+  - versión de esquema soportada;
+  - claves desconocidas rechazadas;
+  - IDs únicos y referencias existentes y coherentes (la facultad pertenece a la universidad);
+  - fechas ISO 8601;
+  - tipos válidos;
+  - requisitos sin ciclos (mismo validador que la app, #16).
+  - Si hay un solo problema, **no se escribe nada**.
+- **Carga:** una sola transacción con `INSERT OR IGNORE`.
+  - Las filas existentes, del catálogo o personales, nunca se sobrescriben.
+  - Repetir la carga no duplica nada.
+  - La versión instalada se registra en `catalog_revision` con un SHA-256 del contenido; si la versión ya está instalada, no se vuelve a cargar.
+- **Inmutabilidad:** las entradas del catálogo no se modifican al publicar una versión nueva. Los cambios se publican como entradas nuevas, p. ej. una nueva versión de pensum (DATABASE_SCHEMA §7.1).
+- **Arranque:** la carga se ejecuta en segundo plano al abrir la app y no bloquea el onboarding. Si el catálogo es inválido, solo se registra en el log el número de problemas, nunca su contenido.
+
+**Estado actual:** el manifiesto incluido no lista archivos. No se publican universidades ni pensums hasta contar con fuentes institucionales verificadas (PROJECT_DEFINITION §15.4).
+
+**Añadir datos:**
+1. Crear el JSON en `assets/catalog/` con su fuente.
+2. Añadirlo a `files`.
+3. Subir `catalogVersion`.
+4. Ejecutar las pruebas: `CatalogInstallerTest` valida y carga el manifiesto incluido.
+
 ## 2. Actualizaciones opcionales
 
 Puede utilizarse un repositorio público o GitHub Pages para alojar manifiestos y JSON versionados. Esto es una fuente de distribución de datos, no una base de datos transaccional ni un backend de usuarios.
