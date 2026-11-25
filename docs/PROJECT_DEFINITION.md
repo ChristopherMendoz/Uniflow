@@ -31,7 +31,7 @@ Desarrollar una aplicación Android que permita gestionar de manera integral y l
 
 ### 2.3 Objetivos específicos
 
-1. Representar planes de estudio oficiales y personalizados con sus asignaturas, períodos, créditos y relaciones académicas.
+1. Representar planes de estudio oficiales y personalizados con sus asignaturas, períodos y relaciones académicas.
 2. Registrar el avance académico sin perder los intentos anteriores de una asignatura.
 3. Permitir planificar períodos futuros y evaluar cargas académicas posibles.
 4. Facilitar la importación de planes de estudio desde PDF, DOCX e imágenes, con revisión humana obligatoria.
@@ -58,7 +58,7 @@ La información académica de un estudiante suele estar distribuida entre docume
 - ¿Qué asignaturas he aprobado y cuáles he intentado más de una vez?
 - ¿Qué materias puedo cursar en el próximo período?
 - ¿Qué requisitos previos debo cumplir?
-- ¿Cuántos créditos llevo acumulados?
+- ¿Cuántas asignaturas llevo aprobadas y cuántas me faltan?
 - ¿Qué carga académica tendría si inscribo determinadas asignaturas?
 - ¿Cuánto me falta para completar mi plan de estudios?
 - ¿Qué tareas y evaluaciones tengo próximas?
@@ -102,7 +102,7 @@ El producto se diseña inicialmente para uso individual. No se presupone que una
 - Creación y edición de planes personalizados.
 - Importación de planes desde PDF, DOCX e imágenes.
 - Revisión y confirmación de datos importados.
-- Gestión de asignaturas, créditos, períodos curriculares y requisitos.
+- Gestión de asignaturas, períodos curriculares y requisitos.
 - Registro de historial e intentos académicos.
 - Planificación de períodos académicos futuros.
 - Simulación de carga académica y estimación de finalización.
@@ -117,6 +117,7 @@ El producto se diseña inicialmente para uso individual. No se presupone que una
 - Sistema institucional de matrícula o inscripción oficial.
 - Consulta automática de calificaciones desde los sistemas de las universidades.
 - Registro de calificaciones, escalas de notas y cálculo de promedios.
+- Créditos académicos: no se registran ni se calculan.
 - Sustituir plataformas educativas institucionales.
 - Cuentas obligatorias, autenticación centralizada o perfiles públicos.
 - Backend obligatorio, base de datos en la nube o sincronización multiusuario.
@@ -152,7 +153,7 @@ Debe contemplar:
 - Nombre y versión del plan.
 - Universidad, facultad y programa al que pertenece, cuando aplique.
 - Períodos curriculares originales.
-- Asignaturas, códigos, créditos y descripciones.
+- Asignaturas, códigos y descripciones.
 - Prerrequisitos y correquisitos.
 - Equivalencias y observaciones, cuando estén documentadas.
 - Fuente y procedencia de la información.
@@ -170,7 +171,7 @@ Flujo esperado:
 
 1. Seleccionar un documento mediante el selector de archivos del sistema.
 2. Analizar el archivo y extraer texto o aplicar OCR cuando corresponda.
-3. Identificar posibles asignaturas, códigos, créditos, períodos y requisitos.
+3. Identificar posibles asignaturas, códigos, períodos y requisitos.
 4. Presentar los resultados en una pantalla de revisión.
 5. Mostrar campos incompletos, ambigüedades y niveles de confianza cuando sea posible.
 6. Permitir corregir, agregar o descartar elementos.
@@ -192,7 +193,7 @@ Debe distinguir entre:
 - Una asignatura que se está cursando actualmente.
 - Una asignatura que solo está planificada para un período futuro.
 
-Un intento académico conserva, cuando se conoce, el período real, créditos reconocidos, resultado y observaciones. No guarda calificaciones: el estudiante registra directamente si aprobó, reprobó o se retiró. Reprobar y volver a cursar una asignatura crea un nuevo intento; no reemplaza el anterior.
+Un intento académico conserva, cuando se conoce, el período real, resultado y observaciones. No guarda calificaciones: el estudiante registra directamente si aprobó, reprobó o se retiró. Reprobar y volver a cursar una asignatura crea un nuevo intento; no reemplaza el anterior.
 
 La posición original de una asignatura en el plan curricular tampoco cambia porque el estudiante la curse en un período posterior.
 
@@ -230,7 +231,6 @@ Las estimaciones podrán considerar:
 
 - Asignaturas pendientes.
 - Prerrequisitos y correquisitos.
-- Créditos.
 - Estructura y duración de períodos.
 - Carga máxima configurada por el estudiante.
 - Disponibilidad estimada de asignaturas, solo cuando el usuario la proporcione.
@@ -272,7 +272,6 @@ Puede incluir:
 
 - Progreso general del plan.
 - Asignaturas aprobadas, pendientes y en curso.
-- Créditos acumulados y restantes, cuando el plan los defina.
 - Próximas clases, tareas y exámenes.
 - Resumen del período actual.
 - Alertas de requisitos o conflictos.
@@ -316,7 +315,7 @@ La interfaz deberá mantener jerarquía visual, contraste adecuado, tipografía 
 
 - **RF-06:** Crear y editar planes de estudio.
 - **RF-07:** Registrar períodos curriculares y su orden original.
-- **RF-08:** Registrar asignaturas, códigos, créditos y descripciones.
+- **RF-08:** Registrar asignaturas, códigos y descripciones.
 - **RF-09:** Representar prerrequisitos, correquisitos y equivalencias.
 - **RF-10:** Mantener procedencia, versión y estado de verificación de los datos del catálogo.
 - **RF-11:** Evitar que actualizaciones del catálogo sobrescriban modificaciones personales sin consentimiento.
@@ -336,7 +335,7 @@ La interfaz deberá mantener jerarquía visual, contraste adecuado, tipografía 
 - **RF-19:** Conservar intentos reprobados, aprobados, retirados y otros resultados definidos.
 - **RF-20:** Separar el estado consolidado de una asignatura de su historial de intentos.
 - **RF-21:** Asociar cada intento con el período académico real cuando se conozca.
-- **RF-22:** Calcular progreso y créditos sin duplicar asignaturas por sus intentos.
+- **RF-22:** Calcular el progreso por asignaturas sin duplicarlas por sus intentos.
 
 ### 8.5 Planificación
 
@@ -523,7 +522,7 @@ Las fases establecen una secuencia de entrega. No son fechas comprometidas; cada
 - Implementar períodos académicos reales.
 - Registrar intentos académicos.
 - Diferenciar historial, estado consolidado y planificación.
-- Calcular progreso y créditos.
+- Calcular el progreso por asignaturas.
 - Mostrar estados y pendientes.
 - Probar casos de reprobación, repetición, retiro y aprobación.
 
@@ -577,7 +576,7 @@ Podrán evaluarse, sin comprometer el funcionamiento local:
 Durante el desarrollo se medirán criterios funcionales y técnicos antes de definir metas comerciales:
 
 - Porcentaje de operaciones académicas que conservan la integridad del historial.
-- Correctitud de cálculos de créditos y progreso en casos de prueba.
+- Correctitud del cálculo de progreso en casos de prueba.
 - Correctitud de la evaluación de prerrequisitos AND/OR.
 - Éxito de exportación y restauración en respaldos válidos.
 - Ausencia de pérdida de datos en migraciones probadas.
@@ -615,7 +614,7 @@ Las siguientes decisiones deben cerrarse cuando exista información suficiente; 
 4. Fuentes institucionales verificadas para los primeros planes de estudio. *(Pendiente: el catálogo incluido no publica universidades ni pensums hasta contar con ellas.)*
 5. Bibliotecas concretas para extracción PDF y DOCX, verificando compatibilidad y licencias.
 6. Estrategia final de OCR offline y tamaño del modelo integrado.
-7. ~~Reglas de cálculo de promedio y créditos para universidades con criterios diferentes.~~ **Resuelta (2026-11-25):** UniFlow no registra notas ni calcula promedios; el progreso se mide por asignaturas aprobadas y créditos. Ver `PRODUCT_SPEC.md` §5.3.
+7. ~~Reglas de cálculo de promedio y créditos para universidades con criterios diferentes.~~ **Resuelta (2026-11-25):** UniFlow no registra notas ni calcula promedios; el progreso se mide por asignaturas aprobadas. Tampoco maneja créditos (2026-11-25, #28). Ver `PRODUCT_SPEC.md` §5.3 y §6.8.
 8. Política de cifrado y recuperación de respaldos.
 9. Comportamiento exacto de notificaciones según versiones y permisos de Android.
 10. Si `CourseOffering` forma parte del primer alcance o se pospone. *(`GradeComponent` queda descartado con la decisión 7.)*

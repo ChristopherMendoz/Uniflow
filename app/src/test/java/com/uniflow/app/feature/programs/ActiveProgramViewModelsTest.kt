@@ -3,7 +3,9 @@ package com.uniflow.app.feature.programs
 import com.uniflow.app.domain.model.ActiveProgramState
 import com.uniflow.app.domain.model.StudentProfile
 import com.uniflow.app.domain.model.StudyMode
+import com.uniflow.app.domain.usecase.curriculum.CurriculumPlanState
 import com.uniflow.app.domain.usecase.profile.ObserveStudentProfileUseCase
+import com.uniflow.app.domain.usecase.progress.ObserveProgramProgressUseCase
 import com.uniflow.app.domain.usecase.program.CreateStudentProgramUseCase
 import com.uniflow.app.domain.usecase.program.ObserveActiveProgramUseCase
 import com.uniflow.app.domain.usecase.program.ObserveStudentProgramsUseCase
@@ -18,6 +20,7 @@ import com.uniflow.app.testing.FakeStudentProfileRepository
 import com.uniflow.app.testing.FakeStudentProgramRepository
 import com.uniflow.app.testing.FakeUserPreferencesRepository
 import com.uniflow.app.testing.MainDispatcherRule
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -46,7 +49,8 @@ class ActiveProgramViewModelsTest {
     private val select = SelectActiveProgramUseCase(profiles, programs, preferences)
 
     private fun TestScope.home(): HomeViewModel {
-        val vm = HomeViewModel(ObserveStudentProfileUseCase(profiles), observeActive)
+        // El avance se prueba aparte (ProgressTest); aquí el programa no tiene plan.
+        val vm = HomeViewModel(ObserveStudentProfileUseCase(profiles), observeActive, ObserveProgramProgressUseCase { flowOf(CurriculumPlanState.NoActiveProgram) })
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }

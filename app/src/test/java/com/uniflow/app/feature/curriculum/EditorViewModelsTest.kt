@@ -157,18 +157,18 @@ class EditorViewModelsTest {
     private suspend fun SubjectFormViewModel.settled(): SubjectFormUiState = uiState.await { !it.isSaving }
 
     @Test
-    fun formulario_creditosNoNumericos_seRechazanYConservaLoEscrito() = runTest {
+    fun formulario_nombreVacio_seRechazaYConservaLoEscrito() = runTest {
         val s1 = env.period(version, "S1")
         val vm = form(periodId = s1)
         assertEquals(SubjectFormLoad.READY, vm.ready().load)
         assertEquals(s1, vm.uiState.value.fields.periodId)
 
-        vm.onNameChange("Cálculo")
-        vm.onCreditsChange("cuatro")
+        vm.onNameChange("  ")
+        vm.onCodeChange("MAT-1")
         vm.onSave()
         val state = vm.settled()
-        assertEquals(setOf(CurriculumValidationError.CREDITS_INVALID), state.errors)
-        assertEquals("cuatro", state.fields.credits)
+        assertEquals(setOf(CurriculumValidationError.SUBJECT_NAME_REQUIRED), state.errors)
+        assertEquals("MAT-1", state.fields.code)
         assertTrue(env.curricula.observePlacedSubjects(version).first().isEmpty())
     }
 
@@ -183,7 +183,6 @@ class EditorViewModelsTest {
 
         val stored = env.curricula.observePlacedSubjects(version).first().single()
         assertNull(stored.subject.code)
-        assertNull(stored.effectiveCredits)
         assertEquals(s1, stored.placement.curriculumPeriodId)
     }
 
@@ -191,11 +190,10 @@ class EditorViewModelsTest {
     fun formulario_editar_cargaLosDatosYCambiaDePeriodo() = runTest {
         val s1 = env.period(version, "S1")
         val s2 = env.period(version, "S2")
-        val id = env.subject(version, s1, "Química", "QUI-1", 3)
+        val id = env.subject(version, s1, "Química", "QUI-1")
         val vm = form(subjectId = id)
         val loaded = vm.ready()
         assertEquals("QUI-1", loaded.fields.code)
-        assertEquals("3", loaded.fields.credits)
         assertEquals(listOf("S1", "S2", null), loaded.periods.map { it.name })
         assertTrue(!loaded.hasUnsavedChanges)
 
@@ -212,11 +210,11 @@ class EditorViewModelsTest {
         form(handle = handle).apply {
             ready()
             onNameChange("Física")
-            onCreditsChange("5")
+            onCodeChange("FIS-1")
         }
         val restored = form(handle = handle).ready()
         assertEquals("Física", restored.fields.name)
-        assertEquals("5", restored.fields.credits)
+        assertEquals("FIS-1", restored.fields.code)
         assertTrue(restored.hasUnsavedChanges)
     }
 }

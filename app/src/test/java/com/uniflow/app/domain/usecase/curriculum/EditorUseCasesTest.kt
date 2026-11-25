@@ -43,14 +43,13 @@ class EditorUseCasesTest {
     fun unaCarreraCompletaSinCatalogo_seConstruyeYSeVeEnElPlan() = runTest {
         val s1 = env.period(version, "Semestre 1")
         val s2 = env.period(version, "Semestre 2")
-        val intro = env.subject(version, s1, "Introducción a la programación", "INF-100", 4)
-        env.subject(version, s1, "Matemática I", credits = 5)
-        val p1 = env.subject(version, s2, "Programación I", "INF-101", 4)
+        val intro = env.subject(version, s1, "Introducción a la programación", "INF-100")
+        env.subject(version, s1, "Matemática I")
+        val p1 = env.subject(version, s2, "Programación I", "INF-101")
         env.requirement(p1, intro to PASSED)
 
         val plan = (env.observePlan().first() as CurriculumPlanState.Ready).plan
         assertEquals(listOf("Semestre 1", "Semestre 2"), plan.sections.map { it.period?.name })
-        assertEquals(9, plan.sections[0].knownCredits)
         assertEquals(1, plan.requirementsBySubject[p1]?.size)
     }
 
@@ -133,7 +132,7 @@ class EditorUseCasesTest {
     @Test
     fun losCambiosPersistenAlReabrirLosRepositorios() = runTest {
         val s1 = env.period(version, "Semestre 1")
-        env.subject(version, s1, "Cálculo", credits = 5)
+        env.subject(version, s1, "Cálculo")
         env.updatePeriod(s1, "Primer semestre", com.uniflow.app.domain.model.PeriodType.SEMESTER)
 
         // Un repositorio nuevo sobre la misma base equivale a reiniciar la app (la base es la fuente de verdad).
@@ -147,15 +146,15 @@ class EditorUseCasesTest {
         val s1 = env.period(version, "S1")
         val s2 = env.period(version, "S2")
         env.subject(version, s2, "Física")
-        val target = env.subject(version, s1, "Química", credits = 3)
+        val target = env.subject(version, s1, "Química", code = "QUI-0")
 
         // Renombrar a "Física" y moverla a S2, donde ya hay una "Física": se revierte también el nombre.
-        val result = env.saveSubjectEdit(target, SubjectInput("Física", credits = 4), s2)
+        val result = env.saveSubjectEdit(target, SubjectInput("Física", code = "FIS-9"), s2)
 
         assertEquals(CurriculumResult.Invalid(setOf(CurriculumValidationError.SUBJECT_DUPLICATE_IN_PERIOD)), result)
         val stored = env.curricula.getPlacedSubject(target)!!
         assertEquals("Química", stored.subject.name)
-        assertEquals(3, stored.effectiveCredits)
+        assertEquals("El código también se revierte", "QUI-0", stored.subject.code)
         assertEquals(s1, stored.placement.curriculumPeriodId)
     }
 
@@ -165,7 +164,7 @@ class EditorUseCasesTest {
         val s2 = env.period(version, "S2")
         val target = env.subject(version, s1, "Química")
 
-        assertEquals(CurriculumResult.Success(Unit), env.saveSubjectEdit(target, SubjectInput("Química General", "QUI-1", 4), s2))
+        assertEquals(CurriculumResult.Success(Unit), env.saveSubjectEdit(target, SubjectInput("Química General", "QUI-1"), s2))
         val stored = env.curricula.getPlacedSubject(target)!!
         assertEquals("Química General", stored.subject.name)
         assertEquals(s2, stored.placement.curriculumPeriodId)

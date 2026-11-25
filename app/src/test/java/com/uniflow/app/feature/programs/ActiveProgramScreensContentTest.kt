@@ -17,6 +17,8 @@ import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.model.StudyMode
 import com.uniflow.app.feature.home.HomeActions
+import com.uniflow.app.domain.usecase.progress.ProgramProgress
+import com.uniflow.app.domain.usecase.progress.ProgressState
 import com.uniflow.app.feature.home.HomeContent
 import com.uniflow.app.feature.home.HomeProgramContent
 import com.uniflow.app.feature.home.HomeUiState
@@ -69,6 +71,38 @@ class ActiveProgramScreensContentTest {
         composeRule.onNodeWithText(string(R.string.home_change_program)).performClick()
         composeRule.onNodeWithText(string(R.string.home_open_programs)).performClick()
         assertEquals(listOf("periods", "choose", "programs"), events)
+    }
+
+    @Test
+    fun inicio_muestraElAvancePorAsignaturas_conSuCriterio() {
+        composeRule.setContent {
+            UniFlowTheme {
+                HomeContent(
+                    state = HomeUiState(
+                        "Ana",
+                        HomeProgramContent.Loaded(ActiveProgramState.Selected(program("1", "Ingeniería"))),
+                        ProgressState.Ready(ProgramProgress(totalSubjects = 56, approved = 12, inProgress = 5, toRetake = 1, pending = 38)),
+                    ),
+                    actions = HomeActions(),
+                )
+            }
+        }
+        composeRule.onNodeWithText(composeRule.activity.resources.getQuantityString(R.plurals.home_progress_summary, 56, 21, 12, 56)).assertExists()
+        composeRule.onNodeWithText(string(R.string.home_progress_breakdown, 5, 1, 38)).assertExists()
+        composeRule.onNodeWithText(string(R.string.home_progress_criterion)).assertExists()
+    }
+
+    @Test
+    fun inicio_sinPlan_indicaQueNoHayAvance() {
+        composeRule.setContent {
+            UniFlowTheme {
+                HomeContent(
+                    state = HomeUiState("Ana", HomeProgramContent.Loaded(ActiveProgramState.Selected(program("1", "Ingeniería"))), ProgressState.NoCurriculum),
+                    actions = HomeActions(),
+                )
+            }
+        }
+        composeRule.onNodeWithText(string(R.string.home_progress_no_plan)).assertExists()
     }
 
     @Test

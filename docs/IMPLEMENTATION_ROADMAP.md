@@ -104,14 +104,13 @@ Aceptación:
 Implementar:
 - Estados académicos.
 - Historial de intentos con su resultado (sin calificaciones).
-- Créditos obtenidos/intentos.
 - Retiros, reprobaciones y convalidaciones.
 - Historial de cambios relevante.
 
 Aceptación:
 - Un segundo intento no elimina el primero.
 - El historial puede explicar cómo se obtuvo el estado actual.
-- El progreso se calcula con asignaturas aprobadas y créditos, sin notas ni promedio.
+- El progreso se calcula con asignaturas aprobadas, sin notas, créditos ni promedio.
 
 ## Fase 5 — Motor académico y planificación
 

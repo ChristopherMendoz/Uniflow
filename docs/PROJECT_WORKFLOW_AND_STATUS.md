@@ -137,7 +137,7 @@ Debe permitir administrar varios programas académicos independientes, consultar
 - La modalidad de estudio (diurna, sabatina, dominical, nocturna, virtual, híbrida o personalizada) es independiente de la estructura del currículo (semestre, trimestre, cuatrimestre, anual, bloques o personalizada).
 - La importación de currículos puede recibir PDF, DOCX e imágenes.
 - La extracción automática debe pasar por revisión humana antes de confirmar o guardar el currículo.
-- Se deben conservar materias, códigos, créditos, ubicación original en el currículo, prerrequisitos, correquisitos y equivalencias cuando estén disponibles.
+- Se deben conservar materias, códigos, ubicación original en el currículo, prerrequisitos, correquisitos y equivalencias cuando estén disponibles.
 - La ubicación curricular original de una materia no cambia porque el estudiante la curse en otro período.
 - Cada intento de una materia debe conservarse; no sobrescribir intentos reprobados con aprobaciones posteriores.
 - El estado académico consolidado y el historial de intentos son conceptos separados.
@@ -239,6 +239,7 @@ Por tanto:
   - #24: períodos académicos reales del programa (esquema v10).
   - #25: registro académico consolidado e historial de intentos (esquema v11).
   - #26: registro de intentos e historial de cada asignatura desde el plan, incluido el registro del mismo resultado en varias asignaturas a la vez.
+  - #28: avance del programa por asignaturas en el inicio. UniFlow deja de manejar créditos; sus columnas quedan sin uso.
   - Validación de IDs de período únicos en todo el catálogo, para admitir varios planes de una misma carrera.
 - **Decisión de producto (2026-11-25):** UniFlow no registra calificaciones ni calcula promedios; cada intento guarda solo su resultado. Se descartan #23 y #30.
 - **Esquema Room actual:** v11. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
@@ -248,7 +249,7 @@ Por tanto:
 - **GitHub:**
   - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.
   - Las issues con `status: needs-decision` requieren una decisión del usuario.
-- **Siguiente:** M4, continuando con #28 (cálculo de progreso y créditos) y #29 (motor de requisitos AND/OR). #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
+- **Siguiente:** M4, continuando con #29 (motor de requisitos AND/OR). #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
 
 ### 3.3 Próximo paso de referencia
 

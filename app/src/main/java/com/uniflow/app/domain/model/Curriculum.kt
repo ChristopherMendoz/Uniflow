@@ -75,8 +75,8 @@ data class CurriculumPeriod(
 )
 
 /**
- * Asignatura. Sus atributos generales viven aquí; los propios de un pensum (período, créditos en
- * ese plan, orden), en [CurriculumSubject]. Código y créditos son opcionales: `null` si se desconocen.
+ * Asignatura. Sus atributos generales viven aquí; los propios de un pensum (período, orden), en
+ * [CurriculumSubject]. El código es opcional: `null` si se desconoce. UniFlow no maneja créditos.
  */
 data class Subject(
     val id: String,
@@ -86,7 +86,6 @@ data class Subject(
     val code: String?,
     val name: String,
     val description: String?,
-    val defaultCredits: Int?,
 )
 
 /** Ubicación de una asignatura dentro de una versión de pensum. */
@@ -100,8 +99,6 @@ data class CurriculumSubject(
      */
     val curriculumPeriodId: String?,
     val displayOrder: Int,
-    /** Créditos en este pensum; si es nulo se usan los de la asignatura. */
-    val credits: Int?,
     val notes: String?,
     /** En una copia personal, la asignatura del pensum de origen. */
     val sourceCurriculumSubjectId: String? = null,
@@ -111,10 +108,7 @@ data class CurriculumSubject(
 data class PlacedSubject(
     val placement: CurriculumSubject,
     val subject: Subject,
-) {
-    /** Créditos efectivos en este pensum, o `null` si se desconocen. */
-    val effectiveCredits: Int? get() = placement.credits ?: subject.defaultCredits
-}
+)
 
 
 /**

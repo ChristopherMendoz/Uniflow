@@ -61,10 +61,12 @@ No requiere email, contraseña ni ID de proveedor. La cuenta cloud futura sería
 - `id`, `curriculumVersionId`, `name`, `sequence`, `periodType`
 
 `Subject`
-- `id`, `origin`, `ownerProgramId?`, `code?`, `name`, `description?`, `defaultCredits?`
+- `id`, `origin`, `ownerProgramId?`, `code?`, `name`, `description?`
 
 `CurriculumSubject`
-- `id`, `curriculumVersionId`, `subjectId`, `curriculumPeriodId?`, `displayOrder`, `credits?`, `notes?`, `sourceCurriculumSubjectId?`
+- `id`, `curriculumVersionId`, `subjectId`, `curriculumPeriodId?`, `displayOrder`, `notes?`, `sourceCurriculumSubjectId?`
+
+UniFlow no maneja créditos (#28). Las columnas `subject.default_credits` y `curriculum_subject.credits` existen en el esquema desde la versión 6, pero quedan **sin uso**: la app siempre las escribe como `NULL` y no las lee. Se conservan para no migrar tablas con datos del estudiante (§8).
 
 Una misma asignatura puede aparecer en distintos pensums. Los atributos específicos del pensum pertenecen a `CurriculumSubject`, no necesariamente a `Subject`.
 
@@ -140,7 +142,7 @@ Estados: `planned` (futuro), `in_progress` y `closed`; un período cerrado se pu
 - `createdAt`
 - `updatedAt`
 
-El registro se vincula a la **asignatura** (`subjectId`), no a su ubicación en una versión del pensum, para que el historial se conserve al cambiar de versión. Créditos, fechas y motivo de retiro no se guardan en el intento: los créditos salen del pensum (#28), las fechas del período real y el motivo cabe en `notes` (#25).
+El registro se vincula a la **asignatura** (`subjectId`), no a su ubicación en una versión del pensum, para que el historial se conserve al cambiar de versión. Fechas y motivo de retiro no se guardan en el intento: las fechas salen del período real y el motivo cabe en `notes` (#25). UniFlow no maneja créditos (#28).
 
 Cada intento es independiente. No sobrescribir un intento reprobado con el resultado de un intento posterior.
 
@@ -152,7 +154,6 @@ No se modelan calificaciones: ni nota final por intento, ni escalas, ni nota mí
 - `targetSubjectId?`
 - `sourceInstitution?`
 - `sourceSubjectName?`
-- `recognizedCredits?`
 - `resolutionDate?`
 - `notes?`
 
@@ -430,7 +431,7 @@ Las tablas del catálogo institucional (`country`, `university`, `faculty`, `aca
 | `code` | TEXT | Sí | Código institucional; no es clave |
 | `name` | TEXT | No | |
 | `description` | TEXT | Sí | |
-| `default_credits` | INTEGER | Sí | |
+| `default_credits` | INTEGER | Sí | **Sin uso** desde #28: siempre `NULL` |
 
 `curriculum_subject`: la asignatura dentro de una versión.
 
@@ -441,7 +442,7 @@ Las tablas del catálogo institucional (`country`, `university`, `faculty`, `aca
 | `subject_id` | TEXT | No | FK → `subject.id`, `RESTRICT`. Debe tener el mismo `origin` y propietario que el pensum |
 | `curriculum_period_id` | TEXT | Sí | FK → `curriculum_period.id`, `NO ACTION` (para borrar un período primero hay que mover sus asignaturas; ver §8, versión 6). `NULL` = sin período fijo, p. ej. electivas. Debe pertenecer a la misma versión (dominio) |
 | `display_order` | INTEGER | No | Orden dentro del período |
-| `credits` | INTEGER | Sí | Créditos en este pensum; si es `NULL`, se usa `subject.default_credits` |
+| `credits` | INTEGER | Sí | **Sin uso** desde #28: siempre `NULL` |
 | `notes` | TEXT | Sí | |
 | `source_curriculum_subject_id` | TEXT | Sí | FK → `curriculum_subject.id`, `SET NULL`. Origen en una copia personal |
 
@@ -651,7 +652,7 @@ Asignaturas y su ubicación en el pensum (§7.2).
 
 Decisiones:
 
-- **Datos desconocidos:** código y créditos se guardan como `NULL`; no se inventan. Los créditos efectivos en un pensum son `curriculum_subject.credits` y, si es `NULL`, `subject.default_credits`.
+- **Datos desconocidos:** el código se guarda como `NULL`; no se inventa. Las columnas de créditos quedan sin uso desde #28.
 - **`curriculum_period_id` con `NO ACTION` en lugar de `RESTRICT`:**
   - Para un borrado directo funcionan igual: un período con asignaturas no se puede borrar.
   - `NO ACTION` comprueba al final de la sentencia. Así, borrar una versión completa en cascada (períodos y ubicaciones a la vez) funciona aunque SQLite procese primero los períodos. SQLite no garantiza el orden de la cascada.

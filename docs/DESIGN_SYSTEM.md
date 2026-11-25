@@ -157,7 +157,7 @@ Reglas:
 - Evitar textos secundarios tan pequeños que obliguen a ampliar la pantalla.
 - Permitir escalado del sistema (font scale); no fijar alturas que recorten texto.
 - Los textos largos deben poder envolver líneas sin truncarse de manera silenciosa.
-- Fechas, horas, créditos y calificaciones deben usar formatos localizados y consistentes.
+- Fechas, horas y porcentajes deben usar formatos localizados y consistentes.
 
 ## 5. Escala de espaciado y dimensiones
 
@@ -248,10 +248,9 @@ Una tarjeta de materia debe priorizar la información que permite identificarla 
 
 1. Nombre de la materia.
 2. Código, si existe.
-3. Créditos.
-4. Período curricular original, cuando sea relevante.
-5. Estado actual o resultado académico.
-6. Próxima acción o información contextual.
+3. Período curricular original, cuando sea relevante.
+4. Estado actual o resultado académico.
+5. Próxima acción o información contextual.
 
 No mostrar todos los metadatos en cada vista. El contenido debe adaptarse al contexto: catálogo, historial, planificación o período actual.
 

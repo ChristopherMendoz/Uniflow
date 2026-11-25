@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -32,6 +34,8 @@ import com.uniflow.app.domain.model.ActiveProgramState
 import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.model.StudyMode
+import com.uniflow.app.domain.usecase.progress.ProgramProgress
+import com.uniflow.app.domain.usecase.progress.ProgressState
 import com.uniflow.app.feature.programs.ProgramSummary
 import java.time.Instant
 
@@ -95,7 +99,7 @@ fun HomeContent(state: HomeUiState, actions: HomeActions, modifier: Modifier = M
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.semantics { heading() },
                 )
-                CurrentProgramSection(state.program, actions)
+                CurrentProgramSection(state.program, state.progress, actions)
                 SecondaryButton(
                     text = stringResource(R.string.home_open_programs),
                     onClick = actions.onOpenPrograms,
@@ -107,7 +111,7 @@ fun HomeContent(state: HomeUiState, actions: HomeActions, modifier: Modifier = M
 }
 
 @Composable
-private fun CurrentProgramSection(content: HomeProgramContent, actions: HomeActions) {
+private fun CurrentProgramSection(content: HomeProgramContent, progress: ProgressState?, actions: HomeActions) {
     val spacing = UniFlowTheme.spacing
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -131,6 +135,7 @@ private fun CurrentProgramSection(content: HomeProgramContent, actions: HomeActi
                 is HomeProgramContent.Loaded -> when (val state = content.state) {
                     is ActiveProgramState.Selected -> {
                         ProgramSummary(state.program)
+                        progress?.let { ProgressSummary(it) }
                         PrimaryButton(text = stringResource(R.string.home_open_plan), onClick = actions.onOpenPlan)
                         SecondaryButton(text = stringResource(R.string.home_open_periods), onClick = actions.onOpenPeriods)
                         SecondaryButton(text = stringResource(R.string.home_change_program), onClick = actions.onChooseProgram)
@@ -167,6 +172,49 @@ private fun CurrentProgramSection(content: HomeProgramContent, actions: HomeActi
     }
 }
 
+/**
+ * Avance del programa actual por asignaturas aprobadas (sin calificaciones ni créditos).
+ * Explica su criterio de cálculo (PROJECT_DEFINITION §7.10).
+ */
+@Composable
+private fun ProgressSummary(state: ProgressState) {
+    val spacing = UniFlowTheme.spacing
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs), modifier = Modifier.padding(vertical = spacing.xs)) {
+        Text(
+            stringResource(R.string.home_progress_title),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { heading() },
+        )
+        when (state) {
+            ProgressState.NoActiveProgram -> Unit
+            ProgressState.NoCurriculum -> Text(stringResource(R.string.home_progress_no_plan), style = MaterialTheme.typography.bodyMedium, color = secondary)
+            is ProgressState.Ready -> {
+                val progress = state.progress
+                if (progress.isEmpty) {
+                    // Dato incompleto: sin asignaturas no hay base para un porcentaje.
+                    Text(stringResource(R.string.home_progress_empty_plan), style = MaterialTheme.typography.bodyMedium, color = secondary)
+                } else {
+                    val summary = pluralStringResource(
+                        R.plurals.home_progress_summary, progress.totalSubjects, progress.percent, progress.approved, progress.totalSubjects,
+                    )
+                    LinearProgressIndicator(
+                        progress = { progress.fraction },
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = summary },
+                    )
+                    Text(summary, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(R.string.home_progress_breakdown, progress.inProgress, progress.toRetake, progress.pending),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = secondary,
+                    )
+                    Text(stringResource(R.string.home_progress_criterion), style = MaterialTheme.typography.bodySmall, color = secondary)
+                }
+            }
+        }
+    }
+}
+
 private val previewProgram = StudentProgram(
     id = "1", studentId = "p", customProgramName = "Ingeniería en Sistemas", studyMode = StudyMode.SATURDAY,
     status = ProgramStatus.ACTIVE, startDate = null, expectedEndDate = null, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH,
@@ -177,7 +225,11 @@ private val previewProgram = StudentProgram(
 private fun HomeLightPreview() {
     UniFlowTheme(darkTheme = false) {
         HomeContent(
-            state = HomeUiState("Ana", HomeProgramContent.Loaded(ActiveProgramState.Selected(previewProgram))),
+            state = HomeUiState(
+                "Ana",
+                HomeProgramContent.Loaded(ActiveProgramState.Selected(previewProgram)),
+                ProgressState.Ready(ProgramProgress(totalSubjects = 56, approved = 12, inProgress = 5, toRetake = 1, pending = 38)),
+            ),
             actions = HomeActions(),
         )
     }

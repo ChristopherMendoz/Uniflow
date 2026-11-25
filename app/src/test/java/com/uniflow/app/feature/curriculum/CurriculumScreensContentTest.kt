@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.uniflow.app.R
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
+import com.uniflow.app.domain.model.AttemptStatus
 import com.uniflow.app.domain.model.CurriculumOrigin
 import com.uniflow.app.domain.model.CurriculumSubject
 import com.uniflow.app.domain.model.PlacedSubject
@@ -62,8 +63,8 @@ class CurriculumScreensContentTest {
                 CurriculumPlanUi(
                     "Sistemas", "Pensum", "2024",
                     listOf(
-                        PlanSectionUi("Semestre 1", 4, true, listOf(SubjectRowUi("a", "Programación I", "INF-101", 4, 2), SubjectRowUi("b", "Seminario", null, null, 0))),
-                        PlanSectionUi(null, 0, false, emptyList()),
+                        PlanSectionUi("Semestre 1", listOf(SubjectRowUi("a", "Programación I", "INF-101", 2, AttemptStatus.PASSED), SubjectRowUi("b", "Seminario", null, 0))),
+                        PlanSectionUi(null, emptyList()),
                     ),
                 ),
             ),
@@ -72,10 +73,9 @@ class CurriculumScreensContentTest {
 
         composeRule.onNode(hasText("Semestre 1") and isHeading()).assertExists()
         composeRule.onNodeWithText("INF-101").assertExists()
-        composeRule.onNodeWithText(string(R.string.plan_credits_unknown)).assertExists()
         composeRule.onNodeWithText(string(R.string.plan_no_requirements)).assertExists()
         composeRule.onNodeWithText(composeRule.activity.resources.getQuantityString(R.plurals.plan_requirement_alternatives, 2, 2)).assertExists()
-        composeRule.onNodeWithText(composeRule.activity.resources.getQuantityString(R.plurals.plan_section_credits_partial, 4, 4)).assertExists()
+        composeRule.onNodeWithText(composeRule.activity.resources.getQuantityString(R.plurals.plan_section_approved, 2, 1, 2)).assertExists()
 
         composeRule.onNodeWithText("Programación I").performClick()
         assertEquals(listOf("open:a"), events)
@@ -110,8 +110,8 @@ class CurriculumScreensContentTest {
     @Test
     fun detalle_muestraAlternativasDeRequisitosYCodigoSinRegistrar() {
         val subject = PlacedSubject(
-            CurriculumSubject("p2", "v", "s", null, 1, null, null),
-            Subject("s", CurriculumOrigin.CUSTOM, "prog", null, "Programación II", null, 4),
+            CurriculumSubject("p2", "v", "s", null, 1, null),
+            Subject("s", CurriculumOrigin.CUSTOM, "prog", null, "Programación II", null),
         )
         composeRule.setContent {
             UniFlowTheme {

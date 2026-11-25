@@ -124,23 +124,7 @@
     <string name="plan_version">Versión %1$s</string>
     <string name="plan_unplaced_section">Sin período asignado</string>
     <string name="plan_section_empty">Sin asignaturas en este período.</string>
-    <string name="plan_credits_unknown">Créditos sin registrar</string>
     <string name="plan_no_requirements">Sin requisitos</string>
-    <plurals name="plan_credits">
-        <item quantity="one">%1$d crédito</item>
-        <item quantity="many">%1$d créditos</item>
-        <item quantity="other">%1$d créditos</item>
-    </plurals>
-    <plurals name="plan_section_credits">
-        <item quantity="one">%1$d crédito</item>
-        <item quantity="many">%1$d créditos</item>
-        <item quantity="other">%1$d créditos</item>
-    </plurals>
-    <plurals name="plan_section_credits_partial">
-        <item quantity="one">Al menos %1$d crédito (hay asignaturas sin créditos registrados)</item>
-        <item quantity="many">Al menos %1$d créditos (hay asignaturas sin créditos registrados)</item>
-        <item quantity="other">Al menos %1$d créditos (hay asignaturas sin créditos registrados)</item>
-    </plurals>
     <plurals name="plan_requirement_alternatives">
         <item quantity="one">Con requisitos</item>
         <item quantity="many">Requisitos: %1$d alternativas</item>
@@ -205,12 +189,10 @@
     <string name="subject_form_edit_title">Editar asignatura</string>
     <string name="subject_form_name">Nombre de la asignatura</string>
     <string name="subject_form_code">Código (opcional)</string>
-    <string name="subject_form_credits">Créditos (opcional)</string>
     <string name="subject_form_description">Descripción (opcional)</string>
     <string name="subject_form_notes">Notas (opcional)</string>
     <string name="subject_form_period">Período del plan</string>
     <string name="subject_form_name_required">Escribe el nombre de la asignatura.</string>
-    <string name="subject_form_credits_invalid">Escribe un número entero de 0 o más.</string>
     <string name="subject_form_code_duplicate">Ya hay una asignatura con ese código en este pensum.</string>
     <string name="subject_form_duplicate_in_period">Ya hay una asignatura con ese nombre en este período.</string>
     <string name="subject_form_save_failed">No se pudieron guardar los cambios. Lo que escribiste se conserva; inténtalo de nuevo.</string>
@@ -357,4 +339,21 @@
     <string name="plan_bulk_skipped_period">Se omitieron porque ya tienen un intento en ese período: %1$s.</string>
     <string name="plan_bulk_skipped_other">Se omitieron porque ya no se pueden registrar: %1$s.</string>
     <string name="plan_bulk_failed">No se pudo registrar el resultado. No se guardó ninguna asignatura; tu selección se conserva para reintentar.</string>
+    <plurals name="plan_section_approved">
+        <item quantity="one">%1$d de %2$d aprobada</item>
+        <item quantity="many">%1$d de %2$d aprobadas</item>
+        <item quantity="other">%1$d de %2$d aprobadas</item>
+    </plurals>
+
+    <!-- Progreso del programa (#28) -->
+    <string name="home_progress_title">Avance</string>
+    <plurals name="home_progress_summary">
+        <item quantity="one">%1$d %% · %2$d de %3$d asignatura aprobada</item>
+        <item quantity="many">%1$d %% · %2$d de %3$d asignaturas aprobadas</item>
+        <item quantity="other">%1$d %% · %2$d de %3$d asignaturas aprobadas</item>
+    </plurals>
+    <string name="home_progress_breakdown">En curso: %1$d · Por repetir: %2$d · Pendientes: %3$d</string>
+    <string name="home_progress_criterion">Calculado con las asignaturas aprobadas o exoneradas del plan actual; cada asignatura cuenta una vez aunque la hayas repetido.</string>
+    <string name="home_progress_no_plan">Crea o adopta un plan de estudios para ver tu avance.</string>
+    <string name="home_progress_empty_plan">Tu plan aún no tiene asignaturas, así que no se puede calcular el avance.</string>
 </resources>

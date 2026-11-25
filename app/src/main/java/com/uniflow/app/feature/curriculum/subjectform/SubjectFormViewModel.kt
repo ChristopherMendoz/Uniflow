@@ -28,8 +28,6 @@ data class PeriodOption(val id: String?, val name: String?)
 data class SubjectFormFields(
     val name: String = "",
     val code: String = "",
-    /** Texto tal como se escribe; vacío = créditos desconocidos. */
-    val credits: String = "",
     val description: String = "",
     val notes: String = "",
     val periodId: String? = null,
@@ -93,7 +91,6 @@ class SubjectFormViewModel @Inject constructor(
                     initialFields = SubjectFormFields(
                         name = subject.name,
                         code = subject.code.orEmpty(),
-                        credits = subject.defaultCredits?.toString().orEmpty(),
                         description = subject.description.orEmpty(),
                         notes = detail.subject.placement.notes.orEmpty(),
                         periodId = detail.subject.placement.curriculumPeriodId,
@@ -114,7 +111,6 @@ class SubjectFormViewModel @Inject constructor(
 
     fun onNameChange(value: String) = edit(CurriculumValidationError.SUBJECT_NAME_REQUIRED, CurriculumValidationError.SUBJECT_DUPLICATE_IN_PERIOD) { it.copy(name = value) }
     fun onCodeChange(value: String) = edit(CurriculumValidationError.SUBJECT_CODE_DUPLICATE) { it.copy(code = value) }
-    fun onCreditsChange(value: String) = edit(CurriculumValidationError.CREDITS_INVALID) { it.copy(credits = value) }
     fun onDescriptionChange(value: String) = edit { it.copy(description = value) }
     fun onNotesChange(value: String) = edit { it.copy(notes = value) }
     fun onPeriodChange(periodId: String?) = edit(CurriculumValidationError.SUBJECT_DUPLICATE_IN_PERIOD) { it.copy(periodId = periodId) }
@@ -123,11 +119,9 @@ class SubjectFormViewModel @Inject constructor(
         val state = _uiState.value
         if (state.load != SubjectFormLoad.READY || state.isSaving || state.saved) return
         val fields = state.fields
-        val credits = fields.credits.trim().takeIf { it.isNotEmpty() }?.let { it.toIntOrNull() ?: -1 }
         val input = SubjectInput(
             name = fields.name,
             code = fields.code,
-            credits = credits,
             description = fields.description,
             notes = fields.notes,
         )
@@ -166,7 +160,6 @@ class SubjectFormViewModel @Inject constructor(
         savedStateHandle[KEY_EDITED] = true
         savedStateHandle[KEY_NAME] = fields.name
         savedStateHandle[KEY_CODE] = fields.code
-        savedStateHandle[KEY_CREDITS] = fields.credits
         savedStateHandle[KEY_DESCRIPTION] = fields.description
         savedStateHandle[KEY_NOTES] = fields.notes
         savedStateHandle[KEY_PERIOD] = fields.periodId
@@ -177,7 +170,6 @@ class SubjectFormViewModel @Inject constructor(
         return SubjectFormFields(
             name = savedStateHandle[KEY_NAME] ?: "",
             code = savedStateHandle[KEY_CODE] ?: "",
-            credits = savedStateHandle[KEY_CREDITS] ?: "",
             description = savedStateHandle[KEY_DESCRIPTION] ?: "",
             notes = savedStateHandle[KEY_NOTES] ?: "",
             periodId = savedStateHandle[KEY_PERIOD],
@@ -188,7 +180,6 @@ class SubjectFormViewModel @Inject constructor(
         const val KEY_EDITED = "subject_form_edited"
         const val KEY_NAME = "subject_form_name"
         const val KEY_CODE = "subject_form_code"
-        const val KEY_CREDITS = "subject_form_credits"
         const val KEY_DESCRIPTION = "subject_form_description"
         const val KEY_NOTES = "subject_form_notes"
         const val KEY_PERIOD = "subject_form_period"

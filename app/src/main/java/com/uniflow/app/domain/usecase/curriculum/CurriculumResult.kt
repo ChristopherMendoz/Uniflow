@@ -12,9 +12,6 @@ enum class CurriculumValidationError {
     PERIOD_NAME_REQUIRED,
     SUBJECT_NAME_REQUIRED,
 
-    /** Créditos negativos. */
-    CREDITS_INVALID,
-
     /** Ya hay una asignatura con ese código en la versión. */
     SUBJECT_CODE_DUPLICATE,
 

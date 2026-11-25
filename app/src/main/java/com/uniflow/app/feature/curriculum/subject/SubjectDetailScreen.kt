@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -108,10 +107,6 @@ private fun Detail(detail: CurriculumSubjectDetail, history: SubjectHistoryUi, o
         ) {
             Text(subject.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             Secondary(subject.code?.let { stringResource(R.string.subject_code, it) } ?: stringResource(R.string.subject_code_unknown))
-            Secondary(
-                detail.subject.effectiveCredits?.let { pluralStringResource(R.plurals.plan_credits, it, it) }
-                    ?: stringResource(R.string.plan_credits_unknown),
-            )
             Secondary(detail.period?.let { stringResource(R.string.subject_period, it.name) } ?: stringResource(R.string.subject_period_none))
             subject.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             detail.subject.placement.notes?.let { Secondary(stringResource(R.string.subject_notes, it)) }

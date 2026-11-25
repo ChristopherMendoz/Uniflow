@@ -50,8 +50,8 @@ class EditorScreensContentTest {
     private val plan = CurriculumPlanUi(
         "Sistemas", "Pensum", "Personal",
         listOf(
-            PlanSectionUi("Semestre 1", 4, false, listOf(SubjectRowUi("a", "Programación I", "INF-101", 4, 0), SubjectRowUi("b", "Matemática I", null, null, 0)), periodId = "p1", periodType = PeriodType.SEMESTER),
-            PlanSectionUi("Semestre 2", 0, false, emptyList(), periodId = "p2", periodType = PeriodType.SEMESTER),
+            PlanSectionUi("Semestre 1", listOf(SubjectRowUi("a", "Programación I", "INF-101", 0), SubjectRowUi("b", "Matemática I", null, 0)), periodId = "p1", periodType = PeriodType.SEMESTER),
+            PlanSectionUi("Semestre 2", emptyList(), periodId = "p2", periodType = PeriodType.SEMESTER),
         ),
         versionId = "v", isEditable = true,
     )
@@ -131,9 +131,9 @@ class EditorScreensContentTest {
                     state = SubjectFormUiState(
                         isEdit = false,
                         load = SubjectFormLoad.READY,
-                        fields = SubjectFormFields(name = "", credits = "x"),
+                        fields = SubjectFormFields(name = ""),
                         periods = listOf(PeriodOption("p1", "Semestre 1"), PeriodOption(null, null)),
-                        errors = setOf(CurriculumValidationError.SUBJECT_NAME_REQUIRED, CurriculumValidationError.CREDITS_INVALID),
+                        errors = setOf(CurriculumValidationError.SUBJECT_NAME_REQUIRED),
                     ),
                     onClose = {},
                     actions = SubjectFormActions(),
@@ -141,7 +141,6 @@ class EditorScreensContentTest {
             }
         }
         composeRule.onNodeWithText(string(R.string.subject_form_name_required)).assertExists()
-        composeRule.onNodeWithText(string(R.string.subject_form_credits_invalid)).assertExists()
         composeRule.onNodeWithText(string(R.string.plan_unplaced_section)).performScrollTo().assertExists()
     }
 

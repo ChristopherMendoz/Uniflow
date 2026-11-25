@@ -22,8 +22,8 @@ class RequirementValidatorTest {
     /** Asignaturas A..F; el número indica su semestre. */
     private val subjects = mapOf("A" to 1, "B" to 1, "C" to 2, "D" to 3, "E" to 4, "F" to null).map { (id, period) ->
         PlacedSubject(
-            CurriculumSubject(id, "v", "s$id", period?.let { "p$it" }, 1, null, null),
-            Subject("s$id", CurriculumOrigin.CUSTOM, "prog", null, "Asignatura $id", null, null),
+            CurriculumSubject(id, "v", "s$id", period?.let { "p$it" }, 1, null),
+            Subject("s$id", CurriculumOrigin.CUSTOM, "prog", null, "Asignatura $id", null),
         )
     }
 

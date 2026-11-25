@@ -34,9 +34,9 @@ internal object CatalogFixtures {
             { "id": "s3", "name": "Semestre 3", "sequence": 3, "type": "semester" }
           ],
           "subjects": [
-            { "id": "intro", "name": "Introducción a la programación", "code": "INF-100", "credits": 4, "periodId": "s1", "order": 1 },
-            { "id": "mate1", "name": "Matemática I", "credits": 5, "periodId": "s1", "order": 2 },
-            { "id": "prog1", "name": "Programación I", "code": "INF-101", "credits": 4, "periodId": "s2", "order": 1 },
+            { "id": "intro", "name": "Introducción a la programación", "code": "INF-100", "periodId": "s1", "order": 1 },
+            { "id": "mate1", "name": "Matemática I", "periodId": "s1", "order": 2 },
+            { "id": "prog1", "name": "Programación I", "code": "INF-101", "periodId": "s2", "order": 1 },
             { "id": "prog2", "name": "Programación II", "periodId": "s3", "order": 1 }
           ],
           "requirements": [
