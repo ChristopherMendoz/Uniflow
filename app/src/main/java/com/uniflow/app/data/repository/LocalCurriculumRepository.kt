@@ -1,0 +1,55 @@
+package com.uniflow.app.data.repository
+
+import com.uniflow.app.core.common.dispatcher.IoDispatcher
+import com.uniflow.app.data.local.curriculum.CurriculumDao
+import com.uniflow.app.data.mapper.toDomain
+import com.uniflow.app.data.mapper.toEntity
+import com.uniflow.app.domain.model.Curriculum
+import com.uniflow.app.domain.model.CurriculumPeriod
+import com.uniflow.app.domain.model.CurriculumVersion
+import com.uniflow.app.domain.repository.CurriculumRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+class LocalCurriculumRepository @Inject constructor(
+    private val dao: CurriculumDao,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+) : CurriculumRepository {
+
+    override fun observeCustomCurricula(ownerProgramId: String): Flow<List<Curriculum>> =
+        dao.observeCustomCurricula(ownerProgramId).map { list -> list.map { it.toDomain() } }.flowOn(ioDispatcher)
+
+    override fun observeVersions(curriculumId: String): Flow<List<CurriculumVersion>> =
+        dao.observeVersions(curriculumId).map { list -> list.map { it.toDomain() } }.flowOn(ioDispatcher)
+
+    override fun observePeriods(versionId: String): Flow<List<CurriculumPeriod>> =
+        dao.observePeriods(versionId).map { list -> list.map { it.toDomain() } }.flowOn(ioDispatcher)
+
+    override suspend fun getCurriculum(id: String): Curriculum? = withContext(ioDispatcher) { dao.getCurriculum(id)?.toDomain() }
+
+    override suspend fun getVersion(id: String): CurriculumVersion? = withContext(ioDispatcher) { dao.getVersion(id)?.toDomain() }
+
+    override suspend fun getPeriod(id: String): CurriculumPeriod? = withContext(ioDispatcher) { dao.getPeriod(id)?.toDomain() }
+
+    override suspend fun createCurriculumWithVersion(curriculum: Curriculum, version: CurriculumVersion) =
+        withContext(ioDispatcher) { dao.insertCurriculumWithVersion(curriculum.toEntity(), version.toEntity()) }
+
+    override suspend fun createVersion(version: CurriculumVersion) = withContext(ioDispatcher) {
+        dao.insertVersion(version.toEntity())
+    }
+
+    override suspend fun versionLabelExists(curriculumId: String, versionLabel: String): Boolean =
+        withContext(ioDispatcher) { dao.versionLabelExists(curriculumId, versionLabel) }
+
+    override suspend fun appendPeriod(period: CurriculumPeriod): CurriculumPeriod = withContext(ioDispatcher) {
+        dao.appendPeriod(period.toEntity()).toDomain()
+    }
+
+    override suspend fun updatePeriod(period: CurriculumPeriod): Boolean = withContext(ioDispatcher) {
+        dao.updatePeriod(period.toEntity()) > 0
+    }
+}
