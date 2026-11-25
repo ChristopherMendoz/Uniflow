@@ -1,6 +1,7 @@
 package com.uniflow.app.data.repository
 
 import com.uniflow.app.domain.repository.AcademicPeriodRepository
+import com.uniflow.app.domain.repository.AcademicRecordRepository
 import com.uniflow.app.domain.repository.CatalogRepository
 import com.uniflow.app.domain.repository.CurriculumRepository
 import com.uniflow.app.domain.repository.RequirementRepository
@@ -53,6 +54,10 @@ internal abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindAcademicPeriodRepository(repository: LocalAcademicPeriodRepository): AcademicPeriodRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAcademicRecordRepository(repository: LocalAcademicRecordRepository): AcademicRecordRepository
 
     @Binds
     abstract fun bindCatalogAssetSource(source: AndroidCatalogAssetSource): CatalogAssetSource

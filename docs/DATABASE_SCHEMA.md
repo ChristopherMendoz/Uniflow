@@ -125,11 +125,9 @@ Estados: `planned` (futuro), `in_progress` y `closed`; un período cerrado se pu
 `AcademicRecord`
 - `id`
 - `studentProgramId`
-- `subjectId?`
-- `curriculumSubjectId?`
+- `subjectId`
 - `currentStatus`
-- `creditsEarned?`
-- `notes?`
+- `createdAt`
 - `updatedAt`
 
 `CourseAttempt`
@@ -138,13 +136,11 @@ Estados: `planned` (futuro), `in_progress` y `closed`; un período cerrado se pu
 - `academicPeriodId?`
 - `attemptNumber`
 - `status`
-- `creditsAttempted?`
-- `creditsEarned?`
-- `startedAt?`
-- `completedAt?`
-- `withdrawalReason?`
 - `notes?`
 - `createdAt`
+- `updatedAt`
+
+El registro se vincula a la **asignatura** (`subjectId`), no a su ubicación en una versión del pensum, para que el historial se conserve al cambiar de versión. Créditos, fechas y motivo de retiro no se guardan en el intento: los créditos salen del pensum (#28), las fechas del período real y el motivo cabe en `notes` (#25).
 
 Cada intento es independiente. No sobrescribir un intento reprobado con el resultado de un intento posterior.
 
@@ -511,7 +507,7 @@ Todas las columnas FK llevan índice (los `UNIQUE` compuestos cubren su primera 
 | Tema | Dónde se decidirá | Nota |
 |---|---|---|
 | Escala de notas, nota mínima de aprobación y promedio | **No se modelan** | Decidido (2026-11-25): UniFlow registra el resultado de cada intento, no su nota. Una condición `passed` se cumple con un intento aprobado |
-| Si un retiro cuenta como "cursada" para un correquisito | M4, con los estados de intento (#24–#29) | Ya decidido: cuenta cualquier intento finalizado en un período anterior, aprobado o reprobado, y una repetición posterior no lo invalida (PRODUCT_SPEC §6.6). Solo queda decidir el caso de los retiros |
+| Si un retiro cuenta como "cursada" para un correquisito | **No cuenta** | Decidido (2026-11-25): cuenta cualquier intento terminado como aprobado, exonerado o reprobado en un período anterior; un retiro o un intento en curso no. Una repetición posterior no lo invalida (PRODUCT_SPEC §6.6) |
 | Tabla genérica de historial de cambios | **No se crea** | La trazabilidad la dan las versiones, las copias personales (`derived_from_*`) y el historial de intentos. Sin auditoría genérica, que podría registrar datos personales innecesarios |
 | Formato y versionado del JSON temporal de importación | M7 (`IMPORT_PIPELINE.md`) | Los datos importados no se escriben en estas tablas hasta su confirmación |
 
@@ -546,6 +542,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 8 | `student_curriculum` (issue #17) | `Migration7To8`: crea la tabla vacía; los programas existentes quedan sin pensum asociado (estado válido) |
 | 9 | `catalog_revision` (issue #21) | `Migration8To9`: crea la tabla vacía; no modifica las existentes |
 | 10 | `academic_period` (issue #24) | `Migration9To10`: crea la tabla vacía y su índice; no modifica las existentes |
+| 11 | `academic_record` y `course_attempt` (issue #25) | `Migration10To11`: crea las dos tablas vacías y sus índices; las asignaturas quedan pendientes |
 
 ### Versión 1
 
@@ -756,3 +753,24 @@ Implementación:
 - **Validación en el dominio** (`domain/usecase/period`): el nombre es obligatorio y no se repite dentro del programa sin distinguir mayúsculas (la base garantiza la unicidad exacta), y la fecha de fin no puede ser anterior a la de inicio. Las fechas son opcionales.
 - **Orden:** por fecha de inicio (los que no tienen, al final) y después por creación. La lista los agrupa por estado: en curso, planificados y cerrados.
 - **Borrado:** se permite. Los intentos académicos (#25) referenciarán esta tabla con `RESTRICT`, así que un período con intentos no se podrá borrar, solo cerrar. El repositorio traduce ese rechazo de la base a `DeleteOutcome.BLOCKED` y la app lo explica.
+
+### Versión 11
+
+Registro académico consolidado e historial de intentos (§3.6).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `academic_record` | `id`, `student_program_id`, `subject_id`, `current_status`, `created_at`, `updated_at` | FK a programa y asignatura `RESTRICT`. `UNIQUE(student_program_id, subject_id)`; índice en `subject_id` |
+| `course_attempt` | `id`, `academic_record_id`, `academic_period_id?`, `attempt_number`, `status`, `notes?`, `created_at`, `updated_at` | FK al registro y al período `RESTRICT`. `UNIQUE(academic_record_id, attempt_number)`, `UNIQUE(academic_record_id, academic_period_id)` (admite varios sin período); índice en `academic_period_id` |
+
+Implementación:
+
+- **Estados** (`status` y `current_status`): `in_progress`, `passed`, `exempted`, `failed`, `withdrawn`. `exempted` cuenta como aprobada. Las reglas del modelo `AttemptStatus` (`isApproved`, `countsAsTaken`) las usará el motor de requisitos (#29): un retiro no cuenta como cursada.
+- **Sin borrados en cascada:** todas las FK son `RESTRICT`. No se puede borrar un período, una asignatura personal, un programa ni un registro con intentos. El editor de pensum ya traduce el rechazo a "tiene datos dependientes".
+- **Invariante del último intento:** solo el último puede estar en curso, aprobado o exonerado. Los casos de uso (`domain/usecase/record`) la garantizan:
+  - `RegisterAttemptUseCase` rechaza un intento nuevo si hay uno en curso o la asignatura ya está aprobada.
+  - `UpdateAttemptUseCase` solo admite reprobado o retirado en un intento anterior.
+  - `DeleteLastAttemptUseCase` solo borra el último.
+- **Estado consolidado:** `current_status` guarda el estado del último intento. Se recalcula en la misma transacción (`TransactionRunner`) que crea, edita o borra un intento. Sin intentos no hay registro: la asignatura está pendiente.
+- **Pertenencia:** el período debe ser del mismo programa y una asignatura personal solo admite registros de su programa. Una asignatura del catálogo tiene un registro independiente en cada programa.
+- **Interfaz:** fuera de este issue (#26).

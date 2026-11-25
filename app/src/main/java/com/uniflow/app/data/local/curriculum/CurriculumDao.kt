@@ -151,6 +151,9 @@ interface CurriculumDao {
     @Query("SELECT COUNT(*) FROM curriculum_subject WHERE subject_id = :subjectId")
     suspend fun countPlacements(subjectId: String): Int
 
+    @Query("SELECT * FROM subject WHERE id = :id")
+    suspend fun getSubject(id: String): SubjectEntity?
+
     /** Solo asignaturas personales: las del catálogo nunca se borran desde el estudiante. */
     @Query("DELETE FROM subject WHERE id = :id AND origin = 'custom'")
     suspend fun deleteCustomSubject(id: String): Int
