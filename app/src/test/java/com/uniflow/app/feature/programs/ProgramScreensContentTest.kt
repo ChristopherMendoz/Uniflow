@@ -71,10 +71,11 @@ class ProgramScreensContentTest {
         showList(ProgramListUiState(content = ProgramListContent.Loaded(emptyList())), events)
 
         composeRule.onNodeWithText(string(R.string.programs_empty_active_title)).assertExists()
-        // Acción del estado vacío y botón flotante: ambas llevan a crear.
-        composeRule.onAllNodes(hasText(string(R.string.programs_add))).fetchSemanticsNodes().let { assertEquals(2, it.size) }
+        // Una sola acción para crear: la del estado vacío (sin botón flotante duplicado).
+        composeRule.onAllNodes(hasText(string(R.string.programs_add))).fetchSemanticsNodes().let { assertEquals(1, it.size) }
+        composeRule.onNodeWithText(string(R.string.programs_add)).performClick()
         composeRule.onNodeWithContentDescription(string(R.string.action_back)).performClick()
-        assertEquals(listOf("back"), events)
+        assertEquals(listOf("add", "back"), events)
     }
 
     @Test
@@ -91,6 +92,8 @@ class ProgramScreensContentTest {
         showList(ProgramListUiState(content = ProgramListContent.Loaded(listOf(program("1", "Ingeniería", ProgramStatus.ACTIVE)))), events)
 
         composeRule.onNodeWithText(string(R.string.study_mode_saturday)).assertExists()
+        // Con programas, la acción de crear es el botón flotante.
+        composeRule.onNodeWithText(string(R.string.programs_add)).assertExists()
         composeRule.onNodeWithText(string(R.string.programs_restore)).assertDoesNotExist()
         composeRule.onNodeWithText("Ingeniería").performClick()
         composeRule.onNodeWithText(string(R.string.programs_tab_archived)).performClick()

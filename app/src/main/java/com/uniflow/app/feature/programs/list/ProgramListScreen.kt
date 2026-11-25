@@ -110,8 +110,10 @@ fun ProgramListContent(
             )
         },
         floatingActionButton = {
-            // Solo en Activos: los programas nuevos siempre se crean activos.
-            if (state.filter == ProgramStatus.ACTIVE) {
+            // Solo en Activos con programas: los nuevos siempre se crean activos, y con la lista
+            // vacía la acción ya la ofrece el estado vacío (una sola acción primaria, DESIGN_SYSTEM §7.1).
+            val hasPrograms = (state.content as? ProgramListContent.Loaded)?.programs?.isNotEmpty() == true
+            if (state.filter == ProgramStatus.ACTIVE && hasPrograms) {
                 // Variante con contenido explícito: la de `text`/`icon` no expone la etiqueta a TalkBack.
                 ExtendedFloatingActionButton(onClick = onAddProgram) {
                     Icon(painterResource(R.drawable.ic_add), contentDescription = null)
@@ -129,6 +131,7 @@ fun ProgramListContent(
                         selected = state.filter == status,
                         onClick = { onFilterChange(status) },
                         text = { Text(stringResource(label)) },
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
