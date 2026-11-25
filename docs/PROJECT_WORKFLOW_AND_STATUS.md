@@ -236,7 +236,8 @@ Por tanto:
   - #19: editor de pensum personal (períodos y asignaturas).
   - #20: edición de requisitos y equivalencias desde la app.
   - #21: formato y cargador del catálogo offline (esquema v9).
-- **En revisión:** validación de IDs de período únicos en todo el catálogo, para admitir varios planes de una misma carrera.
+  - Validación de IDs de período únicos en todo el catálogo, para admitir varios planes de una misma carrera.
+- **Decisión de producto (2026-11-25):** UniFlow no registra calificaciones ni calcula promedios; cada intento guarda solo su resultado. Se descartan #23 y #30.
 - **Esquema Room actual:** v9. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
 - **Validación:**
   - Cada PR se valida con `testDebugUnitTest`, `assembleDebug` y `lintDebug` desde un clon limpio y sin caché.

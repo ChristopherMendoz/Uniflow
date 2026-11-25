@@ -116,6 +116,7 @@ El producto se diseña inicialmente para uso individual. No se presupone que una
 
 - Sistema institucional de matrícula o inscripción oficial.
 - Consulta automática de calificaciones desde los sistemas de las universidades.
+- Registro de calificaciones, escalas de notas y cálculo de promedios.
 - Sustituir plataformas educativas institucionales.
 - Cuentas obligatorias, autenticación centralizada o perfiles públicos.
 - Backend obligatorio, base de datos en la nube o sincronización multiusuario.
@@ -191,7 +192,7 @@ Debe distinguir entre:
 - Una asignatura que se está cursando actualmente.
 - Una asignatura que solo está planificada para un período futuro.
 
-Un intento académico conserva, cuando se conoce, el período real, calificación, créditos reconocidos, resultado y observaciones. Reprobar y volver a cursar una asignatura crea un nuevo intento; no reemplaza el anterior.
+Un intento académico conserva, cuando se conoce, el período real, créditos reconocidos, resultado y observaciones. No guarda calificaciones: el estudiante registra directamente si aprobó, reprobó o se retiró. Reprobar y volver a cursar una asignatura crea un nuevo intento; no reemplaza el anterior.
 
 La posición original de una asignatura en el plan curricular tampoco cambia porque el estudiante la curse en un período posterior.
 
@@ -477,7 +478,6 @@ El modelo detallado se define en `DATABASE_SCHEMA.md`. A nivel conceptual, se di
 | `Task` | Tarea o actividad académica |
 | `Exam` | Evaluación o examen |
 | `Reminder` | Recordatorio local |
-| `GradeComponent` | Componentes de calificación, si se habilitan |
 | `ImportedDocument` / `ImportJob` | Archivo y proceso de importación |
 | `ImportReview` | Correcciones y confirmación del estudiante |
 | `CatalogSource` / `CatalogRevision` | Procedencia y revisión del catálogo |
@@ -615,10 +615,10 @@ Las siguientes decisiones deben cerrarse cuando exista información suficiente; 
 4. Fuentes institucionales verificadas para los primeros planes de estudio. *(Pendiente: el catálogo incluido no publica universidades ni pensums hasta contar con ellas.)*
 5. Bibliotecas concretas para extracción PDF y DOCX, verificando compatibilidad y licencias.
 6. Estrategia final de OCR offline y tamaño del modelo integrado.
-7. Reglas de cálculo de promedio y créditos para universidades con criterios diferentes.
+7. ~~Reglas de cálculo de promedio y créditos para universidades con criterios diferentes.~~ **Resuelta (2026-11-25):** UniFlow no registra notas ni calcula promedios; el progreso se mide por asignaturas aprobadas y créditos. Ver `PRODUCT_SPEC.md` §5.3.
 8. Política de cifrado y recuperación de respaldos.
 9. Comportamiento exacto de notificaciones según versiones y permisos de Android.
-10. Si `CourseOffering` y `GradeComponent` forman parte del primer alcance o se posponen.
+10. Si `CourseOffering` forma parte del primer alcance o se pospone. *(`GradeComponent` queda descartado con la decisión 7.)*
 
 Toda decisión que afecte el modelo de datos debe reflejarse también en `DATABASE_SCHEMA.md` y, cuando corresponda, en `ARCHITECTURE.md`.
 

@@ -126,7 +126,6 @@ No confundir con `CurriculumPeriod`, que es la ubicación prevista en el pensum.
 - `subjectId?`
 - `curriculumSubjectId?`
 - `currentStatus`
-- `finalGrade?`
 - `creditsEarned?`
 - `notes?`
 - `updatedAt`
@@ -137,7 +136,6 @@ No confundir con `CurriculumPeriod`, que es la ubicación prevista en el pensum.
 - `academicPeriodId?`
 - `attemptNumber`
 - `status`
-- `finalGrade?`
 - `creditsAttempted?`
 - `creditsEarned?`
 - `startedAt?`
@@ -148,6 +146,8 @@ No confundir con `CurriculumPeriod`, que es la ubicación prevista en el pensum.
 
 Cada intento es independiente. No sobrescribir un intento reprobado con el resultado de un intento posterior.
 
+No se modelan calificaciones: ni nota final por intento, ni escalas, ni nota mínima, ni promedio (`PRODUCT_SPEC.md` §5.3). El resultado de cada intento es su `status`, que marca el estudiante.
+
 `CreditTransfer`
 - `id`
 - `studentProgramId`
@@ -155,7 +155,6 @@ Cada intento es independiente. No sobrescribir un intento reprobado con el resul
 - `sourceInstitution?`
 - `sourceSubjectName?`
 - `recognizedCredits?`
-- `recognizedGrade?`
 - `resolutionDate?`
 - `notes?`
 
@@ -237,16 +236,6 @@ Validar `startMinute < endMinute` y detectar solapamientos. Permitir bloques sin
 - `scheduledAt`
 - `status`
 - `notificationKey?`
-
-`GradeComponent`
-- `id`
-- `courseAttemptId`
-- `name`
-- `weight`
-- `score?`
-- `maxScore?`
-
-La suma de pesos y la escala de calificación dependen de reglas institucionales; validar según configuración y no asumir siempre porcentajes sobre 100.
 
 ### 3.10 Importación
 `ImportedDocument`
@@ -519,7 +508,7 @@ Todas las columnas FK llevan índice (los `UNIQUE` compuestos cubren su primera 
 
 | Tema | Dónde se decidirá | Nota |
 |---|---|---|
-| Escala de notas, nota mínima de aprobación y reglas de créditos | M4, con `AcademicRecord` y `CourseAttempt` | Requiere conocer la escala de cada institución o programa. La nota mínima por condición, si se necesita, se añadirá a `requirement_condition` con migración |
+| Escala de notas, nota mínima de aprobación y promedio | **No se modelan** | Decidido (2026-11-25): UniFlow registra el resultado de cada intento, no su nota. Una condición `passed` se cumple con un intento aprobado |
 | Si un retiro cuenta como "cursada" para un correquisito | M4, con los estados de intento (#24–#29) | Ya decidido: cuenta cualquier intento finalizado en un período anterior, aprobado o reprobado, y una repetición posterior no lo invalida (PRODUCT_SPEC §6.6). Solo queda decidir el caso de los retiros |
 | Tabla genérica de historial de cambios | **No se crea** | La trazabilidad la dan las versiones, las copias personales (`derived_from_*`) y el historial de intentos. Sin auditoría genérica, que podría registrar datos personales innecesarios |
 | Formato y versionado del JSON temporal de importación | M7 (`IMPORT_PIPELINE.md`) | Los datos importados no se escriben en estas tablas hasta su confirmación |
