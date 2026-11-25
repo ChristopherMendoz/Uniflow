@@ -48,7 +48,7 @@ Versiones verificadas como estables en Google Maven, Maven Central y services.gr
 | Compose BOM | 2026.11.01 | Material 3 incluido en el BOM |
 | Hilt | 2.60.1 | Inyección de dependencias (ver §2) |
 
-Room 2.8.5 (con KSP y el plugin `androidx.room`) y Coroutines 1.11.0 se aplican desde la issue #5; el esquema implementado se documenta en `DATABASE_SCHEMA.md` §8. Navigation Compose 2.10.2 se aplica desde la issue #2 con rutas tipadas, que requieren el plugin `org.jetbrains.kotlin.plugin.serialization` (misma versión que Kotlin); la convención está en §7.1. DataStore 1.3.0 está declarado en el catálogo, pero se incorpora en su issue para no añadir dependencias sin uso.
+Room 2.8.5 (con KSP y el plugin `androidx.room`) y Coroutines 1.11.0 se aplican desde la issue #5; el esquema implementado se documenta en `DATABASE_SCHEMA.md` §8. Navigation Compose 2.10.2 se aplica desde la issue #2 con rutas tipadas, que requieren el plugin `org.jetbrains.kotlin.plugin.serialization` (misma versión que Kotlin); la convención está en §7.1. DataStore Preferences 1.3.0 se aplica desde la issue #6 (ver §6.1).
 
 **Pruebas de persistencia:** se ejecutan en la JVM local con Robolectric 4.18.1, sin dispositivo ni emulador, para que también corran en CI. Robolectric simula la API 34 (`app/src/test/resources/robolectric.properties`) porque los SDK 35+ exigen Java 21 para ejecutar las pruebas y el proyecto usa JDK 17. `MigrationTestHelper` lee los esquemas desde los assets de la instrumentación, y con Robolectric esos son los de la variante `debug`; por eso `app/schemas/` se añade solo a los assets de `debug`, que son JSON de estructura sin datos personales y no se incluyen en `release`.
 
@@ -172,6 +172,28 @@ Los nombres pueden adaptarse a convenciones Kotlin, pero las responsabilidades d
 - Migraciones explícitas y probadas.
 - Prohibido `fallbackToDestructiveMigration()` en datos reales.
 - No copiar una base SQLite activa sin coordinar WAL/checkpoint y consistencia.
+
+### 6.1 Preferencias (DataStore)
+
+Implementado en la issue #6:
+
+- **Contrato e implementación:** `domain/repository/UserPreferencesRepository` expone `Flow<UserPreferences>`; la implementación es `data/repository/DataStoreUserPreferencesRepository`.
+- **Fábrica:** `core/datastore/DataStoreModule` crea una única instancia por proceso, en el archivo privado `uniflow_preferences.preferences_pb`.
+- **Claves actuales:**
+
+  | Clave | Tipo | Valor por defecto |
+  |---|---|---|
+  | `onboarding_completed` | Boolean | `false` |
+  | `active_program_id` | String | sin valor (`null`) |
+
+  Son claves persistidas: no deben renombrarse sin migrar el valor.
+- **`active_program_id` es solo una referencia guardada.** Puede apuntar a un programa archivado o eliminado, por lo que debe validarse contra Room antes de usarse (issue #11). DataStore nunca es fuente de verdad de datos académicos.
+- **Errores:**
+  - Si una lectura falla con `IOException`, se emiten los valores por defecto. Otros errores se propagan.
+  - Un fallo de escritura se propaga al llamador y el cambio no se aplica.
+  - Un archivo corrupto se sustituye por uno vacío (`ReplaceFileCorruptionHandler`). Es aceptable porque solo contiene preferencias simples; la alternativa es que la app no pueda arrancar.
+- **Nuevas preferencias:** solo valores simples sin relaciones (tema, opciones de visualización…). Cualquier dato que deba consultarse o relacionarse va en Room.
+- **Copias:** el archivo queda excluido del backup automático de Android, igual que la base (§2.1).
 
 ## 7. Estado y UI
 
