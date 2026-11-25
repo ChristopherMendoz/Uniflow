@@ -3,4 +3,7 @@
     <string name="app_name">UniFlow</string>
     <string name="home_tagline">Tu trayectoria académica, organizada y en tu dispositivo.</string>
     <string name="home_foundation_status">Fundación técnica lista. Las funciones académicas se incorporarán en las próximas entregas.</string>
+    <!-- Componentes compartidos del sistema de diseño -->
+    <string name="state_loading">Cargando…</string>
+    <string name="state_retry">Reintentar</string>
 </resources>

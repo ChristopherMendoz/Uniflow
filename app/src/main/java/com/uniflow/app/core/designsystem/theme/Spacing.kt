@@ -22,6 +22,8 @@ data class Spacing(
     val huge: Dp = 48.dp,
     /** Tamaño mínimo recomendado para objetivos táctiles (docs/DESIGN_SYSTEM.md §10). */
     val minTouchTarget: Dp = 48.dp,
+    /** Ancho máximo de bloques de texto o estados centrados, para no estirar líneas en tabletas (§5). */
+    val maxContentWidth: Dp = 480.dp,
 )
 
 internal val LocalSpacing = staticCompositionLocalOf { Spacing() }
