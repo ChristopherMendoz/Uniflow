@@ -66,6 +66,8 @@ La fuente ejecutable es `data/catalog/CatalogFormat.kt`; la validación está en
 
 **Estado actual:** el manifiesto incluido no lista archivos. No se publican universidades ni pensums hasta contar con fuentes institucionales verificadas (PROJECT_DEFINITION §15.4).
 
+**Planes nuevos de una misma carrera:** los planes se actualizan con el tiempo. Cada plan nuevo se añade como **otra versión** del mismo pensum (`curricula[].versions`), con períodos con IDs propios. Las asignaturas que no cambian reutilizan su `id` (y su nombre); las nuevas reciben IDs nuevos. Los planes anteriores se conservan para quien los cursa.
+
 **Añadir datos:**
 1. Crear el JSON en `assets/catalog/` con su fuente.
 2. Añadirlo a `files`.

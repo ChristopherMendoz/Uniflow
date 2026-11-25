@@ -125,11 +125,12 @@ class CatalogInstallerTest {
         assertEquals(personal, database.curriculumDao().getCurriculum("xx-up-sis-plan"))
     }
 
+    private val bundled = CatalogAssetSource { path -> File("src/main/assets/catalog", path).readText() }
+
     @Test
     fun elManifiestoIncluidoEnLaApp_esValidoYSeInstala() = runTest {
-        val assets = File("src/main/assets/catalog")
-        val bundled = CatalogAssetSource { path -> File(assets, path).readText() }
-        assertTrue(installer(bundled).installBundled() is CatalogInstallResult.Installed)
+        val result = installer(bundled).installBundled()
+        assertTrue("Catálogo incluido inválido: $result", result is CatalogInstallResult.Installed)
         assertEquals(1, count("catalog_revision"))
     }
 }
