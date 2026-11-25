@@ -1,0 +1,49 @@
+package com.uniflow.app.domain.model
+
+import java.time.Instant
+import java.time.LocalDate
+
+/**
+ * Programa académico que cursa el estudiante (docs/DATABASE_SCHEMA.md §3.4).
+ *
+ * Cada programa es independiente: su pensum, historial y planificación no se mezclan con los
+ * de otros programas del mismo perfil. La asociación con el catálogo (universidad, facultad,
+ * carrera) se incorporará en M3; mientras tanto el programa se identifica por [customProgramName].
+ */
+data class StudentProgram(
+    val id: String,
+    val studentId: String,
+    val customProgramName: String?,
+    /** Modalidad de asistencia; independiente de la estructura de períodos del pensum. */
+    val studyMode: StudyMode,
+    val status: ProgramStatus,
+    /** Fechas de calendario sin hora. */
+    val startDate: LocalDate?,
+    val expectedEndDate: LocalDate?,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+)
+
+/**
+ * Modalidad de estudio (docs/PRODUCT_SPEC.md §5.1). No describe la estructura temporal del
+ * pensum (semestres, trimestres...), que pertenece a los períodos curriculares.
+ */
+enum class StudyMode {
+    /** Diaria / diurna. */
+    DAY,
+    SATURDAY,
+    SUNDAY,
+    EVENING,
+    ONLINE,
+    HYBRID,
+    CUSTOM,
+}
+
+/**
+ * Estado de visibilidad del programa. Archivar oculta el programa sin eliminar sus datos.
+ * Los estados académicos (graduado, en pausa...) no están definidos todavía y no se infieren aquí.
+ */
+enum class ProgramStatus {
+    ACTIVE,
+    ARCHIVED,
+}

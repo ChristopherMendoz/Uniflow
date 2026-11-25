@@ -385,7 +385,11 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 
 - Base de datos `uniflow.db` (`core/database/AppDatabase.kt`), en el almacenamiento privado de la app.
 - Tablas y columnas en `snake_case` con `tableName` y `@ColumnInfo` explícitos; clases y propiedades Kotlin en `camelCase`.
-- IDs `TEXT` con UUID generado por los casos de uso; fechas `INTEGER` en epoch millis UTC. El dominio usa `java.time.Instant` y los mappers de `data/mapper` convierten.
+- IDs `TEXT` con UUID generado por los casos de uso (`IdGenerator`).
+- Instantes (`created_at`, `updated_at`, eventos con hora) como `INTEGER` en epoch millis UTC; en el dominio, `java.time.Instant`.
+- **Fechas de calendario sin hora** (inicio de un programa, fecha prevista de fin, etc.) como `INTEGER` con el **día de época** (`LocalDate.toEpochDay()`); en el dominio, `java.time.LocalDate`. Es la convención separada que prevé §1.9: un instante UTC puede desplazar la fecha un día según la zona horaria.
+- Enums como `TEXT` con claves estables en minúsculas, definidas en los mappers (`dbValue`) e independientes del ordinal y del nombre Kotlin. Un valor desconocido al leer es un error explícito, no se sustituye por otro estado. Las etiquetas visibles se traducen en la UI.
+- Claves foráneas declaradas en `@Entity` con políticas `onDelete`/`onUpdate` explícitas e índice en cada columna FK. Room activa `PRAGMA foreign_keys` al abrir la base.
 - Entidades y DAO en `data/local/<área>/`; el dominio no depende de Room.
 - Inserciones con `OnConflictStrategy.ABORT`. No usar `REPLACE`, porque borra y recrea la fila y puede disparar cascadas.
 - Cada versión exporta su esquema a `app/schemas/` (versionado en Git). Las migraciones se registran en `core/database/DatabaseMigrations.kt` y se prueban en `DatabaseMigrationTest`, que crea la base en la versión anterior a partir del JSON exportado. Está prohibido `fallbackToDestructiveMigration()`.
@@ -395,6 +399,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | Versión | Cambio | Migración |
 |---|---|---|
 | 1 | Tabla `student_profile` (issue #5) | Esquema inicial; no requiere migración |
+| 2 | Tabla `student_program` (issue #9) | `Migration1To2`: crea la tabla y su índice; no modifica `student_profile` |
 
 ### Versión 1
 
@@ -408,3 +413,27 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | `updated_at` | INTEGER | No | Epoch millis UTC |
 
 En UniFlow 0.1 cada instalación gestiona **un único perfil local**: el DAO devuelve el perfil más antiguo con un orden determinista. La tabla no impone esa unicidad, para no cerrar la posibilidad de varios perfiles en el futuro; la regla se aplicará en el caso de uso de creación (#8). Sin claves foráneas ni índices adicionales: es la raíz del modelo personal.
+
+### Versión 2
+
+`student_program`: programa académico del estudiante (§3.4).
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | TEXT | No | PK, UUID |
+| `student_id` | TEXT | No | FK → `student_profile.id`, `ON DELETE RESTRICT`, `ON UPDATE RESTRICT`. Índice `index_student_program_student_id` |
+| `custom_program_name` | TEXT | Sí | Nullable porque, con el catálogo (M3), el nombre podrá venir de `AcademicProgram`. Mientras no exista catálogo, el caso de uso exige un nombre no vacío |
+| `study_mode` | TEXT | No | `day` (diaria/diurna), `saturday`, `sunday`, `evening`, `online`, `hybrid`, `custom`. Independiente de la estructura de períodos del pensum |
+| `status` | TEXT | No | `active`, `archived` |
+| `start_date` | INTEGER | Sí | Día de época |
+| `expected_end_date` | INTEGER | Sí | Día de época. El caso de uso exige que no sea anterior a `start_date` |
+| `created_at` | INTEGER | No | Epoch millis UTC |
+| `updated_at` | INTEGER | No | Epoch millis UTC |
+
+Decisiones:
+
+- **Archivar en lugar de borrar.** El DAO no ofrece borrado; archivar cambia `status` y conserva el programa y sus datos. `RESTRICT` impide que borrar el perfil elimine programas en cascada.
+- **`status` solo distingue activo y archivado.** Los estados académicos de un programa (graduado, en pausa...) no están definidos en `PRODUCT_SPEC.md` y no se infieren. Añadir valores nuevos no requiere migración, porque la columna es `TEXT`, pero sí actualizar el mapper y su prueba.
+- **Columnas del catálogo pendientes.** `universityId`, `facultyId` y `academicProgramId` (§3.4) se añadirán con una migración cuando existan las tablas del catálogo (#13).
+- **Modalidad personalizada.** `custom` no guarda todavía una descripción libre, porque §3.4 no la contempla. Si la UI la necesita (#10), se decidirá y añadirá con migración.
+
