@@ -16,7 +16,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.uniflow.app.R
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 
@@ -48,14 +47,14 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 480.dp),
+                modifier = Modifier.widthIn(max = spacing.maxContentWidth),
             )
             Text(
                 text = stringResource(R.string.home_foundation_status),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 480.dp),
+                modifier = Modifier.widthIn(max = spacing.maxContentWidth),
             )
         }
     }

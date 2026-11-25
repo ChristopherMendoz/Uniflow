@@ -55,6 +55,8 @@ La implementación real puede variar según la estructura existente. Claude Code
 
 **Ubicación implementada:** `app/src/main/java/com/uniflow/app/core/designsystem/theme/`, alineada con la capa `core/designsystem` de `ARCHITECTURE.md` §5. Contiene `Color.kt`, `Type.kt`, `Shape.kt`, `Spacing.kt` y `UniFlowTheme.kt`. Mientras la paleta siga pendiente se usan los roles predeterminados de Material 3, sin color dinámico. La escala de espaciado se consume con `UniFlowTheme.spacing`.
 
+Los componentes compartidos están en `core/designsystem/component/` (ver §7.5).
+
 Este documento define las reglas. Los archivos Kotlin del tema son la fuente ejecutable de los valores implementados. Si hay una diferencia, debe corregirse el código o actualizarse esta especificación; no se deben mantener dos sistemas contradictorios.
 
 ## 3. Color
@@ -256,6 +258,27 @@ Toda pantalla que dependa de datos debe contemplar:
 
 Los estados vacíos deben explicar qué significa la ausencia de datos y ofrecer una acción útil. No mostrar datos de ejemplo como si fueran información real del estudiante.
 
+### 7.5 Componentes implementados
+
+En `core/designsystem/component/` (issue #3). Las pantallas deben reutilizarlos en lugar de reimplementar estos patrones:
+
+| Componente | Base Material 3 | Uso |
+|---|---|---|
+| `PrimaryButton` | `Button` | Acción primaria dominante del contexto |
+| `SecondaryButton` | `OutlinedButton` | Acciones secundarias |
+| `DestructiveButton` | `Button` con roles `error`/`onError` | Acciones destructivas; la confirmación la gestiona la pantalla |
+| `LoadingState` | `CircularProgressIndicator` | Carga inicial; se anuncia una vez a TalkBack con su mensaje o "Cargando…" |
+| `EmptyState` | — | Sin registros o búsqueda sin resultados: título (encabezado), explicación y `StateAction` opcional |
+| `ErrorState` | — | Error recuperable con reintento, o sin reintento cuando requiere otra intervención |
+
+Reglas de implementación:
+
+- Solo usan `MaterialTheme` y `UniFlowTheme.spacing`; el ancho máximo de los bloques de texto es `spacing.maxContentWidth` (480 dp).
+- Los estados ocupan el espacio disponible, centran el contenido y se desplazan verticalmente, de modo que el texto escalado no se recorta. Las etiquetas de botón pueden ocupar varias líneas.
+- El objetivo táctil de 48 dp lo aporta Material 3 (`minimumInteractiveComponentSize`); no se fuerza la altura visual.
+- Los textos predeterminados ("Cargando…", "Reintentar") están en `strings.xml`. Los títulos y mensajes los aporta cada pantalla.
+- No incluyen iconos; se añadirán con su dependencia cuando un caso lo requiera (§8).
+
 ## 8. Iconografía e ilustraciones
 
 - Preferir iconos consistentes de Material Symbols/Material Icons disponibles en el proyecto.
@@ -338,6 +361,8 @@ Pantallas mínimas para una revisión visual:
 - Horario semanal.
 - Importación y revisión de currículo.
 - Ajustes y copias de seguridad.
+
+**Implementado:** `UniFlowComponentsTest` (Robolectric con Compose UI test) verifica acciones, objetivo táctil, semántica de encabezado y descripción accesible. También comprueba que ningún texto se desborde con escala de fuente 2× en un ancho de 320 dp. Esa prueba usa `@GraphicsMode(NATIVE)`, porque el modo gráfico predeterminado de Robolectric no mide texto real.
 
 Las pruebas deben validar el resultado real del proyecto y no crear dependencias de herramientas pesadas sin necesidad. Si el proyecto todavía no tiene infraestructura de screenshot testing, documentar una estrategia gradual.
 
