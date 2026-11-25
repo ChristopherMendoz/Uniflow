@@ -69,6 +69,7 @@ fun NavGraphBuilder.curriculumScreens(
     onAddSubject: (versionId: String, periodId: String?) -> Unit,
     onEditSubject: (versionId: String, curriculumSubjectId: String) -> Unit,
     onEditRequirements: (curriculumSubjectId: String) -> Unit,
+    onOpenAttempt: (programId: String, subjectId: String, attemptId: String?) -> Unit,
 ) {
     composable<CurriculumPlanRoute> {
         CurriculumPlanScreen(onBack = onBack, onOpenSubject = onOpenSubject, onEdit = onOpenEditor)
@@ -83,6 +84,6 @@ fun NavGraphBuilder.curriculumScreens(
         SubjectRequirementsScreen(onBack = onBack)
     }
     composable<CurriculumSubjectRoute> {
-        SubjectDetailScreen(onBack = onBack)
+        SubjectDetailScreen(onBack = onBack, onOpenAttempt = onOpenAttempt)
     }
 }

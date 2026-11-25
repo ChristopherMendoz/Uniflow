@@ -27,9 +27,12 @@ import com.uniflow.app.domain.usecase.period.ObserveAcademicPeriodsUseCase
 import com.uniflow.app.domain.usecase.period.SetAcademicPeriodStatusUseCase
 import com.uniflow.app.domain.usecase.period.UpdateAcademicPeriodUseCase
 import com.uniflow.app.domain.usecase.record.DeleteLastAttemptUseCase
+import com.uniflow.app.domain.usecase.record.GetAttemptContextUseCase
+import com.uniflow.app.domain.usecase.period.ObserveProgramAcademicPeriodsUseCase
 import com.uniflow.app.domain.usecase.record.ObserveAcademicHistoryUseCase
 import com.uniflow.app.domain.usecase.record.ObserveAcademicRecordsUseCase
 import com.uniflow.app.domain.usecase.record.RegisterAttemptUseCase
+import com.uniflow.app.domain.usecase.record.RegisterAttemptsInBulkUseCase
 import com.uniflow.app.domain.usecase.record.UpdateAttemptUseCase
 import com.uniflow.app.domain.usecase.curriculum.AddCurriculumPeriodUseCase
 import com.uniflow.app.domain.usecase.curriculum.AddSubjectEquivalenceUseCase
@@ -109,7 +112,8 @@ internal class CurriculumTestEnvironment(
     val deleteRequirement = DeleteRequirementGroupUseCase(curricula, requirements)
     val addEquivalence = AddSubjectEquivalenceUseCase(curricula, requirements, ids)
     val removeEquivalence = RemoveSubjectEquivalenceUseCase(curricula, requirements)
-    val observePlan = ObserveCurriculumPlanUseCase(observeActiveProgram, associations, curricula, requirements)
+    val records = LocalAcademicRecordRepository(database.academicRecordDao(), io)
+    val observePlan = ObserveCurriculumPlanUseCase(observeActiveProgram, associations, curricula, requirements, records)
     val observeSubjectRequirements by lazy { ObserveSubjectRequirementsUseCase(observePlan, requirements) }
     val subjectDetail = GetCurriculumSubjectDetailUseCase(observeActiveProgram, associations, curricula, requirements)
 
@@ -123,12 +127,14 @@ internal class CurriculumTestEnvironment(
     val observeAcademicPeriods = ObserveAcademicPeriodsUseCase(observeActiveProgram, periods)
 
     // Registro académico e intentos (#25)
-    val records = LocalAcademicRecordRepository(database.academicRecordDao(), io)
     val registerAttempt = RegisterAttemptUseCase(profiles, programs, curricula, periods, records, RoomTransactionRunner(database), ids, clock)
     val updateAttempt = UpdateAttemptUseCase(periods, records, RoomTransactionRunner(database), clock)
     val deleteLastAttempt = DeleteLastAttemptUseCase(records, RoomTransactionRunner(database), clock)
     val observeAcademicHistory = ObserveAcademicHistoryUseCase(records)
     val observeAcademicRecords = ObserveAcademicRecordsUseCase(records)
+    val getAttemptContext = GetAttemptContextUseCase(programs, curricula, periods, records)
+    val registerAttemptsInBulk = RegisterAttemptsInBulkUseCase(periods, registerAttempt, RoomTransactionRunner(database))
+    val observeProgramPeriods = ObserveProgramAcademicPeriodsUseCase(periods)
 
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {
         if (profiles.getProfile() == null) profiles.createProfile(StudentProfile("perfil", "Ana", now, now))

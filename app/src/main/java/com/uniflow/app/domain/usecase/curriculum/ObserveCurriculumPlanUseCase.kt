@@ -1,12 +1,14 @@
 package com.uniflow.app.domain.usecase.curriculum
 
 import com.uniflow.app.domain.model.ActiveProgramState
+import com.uniflow.app.domain.model.AttemptStatus
 import com.uniflow.app.domain.model.Curriculum
 import com.uniflow.app.domain.model.CurriculumPeriod
 import com.uniflow.app.domain.model.CurriculumVersion
 import com.uniflow.app.domain.model.PlacedSubject
 import com.uniflow.app.domain.model.RequirementGroup
 import com.uniflow.app.domain.model.StudentProgram
+import com.uniflow.app.domain.repository.AcademicRecordRepository
 import com.uniflow.app.domain.repository.CurriculumRepository
 import com.uniflow.app.domain.repository.RequirementRepository
 import com.uniflow.app.domain.repository.StudentCurriculumRepository
@@ -40,6 +42,11 @@ data class CurriculumPlan(
     val sections: List<PlanSection>,
     /** Alternativas de requisitos por asignatura (ID de su ubicación en el pensum). */
     val requirementsBySubject: Map<String, List<RequirementGroup>>,
+    /**
+     * Estado consolidado de las asignaturas cursadas en el programa, por ID de **asignatura**
+     * (no de ubicación). Las que no aparecen están pendientes.
+     */
+    val recordStatusBySubject: Map<String, AttemptStatus> = emptyMap(),
 ) {
     val subjectCount: Int get() = sections.sumOf { it.subjects.size }
 }
@@ -63,6 +70,7 @@ class ObserveCurriculumPlanUseCase @Inject constructor(
     private val studentCurriculumRepository: StudentCurriculumRepository,
     private val curriculumRepository: CurriculumRepository,
     private val requirementRepository: RequirementRepository,
+    private val recordRepository: AcademicRecordRepository,
 ) {
     operator fun invoke(): Flow<CurriculumPlanState> =
         observeActiveProgram().flatMapLatest { active ->
@@ -87,7 +95,8 @@ class ObserveCurriculumPlanUseCase @Inject constructor(
             curriculumRepository.observePeriods(versionId),
             curriculumRepository.observePlacedSubjects(versionId),
             requirementRepository.observeGroups(versionId),
-        ) { periods, subjects, groups ->
+            recordRepository.observeRecords(program.id),
+        ) { periods, subjects, groups, records ->
             CurriculumPlanState.Ready(
                 CurriculumPlan(
                     program = program,
@@ -95,6 +104,7 @@ class ObserveCurriculumPlanUseCase @Inject constructor(
                     version = version,
                     sections = buildSections(periods, subjects),
                     requirementsBySubject = groups.groupBy { it.targetCurriculumSubjectId },
+                    recordStatusBySubject = records.associate { it.subjectId to it.currentStatus },
                 ),
             )
         }.collect { emit(it) }

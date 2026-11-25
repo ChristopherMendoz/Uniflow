@@ -19,6 +19,8 @@ data class ResolvedCondition(
 )
 
 data class CurriculumSubjectDetail(
+    /** Programa actual al que pertenece el plan; su historial académico se consulta con él. */
+    val programId: String,
     val subject: PlacedSubject,
     val period: CurriculumPeriod?,
     /** Alternativas (OR); cada una exige todas sus condiciones (AND). */
@@ -61,6 +63,7 @@ class GetCurriculumSubjectDetailUseCase @Inject constructor(
                 ?: curriculumRepository.getPlacedSubject(equivalence.equivalentCurriculumSubjectId))?.subject?.name
         }
         return CurriculumSubjectDetail(
+            programId = program.id,
             subject = placed,
             period = placed.placement.curriculumPeriodId?.let { curriculumRepository.getPeriod(it) },
             requirementAlternatives = alternatives,

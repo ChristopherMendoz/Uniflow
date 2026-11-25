@@ -92,6 +92,7 @@ Reglas de los intentos (decididas el 2026-11-25):
 - **Nuevo intento:** no se puede añadir mientras haya uno en curso (primero se registra su resultado) ni si la asignatura ya está aprobada o exonerada. Por eso, solo el último intento puede estar en curso, aprobado o exonerado; los anteriores son reprobados o retirados.
 - **Una vez por período:** una asignatura no se cursa dos veces en el mismo período real.
 - **Correcciones:** se puede editar el resultado, el período y las notas de cualquier intento, respetando lo anterior. Solo se puede eliminar el último, para no dejar huecos en la numeración.
+- **Registro de varias a la vez:** desde el plan se pueden seleccionar varias asignaturas (o un período del plan completo) y registrar en todas el mismo resultado, con un período real opcional («Sin indicar» para asignaturas de años anteriores). Las ya aprobadas o exoneradas no se pueden seleccionar. Las que tienen un intento en curso, o ya un intento en el período elegido, se omiten y se informa cuáles. Cada asignatura sigue las mismas reglas que un registro individual.
 - **Planificada y convalidada:** planificar una asignatura (M5) no crea un intento. Las convalidaciones son registros aparte (#27).
 
 ### 5.4 Planificación curricular

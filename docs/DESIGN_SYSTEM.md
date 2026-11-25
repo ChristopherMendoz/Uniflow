@@ -98,6 +98,17 @@ Propuesta semántica inicial:
 
 Los estados no deben comunicarse únicamente mediante color. Acompañarlos con texto, icono o ambos. No confundir una materia planificada con una materia matriculada o cursada.
 
+**Implementación provisional (#26):** los resultados de los intentos se muestran con `AttemptStatusLabel` (`feature/records/AttemptStatusUi.kt`): icono y texto, leídos por TalkBack como un solo texto. Mientras no existan los roles semánticos de #4, el color usa roles de Material 3 centralizados en ese archivo:
+
+| Estado | Icono | Color provisional |
+|---|---|---|
+| En curso | `schedule` | `primary` |
+| Aprobada / exonerada | `check` / `done_all` | `tertiary` |
+| Reprobada | `close` | `error` |
+| Retirada | `remove` | `onSurfaceVariant` (neutro) |
+
+Una asignatura pendiente no muestra etiqueta en el plan, para no repetir "pendiente" en cada fila; en su detalle se indica con texto.
+
 ### 3.3 Reglas de uso
 
 - Usar roles de `MaterialTheme.colorScheme` y extensiones semánticas centralizadas.
@@ -270,6 +281,7 @@ En `core/designsystem/component/` (issue #3). Las pantallas deben reutilizarlos 
 | `LoadingState` | `CircularProgressIndicator` | Carga inicial; se anuncia una vez a TalkBack con su mensaje o "Cargando…" |
 | `EmptyState` | — | Sin registros o búsqueda sin resultados: título (encabezado), explicación y `StateAction` opcional |
 | `ErrorState` | — | Error recuperable con reintento, o sin reintento cuando requiere otra intervención |
+| `DateRow`, `CalendarDatePickerDialog`, `rememberDateFormatter` | `DatePickerDialog` | Fechas de calendario opcionales en formularios (#24); formato según el idioma del dispositivo |
 
 Reglas de implementación:
 
@@ -277,7 +289,7 @@ Reglas de implementación:
 - Los estados ocupan el espacio disponible, centran el contenido y se desplazan verticalmente, de modo que el texto escalado no se recorta. Las etiquetas de botón pueden ocupar varias líneas.
 - El objetivo táctil de 48 dp lo aporta Material 3 (`minimumInteractiveComponentSize`); no se fuerza la altura visual.
 - Los textos predeterminados ("Cargando…", "Reintentar") están en `strings.xml`. Los títulos y mensajes los aporta cada pantalla.
-- No incluyen iconos; se añadirán con su dependencia cuando un caso lo requiera (§8).
+- No incluyen iconos. Los iconos son vectores de Material Icons en `res/drawable` (sin dependencia extra), con su licencia anotada en cada archivo (§8).
 
 ## 8. Iconografía e ilustraciones
 

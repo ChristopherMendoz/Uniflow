@@ -3,6 +3,7 @@ package com.uniflow.app.domain.usecase.record
 import com.uniflow.app.domain.common.IdGenerator
 import com.uniflow.app.domain.common.TransactionRunner
 import com.uniflow.app.domain.model.AcademicHistory
+import com.uniflow.app.domain.model.AcademicPeriod
 import com.uniflow.app.domain.model.AcademicRecord
 import com.uniflow.app.domain.model.AttemptStatus
 import com.uniflow.app.domain.model.CourseAttempt
@@ -192,6 +193,58 @@ class DeleteLastAttemptUseCase @Inject constructor(
     }
 }
 
+/** Resultado de registrar varias asignaturas a la vez, por ID de asignatura. */
+data class BulkAttemptResult(
+    val registered: List<String> = emptyList(),
+    /** Tienen un intento en curso: se omiten (primero se registra su resultado). */
+    val skippedInProgress: List<String> = emptyList(),
+    /** Ya estaban aprobadas o exoneradas. */
+    val skippedApproved: List<String> = emptyList(),
+    /** Ya tienen un intento en el período elegido. */
+    val skippedPeriodUsed: List<String> = emptyList(),
+    /** No existen o son personales de otro programa. */
+    val skippedOther: List<String> = emptyList(),
+) {
+    val skippedCount: Int get() = skippedInProgress.size + skippedApproved.size + skippedPeriodUsed.size + skippedOther.size
+}
+
+/**
+ * Registra el mismo resultado (y período opcional) en varias asignaturas a la vez, p. ej. las
+ * aprobadas antes de empezar a usar la app. Aplica a cada una las reglas de [RegisterAttemptUseCase]
+ * y omite las que no lo permiten, informando por qué. Todo en una transacción: ante un fallo
+ * inesperado no queda ninguna registrada a medias.
+ */
+class RegisterAttemptsInBulkUseCase @Inject constructor(
+    private val periodRepository: AcademicPeriodRepository,
+    private val registerAttempt: RegisterAttemptUseCase,
+    private val transactionRunner: TransactionRunner,
+) {
+    suspend operator fun invoke(programId: String, subjectIds: List<String>, input: AttemptInput): AcademicRecordResult<BulkAttemptResult> {
+        // El período es común a todas: si no es del programa, no se registra ninguna.
+        periodRepository.periodError(input.academicPeriodId, programId)?.let { return AcademicRecordResult.Invalid(setOf(it)) }
+        return transactionRunner.run {
+            val registered = mutableListOf<String>()
+            val inProgress = mutableListOf<String>()
+            val approved = mutableListOf<String>()
+            val periodUsed = mutableListOf<String>()
+            val other = mutableListOf<String>()
+            for (subjectId in subjectIds.distinct()) {
+                when (val result = registerAttempt(programId, subjectId, input)) {
+                    is AcademicRecordResult.Success -> registered += subjectId
+                    is AcademicRecordResult.Invalid -> when {
+                        AttemptValidationError.ATTEMPT_IN_PROGRESS in result.errors -> inProgress += subjectId
+                        AttemptValidationError.ALREADY_APPROVED in result.errors -> approved += subjectId
+                        AttemptValidationError.PERIOD_ALREADY_USED in result.errors -> periodUsed += subjectId
+                        else -> other += subjectId
+                    }
+                    AcademicRecordResult.NotFound -> other += subjectId
+                }
+            }
+            AcademicRecordResult.Success(BulkAttemptResult(registered, inProgress, approved, periodUsed, other))
+        }
+    }
+}
+
 /** Historial de una asignatura en un programa; `null` mientras esté pendiente (sin intentos). */
 class ObserveAcademicHistoryUseCase @Inject constructor(
     private val recordRepository: AcademicRecordRepository,
@@ -205,4 +258,36 @@ class ObserveAcademicRecordsUseCase @Inject constructor(
     private val recordRepository: AcademicRecordRepository,
 ) {
     operator fun invoke(programId: String): Flow<List<AcademicRecord>> = recordRepository.observeRecords(programId)
+}
+
+/** Lo necesario para registrar o corregir un intento. */
+data class AttemptContext(
+    val subjectName: String,
+    /** Períodos reales del programa, para elegir en cuál se cursó. */
+    val periods: List<AcademicPeriod>,
+    /** Historial actual; `null` si la asignatura está pendiente. */
+    val history: AcademicHistory?,
+    /** Intento que se corrige; `null` al registrar uno nuevo. */
+    val attempt: CourseAttempt?,
+) {
+    val isLastAttempt: Boolean get() = attempt == null || history?.attempts?.lastOrNull()?.id == attempt.id
+}
+
+/**
+ * Carga el contexto de un intento. Devuelve `null` si el programa o la asignatura no existen, o
+ * si el intento indicado no pertenece a esa asignatura y programa: nunca se mezclan programas.
+ */
+class GetAttemptContextUseCase @Inject constructor(
+    private val programRepository: StudentProgramRepository,
+    private val curriculumRepository: CurriculumRepository,
+    private val periodRepository: AcademicPeriodRepository,
+    private val recordRepository: AcademicRecordRepository,
+) {
+    suspend operator fun invoke(programId: String, subjectId: String, attemptId: String?): AttemptContext? {
+        programRepository.getProgram(programId) ?: return null
+        val subject = curriculumRepository.getSubject(subjectId) ?: return null
+        val history = recordRepository.getHistory(programId, subjectId)
+        val attempt = attemptId?.let { id -> history?.attempts?.firstOrNull { it.id == id } ?: return null }
+        return AttemptContext(subject.name, periodRepository.getPeriods(programId), history, attempt)
+    }
 }
