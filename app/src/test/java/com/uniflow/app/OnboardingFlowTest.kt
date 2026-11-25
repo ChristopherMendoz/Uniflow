@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -43,6 +44,12 @@ class OnboardingFlowTest {
         }
     }
 
+    private fun waitForNoText(text: String) {
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodes(hasText(text)).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
     @Test
     fun primerUso_creaElPerfilYAlReabrirNoRepiteElOnboarding() {
         ActivityScenario.launch(MainActivity::class.java).use { first ->
@@ -63,6 +70,39 @@ class OnboardingFlowTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             waitForText(string(R.string.home_greeting, "Ana"))
             composeRule.onNodeWithText(string(R.string.onboarding_title)).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun crearProgramas_seListanYSeConservanAlReabrir() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitForText(string(R.string.onboarding_title))
+            composeRule.onNode(hasSetTextAction()).performTextInput("Ana")
+            composeRule.onNodeWithText(string(R.string.onboarding_submit)).performClick()
+
+            waitForText(string(R.string.home_open_programs))
+            composeRule.onNodeWithText(string(R.string.home_open_programs)).performClick()
+            waitForText(string(R.string.programs_empty_active_title))
+
+            listOf("Ingeniería en Sistemas" to R.string.study_mode_day, "Administración" to R.string.study_mode_saturday)
+                .forEach { (name, mode) ->
+                    composeRule.onAllNodes(hasText(string(R.string.programs_add)))[0].performClick()
+                    waitForText(string(R.string.program_form_new_title))
+                    composeRule.onNode(hasSetTextAction()).performTextInput(name)
+                    composeRule.onNodeWithText(string(mode)).performScrollTo().performClick()
+                    composeRule.onNodeWithText(string(R.string.program_form_save)).performScrollTo().performClick()
+                    // Al guardar se vuelve a la lista: el formulario desaparece y el programa aparece listado.
+                    waitForNoText(string(R.string.program_form_new_title))
+                    waitForText(name)
+                }
+            composeRule.onNodeWithText(string(R.string.programs_title)).assertExists()
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitForText(string(R.string.home_open_programs))
+            composeRule.onNodeWithText(string(R.string.home_open_programs)).performClick()
+            waitForText("Ingeniería en Sistemas")
+            composeRule.onNodeWithText("Administración").assertExists()
         }
     }
 

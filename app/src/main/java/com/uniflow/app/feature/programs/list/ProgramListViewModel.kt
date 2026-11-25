@@ -1,0 +1,100 @@
+package com.uniflow.app.feature.programs.list
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.uniflow.app.domain.model.ProgramStatus
+import com.uniflow.app.domain.model.StudentProgram
+import com.uniflow.app.domain.usecase.program.ObserveStudentProgramsUseCase
+import com.uniflow.app.domain.usecase.program.ProgramResult
+import com.uniflow.app.domain.usecase.program.SetStudentProgramStatusUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+sealed interface ProgramListContent {
+    data object Loading : ProgramListContent
+    data object Error : ProgramListContent
+
+    /** Una lista vacía es el estado vacío de la pestaña. */
+    data class Loaded(val programs: List<StudentProgram>) : ProgramListContent
+}
+
+data class ProgramListUiState(
+    val filter: ProgramStatus = ProgramStatus.ACTIVE,
+    val content: ProgramListContent = ProgramListContent.Loading,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class ProgramListViewModel @Inject constructor(
+    private val observePrograms: ObserveStudentProgramsUseCase,
+    private val setProgramStatus: SetStudentProgramStatusUseCase,
+    private val savedStateHandle: SavedStateHandle,
+) : ViewModel() {
+
+    // La pestaña elegida se conserva al rotar y tras la muerte del proceso.
+    private val filter = savedStateHandle.getStateFlow(KEY_FILTER, ProgramStatus.ACTIVE.name)
+    private val reloads = MutableStateFlow(0)
+
+    val uiState: StateFlow<ProgramListUiState> = combine(filter, reloads) { name, _ -> ProgramStatus.valueOf(name) }
+        .flatMapLatest { status ->
+            observePrograms(status)
+                .map<List<StudentProgram>, ProgramListContent> { ProgramListContent.Loaded(it) }
+                .onStart { emit(ProgramListContent.Loading) }
+                // Error de lectura de la base local: se muestra con opción de reintentar.
+                .catch { emit(ProgramListContent.Error) }
+                .map { ProgramListUiState(filter = status, content = it) }
+        }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            ProgramListUiState(filter = ProgramStatus.valueOf(filter.value)),
+        )
+
+    private val _restoreFailed = MutableStateFlow(false)
+
+    /** Fallo puntual al restaurar; la pantalla lo muestra una vez y llama a [onRestoreFailureShown]. */
+    val restoreFailed: StateFlow<Boolean> = _restoreFailed.asStateFlow()
+
+    fun onFilterChange(status: ProgramStatus) {
+        savedStateHandle[KEY_FILTER] = status.name
+    }
+
+    fun retry() {
+        reloads.value++
+    }
+
+    fun restore(programId: String) {
+        viewModelScope.launch {
+            val ok = try {
+                setProgramStatus.restore(programId) is ProgramResult.Success
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
+            if (!ok) _restoreFailed.value = true
+        }
+    }
+
+    fun onRestoreFailureShown() {
+        _restoreFailed.value = false
+    }
+
+    private companion object {
+        const val KEY_FILTER = "program_list_filter"
+    }
+}

@@ -9,6 +9,9 @@ import com.uniflow.app.feature.home.navigation.homeScreen
 import com.uniflow.app.feature.home.navigation.navigateToHome
 import com.uniflow.app.feature.onboarding.navigation.OnboardingRoute
 import com.uniflow.app.feature.onboarding.navigation.onboardingScreen
+import com.uniflow.app.feature.programs.navigation.navigateToProgramForm
+import com.uniflow.app.feature.programs.navigation.navigateToProgramList
+import com.uniflow.app.feature.programs.navigation.programsScreens
 
 /**
  * Grafo de navegación raíz de UniFlow.
@@ -39,6 +42,11 @@ fun UniFlowNavHost(
                 navController.navigateToHome { popUpTo<OnboardingRoute> { inclusive = true } }
             },
         )
-        homeScreen()
+        homeScreen(onOpenPrograms = navController::navigateToProgramList)
+        programsScreens(
+            onBack = { navController.popBackStack() },
+            onAddProgram = { navController.navigateToProgramForm() },
+            onOpenProgram = { programId -> navController.navigateToProgramForm(programId) },
+        )
     }
 }

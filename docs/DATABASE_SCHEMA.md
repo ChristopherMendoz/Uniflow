@@ -400,6 +400,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 |---|---|---|
 | 1 | Tabla `student_profile` (issue #5) | Esquema inicial; no requiere migración |
 | 2 | Tabla `student_program` (issue #9) | `Migration1To2`: crea la tabla y su índice; no modifica `student_profile` |
+| 3 | Columna `student_program.day_shift` (issue #10) | `Migration2To3`: `ALTER TABLE … ADD COLUMN`; los programas existentes quedan con `NULL` (sin horario indicado) |
 
 ### Versión 1
 
@@ -423,7 +424,7 @@ En UniFlow 0.1 cada instalación gestiona **un único perfil local**: el DAO dev
 | `id` | TEXT | No | PK, UUID |
 | `student_id` | TEXT | No | FK → `student_profile.id`, `ON DELETE RESTRICT`, `ON UPDATE RESTRICT`. Índice `index_student_program_student_id` |
 | `custom_program_name` | TEXT | Sí | Nullable porque, con el catálogo (M3), el nombre podrá venir de `AcademicProgram`. Mientras no exista catálogo, el caso de uso exige un nombre no vacío |
-| `study_mode` | TEXT | No | `day` (diaria/diurna), `saturday`, `sunday`, `evening`, `online`, `hybrid`, `custom`. Independiente de la estructura de períodos del pensum |
+| `study_mode` | TEXT | No | `day` (diurna), `saturday`, `sunday`, `evening`, `online`, `hybrid`, `custom`. Independiente de la estructura de períodos del pensum |
 | `status` | TEXT | No | `active`, `archived` |
 | `start_date` | INTEGER | Sí | Día de época |
 | `expected_end_date` | INTEGER | Sí | Día de época. El caso de uso exige que no sea anterior a `start_date` |
@@ -435,5 +436,19 @@ Decisiones:
 - **Archivar en lugar de borrar.** El DAO no ofrece borrado; archivar cambia `status` y conserva el programa y sus datos. `RESTRICT` impide que borrar el perfil elimine programas en cascada.
 - **`status` solo distingue activo y archivado.** Los estados académicos de un programa (graduado, en pausa...) no están definidos en `PRODUCT_SPEC.md` y no se infieren. Añadir valores nuevos no requiere migración, porque la columna es `TEXT`, pero sí actualizar el mapper y su prueba.
 - **Columnas del catálogo pendientes.** `universityId`, `facultyId` y `academicProgramId` (§3.4) se añadirán con una migración cuando existan las tablas del catálogo (#13).
-- **Modalidad personalizada.** `custom` no guarda todavía una descripción libre, porque §3.4 no la contempla. Si la UI la necesita (#10), se decidirá y añadirá con migración.
+- **Modalidad personalizada.** `custom` no guarda una descripción libre, porque §3.4 no la contempla; la UI de #10 no la necesitó. Si se requiere, se añadirá con migración.
+
+### Versión 3
+
+`student_program` añade:
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `day_shift` | TEXT | Sí | Horario de la modalidad diurna: `morning` (matutino), `afternoon` (vespertino) o `morning_afternoon` (ambos). `NULL` = sin indicar |
+
+Decisiones:
+
+- **El horario es un atributo de la modalidad diurna,** no una modalidad nueva. Así `study_mode` conserva sus valores y el filtro "diurna" incluye todos los horarios.
+- **Invariante:** `day_shift` solo tiene valor si `study_mode = 'day'`. La aplican los casos de uso de creación y edición (al cambiar a otra modalidad se descarta). No hay `CHECK` en SQLite porque Room no lo declara en las entidades; la regla está cubierta por pruebas.
+- **Opcional:** el estudiante puede no indicarlo, y los programas creados antes de v3 quedan sin horario.
 

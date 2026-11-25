@@ -39,11 +39,20 @@ internal val ProgramInput.normalizedDayShift: DayShift?
 internal object ProgramValidator {
 
     /** Devuelve los errores de validación; vacío si los datos son válidos. */
-    fun validate(input: ProgramInput): Set<ProgramValidationError> = buildSet {
-        if (input.name.isBlank()) add(ProgramValidationError.NAME_REQUIRED)
-        val start = input.startDate
-        val end = input.expectedEndDate
-        if (start != null && end != null && end.isBefore(start)) {
+    fun validate(input: ProgramInput): Set<ProgramValidationError> =
+        validateFields(input.name, input.startDate, input.expectedEndDate)
+
+    /**
+     * Reglas de los campos descriptivos, independientes de la modalidad. Permite a un formulario
+     * informar de todos los errores a la vez aunque la modalidad todavía no esté elegida.
+     */
+    fun validateFields(
+        name: String,
+        startDate: LocalDate?,
+        expectedEndDate: LocalDate?,
+    ): Set<ProgramValidationError> = buildSet {
+        if (name.isBlank()) add(ProgramValidationError.NAME_REQUIRED)
+        if (startDate != null && expectedEndDate != null && expectedEndDate.isBefore(startDate)) {
             add(ProgramValidationError.END_DATE_BEFORE_START_DATE)
         }
     }

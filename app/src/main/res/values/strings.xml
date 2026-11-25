@@ -2,8 +2,10 @@
 <resources>
     <string name="app_name">UniFlow</string>
     <string name="home_tagline">Tu trayectoria académica, organizada y en tu dispositivo.</string>
-    <string name="home_foundation_status">Tu perfil local está listo. La gestión de programas académicos llegará en las próximas entregas.</string>
+    <string name="home_foundation_status">Pronto podrás seguir aquí tu avance académico. Por ahora, registra los programas que cursas.</string>
     <string name="home_greeting">Hola, %1$s</string>
+
+    <string name="home_open_programs">Mis programas</string>
 
     <!-- Arranque -->
     <string name="startup_error_title">No se pudo abrir UniFlow</string>
@@ -23,6 +25,75 @@
     <string name="onboarding_save_error">No se pudo guardar tu perfil. Lo que escribiste se conserva; inténtalo de nuevo.</string>
     <string name="onboarding_submit">Comenzar</string>
     <string name="onboarding_saving">Guardando…</string>
+
+    <!-- Programas académicos -->
+    <string name="action_back">Volver</string>
+    <string name="programs_title">Mis programas</string>
+    <string name="programs_tab_active">Activos</string>
+    <string name="programs_tab_archived">Archivados</string>
+    <string name="programs_add">Añadir programa</string>
+    <string name="programs_loading">Cargando tus programas…</string>
+    <string name="programs_empty_active_title">Todavía no tienes programas</string>
+    <string name="programs_empty_active_message">Añade la carrera o programa que cursas. Si estudias más de uno, puedes añadirlos todos: cada programa lleva su propio seguimiento.</string>
+    <string name="programs_empty_archived_title">No hay programas archivados</string>
+    <string name="programs_empty_archived_message">Los programas que archives aparecerán aquí. Archivar no elimina ningún dato y puedes restaurarlos cuando quieras.</string>
+    <string name="programs_error_title">No se pudieron cargar tus programas</string>
+    <string name="programs_error_message">Ocurrió un problema al leer los datos guardados en este dispositivo. No se ha modificado nada.</string>
+    <string name="programs_restore">Restaurar</string>
+    <string name="programs_restore_failed">No se pudo restaurar el programa. Inténtalo de nuevo.</string>
+    <string name="programs_unnamed">Programa sin nombre</string>
+    <string name="programs_start_date">Inicio: %1$s</string>
+    <string name="programs_expected_end_date">Fin previsto: %1$s</string>
+    <string name="programs_mode_with_shift">%1$s · %2$s</string>
+
+    <string name="study_mode_day">Diurna</string>
+    <string name="study_mode_saturday">Sabatina</string>
+    <string name="study_mode_sunday">Dominical</string>
+    <string name="study_mode_evening">Nocturna</string>
+    <string name="study_mode_online">Virtual</string>
+    <string name="study_mode_hybrid">Híbrida</string>
+    <string name="study_mode_custom">Personalizada</string>
+    <string name="day_shift_morning">Matutino</string>
+    <string name="day_shift_afternoon">Vespertino</string>
+    <string name="day_shift_morning_afternoon">Matutino y vespertino</string>
+    <string name="day_shift_unspecified">Sin indicar</string>
+
+    <string name="program_form_new_title">Nuevo programa</string>
+    <string name="program_form_edit_title">Editar programa</string>
+    <string name="program_form_name_label">Nombre del programa</string>
+    <string name="program_form_name_supporting">Por ejemplo: Ingeniería en Sistemas</string>
+    <string name="program_form_name_required">Escribe el nombre del programa.</string>
+    <string name="program_form_mode_label">Modalidad</string>
+    <string name="program_form_mode_required">Elige una modalidad.</string>
+    <string name="program_form_shift_label">Horario (opcional)</string>
+    <string name="program_form_dates_label">Fechas (opcionales)</string>
+    <string name="program_form_start_date">Fecha de inicio</string>
+    <string name="program_form_expected_end_date">Fecha prevista de finalización</string>
+    <string name="program_form_date_unset">Sin fecha</string>
+    <string name="program_form_date_choose">Elegir</string>
+    <string name="program_form_date_clear">Quitar</string>
+    <string name="program_form_date_value">%1$s: %2$s</string>
+    <string name="program_form_end_before_start">La fecha de finalización no puede ser anterior a la de inicio.</string>
+    <string name="program_form_save">Guardar</string>
+    <string name="program_form_saving">Guardando…</string>
+    <string name="program_form_save_failed">No se pudieron guardar los cambios. Lo que escribiste se conserva; inténtalo de nuevo.</string>
+    <string name="program_form_archive">Archivar programa</string>
+    <string name="program_form_archive_failed">No se pudo archivar el programa. Inténtalo de nuevo.</string>
+    <string name="program_form_archived_notice">Este programa está archivado. Puedes restaurarlo desde la pestaña Archivados.</string>
+    <string name="program_form_load_error_title">No se pudo abrir el programa</string>
+    <string name="program_form_load_error_message">Ocurrió un problema al leer los datos guardados en este dispositivo.</string>
+    <string name="program_form_not_found_title">El programa ya no existe</string>
+    <string name="program_form_not_found_message">Vuelve a la lista de programas.</string>
+    <string name="program_form_archive_dialog_title">¿Archivar este programa?</string>
+    <string name="program_form_archive_dialog_message">Dejará de aparecer entre tus programas activos. No se elimina ningún dato y puedes restaurarlo desde Archivados.</string>
+    <string name="program_form_archive_dialog_message_unsaved">Dejará de aparecer entre tus programas activos y se descartarán los cambios sin guardar. No se elimina ningún dato guardado y puedes restaurarlo desde Archivados.</string>
+    <string name="program_form_archive_confirm">Archivar</string>
+    <string name="program_form_discard_dialog_title">¿Descartar los cambios?</string>
+    <string name="program_form_discard_dialog_message">Los cambios que no guardaste se perderán.</string>
+    <string name="program_form_discard_confirm">Descartar</string>
+    <string name="program_form_keep_editing">Seguir editando</string>
+    <string name="dialog_cancel">Cancelar</string>
+    <string name="dialog_accept">Aceptar</string>
 
     <!-- Componentes compartidos del sistema de diseño -->
     <string name="state_loading">Cargando…</string>

@@ -61,7 +61,8 @@ Puede consultar y editar sus datos, gestionar materias, horarios y tareas, y rea
 - Asociar universidad, facultad, carrera y pensum cuando existan.
 - Permitir programas completamente personalizados.
 - Registrar modalidad de estudio como un atributo independiente de la estructura temporal.
-- Modalidades sugeridas: diaria, sabatina, dominical, nocturna, virtual, híbrida y personalizada.
+- Modalidades sugeridas: diurna, sabatina, dominical, nocturna, virtual, híbrida y personalizada.
+- La modalidad diurna puede indicar opcionalmente su horario: matutino, vespertino o ambos.
 
 ### 5.2 Estructura académica
 - Admitir semestres, trimestres, cuatrimestres, años, bloques y períodos personalizados.

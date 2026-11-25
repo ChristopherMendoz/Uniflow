@@ -45,19 +45,31 @@ internal class FakeStudentProfileRepository(profile: StudentProfile? = null) : S
 internal class FakeStudentProgramRepository : StudentProgramRepository {
     val programs = MutableStateFlow<Map<String, StudentProgram>>(emptyMap())
 
-    override fun observePrograms(studentId: String, status: ProgramStatus): Flow<List<StudentProgram>> =
-        programs.map { all ->
-            all.values.filter { it.studentId == studentId && it.status == status }.sortedBy { it.createdAt }
-        }
+    /** Si no es nulo, las operaciones lanzan este error (simula un fallo de almacenamiento). */
+    var failure: Throwable? = null
 
-    override suspend fun getProgram(id: String): StudentProgram? = programs.value[id]
+    override fun observePrograms(studentId: String, status: ProgramStatus): Flow<List<StudentProgram>> = flow {
+        failure?.let { throw it }
+        emitAll(
+            programs.map { all ->
+                all.values.filter { it.studentId == studentId && it.status == status }.sortedBy { it.createdAt }
+            },
+        )
+    }
+
+    override suspend fun getProgram(id: String): StudentProgram? {
+        failure?.let { throw it }
+        return programs.value[id]
+    }
 
     override suspend fun createProgram(program: StudentProgram) {
+        failure?.let { throw it }
         check(program.id !in programs.value) { "id duplicado" }
         programs.value = programs.value + (program.id to program)
     }
 
     override suspend fun updateProgram(program: StudentProgram): Boolean {
+        failure?.let { throw it }
         if (program.id !in programs.value) return false
         programs.value = programs.value + (program.id to program)
         return true
