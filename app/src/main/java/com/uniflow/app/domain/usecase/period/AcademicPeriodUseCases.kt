@@ -148,6 +148,13 @@ class DeleteAcademicPeriodUseCase @Inject constructor(
     }
 }
 
+/** Períodos de un programa concreto (p. ej. para elegir en qué período se cursó una asignatura). */
+class ObserveProgramAcademicPeriodsUseCase @Inject constructor(
+    private val periodRepository: AcademicPeriodRepository,
+) {
+    operator fun invoke(programId: String): Flow<List<AcademicPeriod>> = periodRepository.observePeriods(programId)
+}
+
 class GetAcademicPeriodUseCase @Inject constructor(
     private val periodRepository: AcademicPeriodRepository,
 ) {

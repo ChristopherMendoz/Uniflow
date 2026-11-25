@@ -118,6 +118,7 @@ class CurriculumScreensContentTest {
                 SubjectDetailContent(
                     state = SubjectDetailUiState.Content(
                         CurriculumSubjectDetail(
+                            programId = "prog",
                             subject = subject,
                             period = null,
                             requirementAlternatives = listOf(

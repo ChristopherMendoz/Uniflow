@@ -144,8 +144,8 @@ UniFlow/
 │   ├── catalog/
 │   ├── curriculum/
 │   ├── periods/            # períodos académicos reales (#24)
+│   ├── records/            # intentos y estados académicos (#26)
 │   ├── import/
-│   ├── academicrecords/
 │   ├── planner/
 │   ├── timetable/
 │   ├── tasks/

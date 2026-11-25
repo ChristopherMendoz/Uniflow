@@ -1,5 +1,6 @@
 package com.uniflow.app.feature.curriculum.plan
 
+import com.uniflow.app.domain.model.AttemptStatus
 import com.uniflow.app.domain.model.CurriculumOrigin
 import com.uniflow.app.domain.model.PeriodType
 import com.uniflow.app.domain.usecase.curriculum.CurriculumPlan
@@ -12,6 +13,8 @@ data class SubjectRowUi(
     val credits: Int?,
     /** Número de alternativas de requisitos; 0 = sin requisitos. */
     val requirementAlternatives: Int,
+    /** Estado consolidado en el programa; `null` = pendiente (nunca cursada). */
+    val status: AttemptStatus? = null,
 )
 
 data class PlanSectionUi(
@@ -57,6 +60,7 @@ fun CurriculumPlan.toUi(): CurriculumPlanUi = CurriculumPlanUi(
                     code = placed.subject.code,
                     credits = placed.effectiveCredits,
                     requirementAlternatives = requirementsBySubject[placed.placement.id].orEmpty().size,
+                    status = recordStatusBySubject[placed.subject.id],
                 )
             },
         )

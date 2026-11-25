@@ -773,4 +773,4 @@ Implementación:
   - `DeleteLastAttemptUseCase` solo borra el último.
 - **Estado consolidado:** `current_status` guarda el estado del último intento. Se recalcula en la misma transacción (`TransactionRunner`) que crea, edita o borra un intento. Sin intentos no hay registro: la asignatura está pendiente.
 - **Pertenencia:** el período debe ser del mismo programa y una asignatura personal solo admite registros de su programa. Una asignatura del catálogo tiene un registro independiente en cada programa.
-- **Interfaz:** fuera de este issue (#26).
+- **Interfaz (#26):** el detalle de cada asignatura muestra el estado consolidado y el historial, y desde ahí se registra o corrige un intento. El plan muestra el estado de las asignaturas cursadas (`CurriculumPlan.recordStatusBySubject`, por ID de asignatura). El formulario solo ofrece las opciones válidas: reprobada o retirada en un intento anterior, y solo los períodos del programa que no use otro intento.

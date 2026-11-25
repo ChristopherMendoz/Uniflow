@@ -2,6 +2,7 @@ package com.uniflow.app.feature.curriculum.subject
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,15 +32,24 @@ import com.uniflow.app.R
 import com.uniflow.app.core.designsystem.component.EmptyState
 import com.uniflow.app.core.designsystem.component.ErrorState
 import com.uniflow.app.core.designsystem.component.LoadingState
+import com.uniflow.app.core.designsystem.component.PrimaryButton
 import com.uniflow.app.core.designsystem.component.StateAction
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 import com.uniflow.app.domain.model.RequirementKind
 import com.uniflow.app.domain.usecase.curriculum.CurriculumSubjectDetail
+import com.uniflow.app.feature.records.AttemptStatusLabel
+
+/** Navegación a los intentos de la asignatura ([attemptId] nulo = intento nuevo). */
+typealias OpenAttempt = (programId: String, subjectId: String, attemptId: String?) -> Unit
 
 @Composable
-fun SubjectDetailScreen(onBack: () -> Unit, viewModel: SubjectDetailViewModel = hiltViewModel()) {
+fun SubjectDetailScreen(
+    onBack: () -> Unit,
+    onOpenAttempt: OpenAttempt,
+    viewModel: SubjectDetailViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SubjectDetailContent(state = state, onBack = onBack, onRetry = viewModel::retry)
+    SubjectDetailContent(state = state, onBack = onBack, onRetry = viewModel::retry, onOpenAttempt = onOpenAttempt)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,6 +59,7 @@ fun SubjectDetailContent(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAttempt: OpenAttempt = { _, _, _ -> },
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -78,13 +89,13 @@ fun SubjectDetailContent(
                 action = StateAction(stringResource(R.string.action_back), onBack),
                 modifier = contentModifier,
             )
-            is SubjectDetailUiState.Content -> Detail(state.detail, contentModifier)
+            is SubjectDetailUiState.Content -> Detail(state.detail, state.history, onOpenAttempt, contentModifier)
         }
     }
 }
 
 @Composable
-private fun Detail(detail: CurriculumSubjectDetail, modifier: Modifier) {
+private fun Detail(detail: CurriculumSubjectDetail, history: SubjectHistoryUi, onOpenAttempt: OpenAttempt, modifier: Modifier) {
     val spacing = UniFlowTheme.spacing
     val subject = detail.subject.subject
     Column(
@@ -104,6 +115,8 @@ private fun Detail(detail: CurriculumSubjectDetail, modifier: Modifier) {
             Secondary(detail.period?.let { stringResource(R.string.subject_period, it.name) } ?: stringResource(R.string.subject_period_none))
             subject.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             detail.subject.placement.notes?.let { Secondary(stringResource(R.string.subject_notes, it)) }
+
+            HistorySection(history) { attemptId -> onOpenAttempt(detail.programId, subject.id, attemptId) }
 
             SectionTitle(stringResource(R.string.subject_requirements_title))
             if (detail.requirementAlternatives.isEmpty()) {
@@ -138,6 +151,52 @@ private fun Detail(detail: CurriculumSubjectDetail, modifier: Modifier) {
             if (detail.equivalentNames.isNotEmpty()) {
                 SectionTitle(stringResource(R.string.subject_equivalences_title))
                 detail.equivalentNames.forEach { Text(stringResource(R.string.subject_equivalence, it), style = MaterialTheme.typography.bodyMedium) }
+            }
+        }
+    }
+}
+
+/** Estado consolidado, acción de registrar y los intentos del primero al último. */
+@Composable
+private fun HistorySection(history: SubjectHistoryUi, onOpenAttempt: (attemptId: String?) -> Unit) {
+    val spacing = UniFlowTheme.spacing
+    SectionTitle(stringResource(R.string.subject_history_title))
+    val status = history.currentStatus
+    if (status == null) {
+        Text(stringResource(R.string.subject_history_pending), style = MaterialTheme.typography.bodyMedium)
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Text(stringResource(R.string.subject_history_current), style = MaterialTheme.typography.bodyMedium)
+            AttemptStatusLabel(status)
+        }
+    }
+
+    val block = history.registerBlock
+    PrimaryButton(
+        text = stringResource(R.string.subject_history_register),
+        onClick = { onOpenAttempt(null) },
+        enabled = block == null,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    // Una acción deshabilitada explica por qué (DESIGN_SYSTEM §7.1).
+    block?.let {
+        Secondary(
+            stringResource(
+                when (it) {
+                    RegisterBlock.IN_PROGRESS -> R.string.subject_history_blocked_in_progress
+                    RegisterBlock.APPROVED -> R.string.subject_history_blocked_approved
+                },
+            ),
+        )
+    }
+
+    history.attempts.forEach { attempt ->
+        Card(onClick = { onOpenAttempt(attempt.attemptId) }, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                Text(stringResource(R.string.subject_history_attempt, attempt.attemptNumber), style = MaterialTheme.typography.titleSmall)
+                AttemptStatusLabel(attempt.status)
+                Secondary(attempt.periodName?.let { stringResource(R.string.subject_history_period, it) } ?: stringResource(R.string.subject_history_no_period))
+                attempt.notes?.let { Secondary(it) }
             }
         }
     }

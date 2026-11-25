@@ -18,7 +18,10 @@ interface AcademicPeriodDao {
     )
     fun observeByProgram(programId: String): Flow<List<AcademicPeriodEntity>>
 
-    @Query("SELECT * FROM academic_period WHERE student_program_id = :programId")
+    @Query(
+        "SELECT * FROM academic_period WHERE student_program_id = :programId " +
+            "ORDER BY start_date IS NULL, start_date, created_at, id",
+    )
     suspend fun getByProgram(programId: String): List<AcademicPeriodEntity>
 
     @Query("SELECT * FROM academic_period WHERE id = :id")

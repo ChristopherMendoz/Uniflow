@@ -295,4 +295,42 @@
     <string name="period_form_load_error_message">No se pudo leer el período.</string>
     <string name="period_form_not_found_title">Período no encontrado</string>
     <string name="period_form_not_found_message">Este período ya no existe o pertenece a otro programa.</string>
+
+    <!-- Intentos e historial de una asignatura (#26) -->
+    <string name="attempt_status_in_progress">En curso</string>
+    <string name="attempt_status_passed">Aprobada</string>
+    <string name="attempt_status_exempted">Exonerada</string>
+    <string name="attempt_status_failed">Reprobada</string>
+    <string name="attempt_status_withdrawn">Retirada</string>
+    <string name="subject_history_title">Historial</string>
+    <string name="subject_history_pending">Pendiente: aún no la has cursado.</string>
+    <string name="subject_history_current">Estado actual:</string>
+    <string name="subject_history_register">Registrar intento</string>
+    <string name="subject_history_blocked_in_progress">Tienes un intento en curso. Ábrelo para registrar su resultado antes de añadir otro.</string>
+    <string name="subject_history_blocked_approved">Ya la aprobaste, así que no hace falta registrar otro intento.</string>
+    <string name="subject_history_attempt">Intento %1$d</string>
+    <string name="subject_history_period">Período: %1$s</string>
+    <string name="subject_history_no_period">Sin período indicado</string>
+    <string name="attempt_form_new_title">Registrar intento</string>
+    <string name="attempt_form_edit_title">Corregir intento</string>
+    <string name="attempt_form_result">Resultado</string>
+    <string name="attempt_form_result_previous_hint">Hay intentos posteriores, así que este solo puede quedar como reprobado o retirado.</string>
+    <string name="attempt_form_result_only_last">En curso, aprobada o exonerada solo puede serlo el último intento.</string>
+    <string name="attempt_form_period">Período en que la cursaste</string>
+    <string name="attempt_form_period_hint">Es el período real (por ejemplo «2026 – I semestre»), no el semestre del plan.</string>
+    <string name="attempt_form_no_period">Sin indicar</string>
+    <string name="attempt_form_no_periods_yet">Aún no tienes períodos disponibles. Puedes crearlos en «Períodos académicos», en el inicio.</string>
+    <string name="attempt_form_period_invalid">Ese período ya tiene otro intento de esta asignatura o no pertenece a este programa. Elige otro.</string>
+    <string name="attempt_form_notes">Notas (opcional)</string>
+    <string name="attempt_form_notes_hint">Por ejemplo, el motivo de un retiro.</string>
+    <string name="attempt_form_save_failed">No se pudo guardar el intento. Lo que elegiste se conserva; inténtalo de nuevo.</string>
+    <string name="attempt_form_delete">Eliminar intento</string>
+    <string name="attempt_form_delete_title">¿Eliminar el intento?</string>
+    <string name="attempt_form_delete_message">Se eliminará el intento %1$d. Esta acción no se puede deshacer.</string>
+    <string name="attempt_form_delete_failed">No se pudo eliminar el intento. Inténtalo de nuevo.</string>
+    <string name="attempt_form_blocked_title">No puedes registrar otro intento</string>
+    <string name="attempt_form_blocked_message">Esta asignatura tiene un intento en curso o ya está aprobada. Registra primero el resultado del intento en curso.</string>
+    <string name="attempt_form_load_error">No se pudo leer el historial de la asignatura.</string>
+    <string name="attempt_form_not_found_title">Intento no encontrado</string>
+    <string name="attempt_form_not_found_message">Este intento ya no existe o pertenece a otro programa.</string>
 </resources>

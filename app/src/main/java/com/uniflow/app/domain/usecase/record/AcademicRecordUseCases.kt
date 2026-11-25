@@ -3,6 +3,7 @@ package com.uniflow.app.domain.usecase.record
 import com.uniflow.app.domain.common.IdGenerator
 import com.uniflow.app.domain.common.TransactionRunner
 import com.uniflow.app.domain.model.AcademicHistory
+import com.uniflow.app.domain.model.AcademicPeriod
 import com.uniflow.app.domain.model.AcademicRecord
 import com.uniflow.app.domain.model.AttemptStatus
 import com.uniflow.app.domain.model.CourseAttempt
@@ -205,4 +206,36 @@ class ObserveAcademicRecordsUseCase @Inject constructor(
     private val recordRepository: AcademicRecordRepository,
 ) {
     operator fun invoke(programId: String): Flow<List<AcademicRecord>> = recordRepository.observeRecords(programId)
+}
+
+/** Lo necesario para registrar o corregir un intento. */
+data class AttemptContext(
+    val subjectName: String,
+    /** Períodos reales del programa, para elegir en cuál se cursó. */
+    val periods: List<AcademicPeriod>,
+    /** Historial actual; `null` si la asignatura está pendiente. */
+    val history: AcademicHistory?,
+    /** Intento que se corrige; `null` al registrar uno nuevo. */
+    val attempt: CourseAttempt?,
+) {
+    val isLastAttempt: Boolean get() = attempt == null || history?.attempts?.lastOrNull()?.id == attempt.id
+}
+
+/**
+ * Carga el contexto de un intento. Devuelve `null` si el programa o la asignatura no existen, o
+ * si el intento indicado no pertenece a esa asignatura y programa: nunca se mezclan programas.
+ */
+class GetAttemptContextUseCase @Inject constructor(
+    private val programRepository: StudentProgramRepository,
+    private val curriculumRepository: CurriculumRepository,
+    private val periodRepository: AcademicPeriodRepository,
+    private val recordRepository: AcademicRecordRepository,
+) {
+    suspend operator fun invoke(programId: String, subjectId: String, attemptId: String?): AttemptContext? {
+        programRepository.getProgram(programId) ?: return null
+        val subject = curriculumRepository.getSubject(subjectId) ?: return null
+        val history = recordRepository.getHistory(programId, subjectId)
+        val attempt = attemptId?.let { id -> history?.attempts?.firstOrNull { it.id == id } ?: return null }
+        return AttemptContext(subject.name, periodRepository.getPeriods(programId), history, attempt)
+    }
 }

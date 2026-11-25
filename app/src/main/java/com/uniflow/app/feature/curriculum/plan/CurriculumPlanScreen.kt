@@ -38,6 +38,7 @@ import com.uniflow.app.core.designsystem.component.LoadingState
 import com.uniflow.app.core.designsystem.component.PrimaryButton
 import com.uniflow.app.core.designsystem.component.StateAction
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
+import com.uniflow.app.feature.records.AttemptStatusLabel
 
 @Composable
 fun CurriculumPlanScreen(
@@ -221,6 +222,8 @@ private fun SubjectCard(subject: SubjectRowUi, onClick: () -> Unit, modifier: Mo
     Card(onClick = onClick, modifier = modifier) {
         Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(subject.name, style = MaterialTheme.typography.titleSmall)
+            // Solo las cursadas muestran estado: marcar todas como "pendiente" sería ruido.
+            subject.status?.let { AttemptStatusLabel(it) }
             subject.code?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

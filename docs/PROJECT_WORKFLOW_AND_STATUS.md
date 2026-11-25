@@ -237,7 +237,8 @@ Por tanto:
   - #20: edición de requisitos y equivalencias desde la app.
   - #21: formato y cargador del catálogo offline (esquema v9).
   - #24: períodos académicos reales del programa (esquema v10).
-  - #25: registro académico consolidado e historial de intentos (esquema v11, sin UI).
+  - #25: registro académico consolidado e historial de intentos (esquema v11).
+  - #26: registro de intentos e historial de cada asignatura desde el plan.
   - Validación de IDs de período únicos en todo el catálogo, para admitir varios planes de una misma carrera.
 - **Decisión de producto (2026-11-25):** UniFlow no registra calificaciones ni calcula promedios; cada intento guarda solo su resultado. Se descartan #23 y #30.
 - **Esquema Room actual:** v11. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
@@ -247,7 +248,7 @@ Por tanto:
 - **GitHub:**
   - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.
   - Las issues con `status: needs-decision` requieren una decisión del usuario.
-- **Siguiente:** M4, continuando con #26 (UI para registrar intentos y ver el historial de una asignatura). #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
+- **Siguiente:** M4, continuando con #28 (cálculo de progreso y créditos) y #29 (motor de requisitos AND/OR). #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
 
 ### 3.3 Próximo paso de referencia
 

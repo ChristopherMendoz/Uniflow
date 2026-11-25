@@ -22,6 +22,8 @@ import com.uniflow.app.feature.programs.navigation.navigateToActiveProgramPicker
 import com.uniflow.app.feature.programs.navigation.navigateToProgramForm
 import com.uniflow.app.feature.programs.navigation.navigateToProgramList
 import com.uniflow.app.feature.programs.navigation.programsScreens
+import com.uniflow.app.feature.records.navigation.navigateToAttemptForm
+import com.uniflow.app.feature.records.navigation.recordsScreens
 
 /**
  * Grafo de navegación raíz de UniFlow.
@@ -70,7 +72,9 @@ fun UniFlowNavHost(
             onAddSubject = { versionId, periodId -> navController.navigateToSubjectForm(versionId, periodId) },
             onEditSubject = { versionId, id -> navController.navigateToSubjectForm(versionId, curriculumSubjectId = id) },
             onEditRequirements = navController::navigateToSubjectRequirements,
+            onOpenAttempt = { programId, subjectId, attemptId -> navController.navigateToAttemptForm(programId, subjectId, attemptId) },
         )
+        recordsScreens(onBack = { navController.popBackStack() })
         programsScreens(
             onBack = { navController.popBackStack() },
             onAddProgram = { navController.navigateToProgramForm() },
