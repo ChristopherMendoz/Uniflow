@@ -408,11 +408,11 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | Columna | Tipo | Nulo | Notas |
 |---|---|---|---|
 | `id` | TEXT | No | PK, UUID |
-| `display_name` | TEXT | No | Nombre visible; la validación (no vacío, longitud) corresponde al caso de uso de onboarding (#8) |
+| `display_name` | TEXT | No | Nombre visible, guardado sin espacios al inicio ni al final; de 1 a 50 caracteres (`StudentProfileRules`, validado en `CreateStudentProfileUseCase`, #8) |
 | `created_at` | INTEGER | No | Epoch millis UTC |
 | `updated_at` | INTEGER | No | Epoch millis UTC |
 
-En UniFlow 0.1 cada instalación gestiona **un único perfil local**: el DAO devuelve el perfil más antiguo con un orden determinista. La tabla no impone esa unicidad, para no cerrar la posibilidad de varios perfiles en el futuro; la regla se aplicará en el caso de uso de creación (#8). Sin claves foráneas ni índices adicionales: es la raíz del modelo personal.
+En UniFlow 0.1 cada instalación gestiona **un único perfil local**: el DAO devuelve el perfil más antiguo con un orden determinista. La tabla no impone esa unicidad, para no cerrar la posibilidad de varios perfiles en el futuro; la aplica `CreateStudentProfileUseCase` (#8): si ya existe un perfil, no crea otro y devuelve el existente. Sin claves foráneas ni índices adicionales: es la raíz del modelo personal.
 
 ### Versión 2
 

@@ -209,7 +209,12 @@ Implementado en la issue #6:
 
 Implementada con Navigation Compose y rutas tipadas (issue #2).
 
-- **Grafo raíz:** `core/navigation/UniFlowNavHost.kt`. Define el destino de inicio y solo compone los registros de cada feature; no conoce pantallas ni ViewModels. Mientras no exista el flujo real de inicio (onboarding/dashboard), el destino de inicio es la pantalla de verificación `HomeRoute`.
+- **Grafo raíz:** `core/navigation/UniFlowNavHost.kt`. Compone los registros de cada feature y conecta las transiciones entre ellas; no conoce ViewModels.
+- **Arranque condicionado (issue #8):**
+  - `UniFlowApp` muestra `LoadingState` mientras `UniFlowAppViewModel` decide el destino inicial **una sola vez**: `HomeRoute` si existe el perfil local en Room, `OnboardingRoute` si no.
+  - Si la base no puede leerse, muestra `ErrorState` con reintento. No asume que no hay perfil, para no crear un segundo.
+  - La preferencia `onboarding_completed` se guarda, pero no decide el arranque, porque Room es la fuente de verdad.
+  - Al terminar el onboarding se navega al inicio y `OnboardingRoute` sale de la pila (`popUpTo` inclusivo).
 - **Destinos por feature:** cada feature declara en `feature/<nombre>/navigation/<Nombre>Navigation.kt`:
   - la ruta como `@Serializable data object <Nombre>Route` (sin argumentos) o `@Serializable data class <Nombre>Route(val id: String)` (con argumentos, que serán IDs estables y nunca objetos completos ni datos personales);
   - `fun NavGraphBuilder.<nombre>Screen(...)`, que registra el destino con `composable<<Nombre>Route>` y recibe como lambdas las acciones de navegación hacia otras features;
@@ -217,7 +222,11 @@ Implementada con Navigation Compose y rutas tipadas (issue #2).
 - **Desacoplamiento:** una feature no importa la navegación de otra; las transiciones entre features se conectan en `UniFlowNavHost` mediante esas lambdas. Los argumentos se leen en el ViewModel con `SavedStateHandle.toRoute<...>()`.
 - **Atrás y estado:** el botón atrás del sistema lo gestiona `NavHost`; la pila y el estado guardado de cada destino (`rememberSaveable`, `SavedStateHandle`) sobreviven a rotaciones y a la recreación de la actividad. Los destinos con cambios sin guardar deben interceptar atrás y confirmar antes de descartarlos (DESIGN_SYSTEM §10).
 - **Navegación inferior:** no se añade hasta que existan destinos reales de nivel superior (DESIGN_SYSTEM §7).
-- **Pruebas:** `UniFlowNavHostTest` (Robolectric + Compose UI test) cubre el destino inicial, el gesto atrás y la restauración de estado; los destinos nuevos pueden probarse registrándolos en un `NavHost` de prueba con la misma convención.
+- **ViewModels en destinos:** se obtienen con `hiltViewModel()` (`androidx.hilt:hilt-lifecycle-viewmodel-compose`), con ámbito en la entrada de la pila de navegación.
+- **Pruebas:**
+  - `UniFlowNavHostTest` verifica la convención (argumentos tipados, gesto atrás, restauración de estado) con destinos de prueba.
+  - `OnboardingFlowTest` (`@HiltAndroidTest` con Robolectric y `HiltTestApplication`) recorre la app real con su grafo de Hilt, Room y DataStore.
+  - Las pantallas nuevas deben separar un composable con estado (que obtiene su ViewModel) de uno sin estado (`<Nombre>Content`) que se prueba sin Hilt.
 
 ## 8. Catálogo y datos personales
 
