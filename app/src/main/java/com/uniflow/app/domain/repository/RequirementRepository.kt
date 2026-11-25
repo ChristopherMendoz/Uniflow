@@ -20,6 +20,9 @@ interface RequirementRepository {
     /** Borra el grupo y, en cascada, sus condiciones. */
     suspend fun deleteGroup(groupId: String): Boolean
 
+    /** Nombres de las asignaturas que exigen a [curriculumSubjectId] en alguno de sus requisitos. */
+    suspend fun requiredByNames(curriculumSubjectId: String): List<String>
+
     fun observeEquivalences(curriculumSubjectId: String): Flow<List<SubjectEquivalence>>
     suspend fun getEquivalence(id: String): SubjectEquivalence?
     suspend fun createEquivalence(equivalence: SubjectEquivalence)

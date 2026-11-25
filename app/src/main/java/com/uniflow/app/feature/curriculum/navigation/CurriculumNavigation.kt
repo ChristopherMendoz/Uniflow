@@ -3,7 +3,9 @@ package com.uniflow.app.feature.curriculum.navigation
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.uniflow.app.feature.curriculum.editor.CurriculumEditorScreen
 import com.uniflow.app.feature.curriculum.plan.CurriculumPlanScreen
+import com.uniflow.app.feature.curriculum.subjectform.SubjectFormScreen
 import com.uniflow.app.feature.curriculum.subject.SubjectDetailScreen
 import kotlinx.serialization.Serializable
 
@@ -20,13 +22,49 @@ data class CurriculumSubjectRoute(val curriculumSubjectId: String) {
     }
 }
 
+/** Editor del pensum personal del programa actual. */
+@Serializable
+data object CurriculumEditorRoute
+
+/** Formulario de asignatura: nueva si [curriculumSubjectId] es nulo (en [periodId], que puede ser nulo). */
+@Serializable
+data class SubjectFormRoute(
+    val versionId: String,
+    val periodId: String? = null,
+    val curriculumSubjectId: String? = null,
+) {
+    companion object {
+        /** Nombres de los argumentos en `SavedStateHandle`; deben coincidir con las propiedades. */
+        const val ARG_VERSION_ID = "versionId"
+        const val ARG_PERIOD_ID = "periodId"
+        const val ARG_SUBJECT_ID = "curriculumSubjectId"
+    }
+}
+
+fun NavController.navigateToCurriculumEditor() = navigate(CurriculumEditorRoute)
+
+fun NavController.navigateToSubjectForm(versionId: String, periodId: String? = null, curriculumSubjectId: String? = null) =
+    navigate(SubjectFormRoute(versionId, periodId, curriculumSubjectId))
+
 fun NavController.navigateToCurriculumPlan() = navigate(CurriculumPlanRoute)
 
 fun NavController.navigateToCurriculumSubject(curriculumSubjectId: String) = navigate(CurriculumSubjectRoute(curriculumSubjectId))
 
-fun NavGraphBuilder.curriculumScreens(onBack: () -> Unit, onOpenSubject: (String) -> Unit) {
+fun NavGraphBuilder.curriculumScreens(
+    onBack: () -> Unit,
+    onOpenSubject: (String) -> Unit,
+    onOpenEditor: () -> Unit,
+    onAddSubject: (versionId: String, periodId: String?) -> Unit,
+    onEditSubject: (versionId: String, curriculumSubjectId: String) -> Unit,
+) {
     composable<CurriculumPlanRoute> {
-        CurriculumPlanScreen(onBack = onBack, onOpenSubject = onOpenSubject)
+        CurriculumPlanScreen(onBack = onBack, onOpenSubject = onOpenSubject, onEdit = onOpenEditor)
+    }
+    composable<CurriculumEditorRoute> {
+        CurriculumEditorScreen(onBack = onBack, onAddSubject = onAddSubject, onEditSubject = onEditSubject)
+    }
+    composable<SubjectFormRoute> {
+        SubjectFormScreen(onClose = onBack)
     }
     composable<CurriculumSubjectRoute> {
         SubjectDetailScreen(onBack = onBack)

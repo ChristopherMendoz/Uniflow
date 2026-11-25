@@ -200,10 +200,16 @@ class ProgramFormViewModel @Inject constructor(
                 return@launch
             }
             initialFields = program.toFields()
+            // Estado y campos en una sola actualización: nunca se ve un formulario listo pero vacío.
+            val fields = restoreEditedFields() ?: initialFields
             _uiState.update {
-                it.copy(load = ProgramFormLoad.READY, isArchived = program.status == ProgramStatus.ARCHIVED)
+                it.copy(
+                    load = ProgramFormLoad.READY,
+                    isArchived = program.status == ProgramStatus.ARCHIVED,
+                    fields = fields,
+                    hasUnsavedChanges = fields != initialFields,
+                )
             }
-            setFields(restoreEditedFields() ?: initialFields)
         }
     }
 

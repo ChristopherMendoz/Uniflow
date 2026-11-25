@@ -1,5 +1,6 @@
 package com.uniflow.app.domain.repository
 
+import com.uniflow.app.domain.common.DeleteOutcome
 import com.uniflow.app.domain.model.Curriculum
 import com.uniflow.app.domain.model.CurriculumPeriod
 import com.uniflow.app.domain.model.CurriculumSubject
@@ -42,6 +43,21 @@ interface CurriculumRepository {
 
     /** Actualiza la asignatura y su ubicación juntas. */
     suspend fun updatePlacedSubject(subject: Subject, placement: CurriculumSubject): Boolean
+
+    /** Asigna las secuencias 1..n a los períodos de la versión en el orden dado, en una transacción. */
+    suspend fun reorderPeriods(versionId: String, orderedPeriodIds: List<String>)
+
+    /** Borra el período y compacta las secuencias de los restantes, en una transacción. */
+    suspend fun deletePeriod(periodId: String): DeleteOutcome
+
+    /** Asigna el orden 1..n a las ubicaciones dadas (de un mismo período), en una transacción. */
+    suspend fun reorderSubjects(orderedCurriculumSubjectIds: List<String>)
+
+    /**
+     * Borra la ubicación (con sus requisitos y equivalencias propios, en cascada) y la asignatura
+     * personal si ya no está ubicada en ningún otro pensum, en una transacción.
+     */
+    suspend fun deletePlacedSubject(curriculumSubjectId: String): DeleteOutcome
 
     /** Mueve la asignatura al final de otro período (o a "sin período") de la misma versión. */
     suspend fun movePlacement(curriculumSubjectId: String, periodId: String?): CurriculumSubject?

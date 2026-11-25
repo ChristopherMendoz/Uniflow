@@ -53,6 +53,15 @@ interface RequirementDao {
         insertConditions(conditions)
     }
 
+    @Query(
+        "SELECT DISTINCT s.name FROM requirement_condition c " +
+            "JOIN requirement_group g ON g.id = c.group_id " +
+            "JOIN curriculum_subject t ON t.id = g.target_curriculum_subject_id " +
+            "JOIN subject s ON s.id = t.subject_id " +
+            "WHERE c.required_curriculum_subject_id = :curriculumSubjectId ORDER BY s.name",
+    )
+    suspend fun requiredByNames(curriculumSubjectId: String): List<String>
+
     @Query("SELECT * FROM curriculum_subject_equivalence WHERE curriculum_subject_id = :curriculumSubjectId ORDER BY id")
     fun observeEquivalences(curriculumSubjectId: String): Flow<List<SubjectEquivalenceEntity>>
 

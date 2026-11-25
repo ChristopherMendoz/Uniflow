@@ -92,6 +92,7 @@ class CreateAndAdoptEmptyCustomCurriculumUseCase @Inject constructor(
                 is CurriculumResult.Invalid -> created
                 CurriculumResult.NotFound -> CurriculumResult.NotFound
                 CurriculumResult.NotEditable -> CurriculumResult.NotEditable
+                is CurriculumResult.Blocked -> created
             }
         }
     } catch (e: AdoptionFailed) {

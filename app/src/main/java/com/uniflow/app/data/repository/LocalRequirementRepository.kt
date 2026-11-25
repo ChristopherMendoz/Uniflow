@@ -37,6 +37,9 @@ class LocalRequirementRepository @Inject constructor(
 
     override suspend fun deleteGroup(groupId: String): Boolean = withContext(ioDispatcher) { dao.deleteGroup(groupId) > 0 }
 
+    override suspend fun requiredByNames(curriculumSubjectId: String): List<String> =
+        withContext(ioDispatcher) { dao.requiredByNames(curriculumSubjectId) }
+
     override fun observeEquivalences(curriculumSubjectId: String): Flow<List<SubjectEquivalence>> =
         dao.observeEquivalences(curriculumSubjectId).map { list -> list.map { it.toDomain() } }.flowOn(ioDispatcher)
 

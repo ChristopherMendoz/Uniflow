@@ -43,6 +43,7 @@ import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 fun CurriculumPlanScreen(
     onBack: () -> Unit,
     onOpenSubject: (String) -> Unit,
+    onEdit: () -> Unit,
     viewModel: CurriculumPlanViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -56,6 +57,7 @@ fun CurriculumPlanScreen(
         onOpenSubject = onOpenSubject,
         onCreatePersonal = { viewModel.createPersonalCurriculum(fallbackName, versionLabel) },
         onRetry = viewModel::retry,
+        onEdit = onEdit,
     )
 }
 
@@ -69,6 +71,7 @@ fun CurriculumPlanContent(
     onCreatePersonal: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onEdit: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -78,6 +81,14 @@ fun CurriculumPlanContent(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    // Solo los pensums personales se editan.
+                    if ((state as? CurriculumPlanUiState.Content)?.plan?.isEditable == true) {
+                        IconButton(onClick = onEdit) {
+                            Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.plan_edit))
+                        }
                     }
                 },
             )
@@ -105,6 +116,7 @@ fun CurriculumPlanContent(
                     EmptyState(
                         title = stringResource(R.string.plan_empty_title),
                         message = stringResource(R.string.plan_empty_message),
+                        action = StateAction(stringResource(R.string.plan_edit), onEdit).takeIf { state.plan.isEditable },
                     )
                 }
             } else {

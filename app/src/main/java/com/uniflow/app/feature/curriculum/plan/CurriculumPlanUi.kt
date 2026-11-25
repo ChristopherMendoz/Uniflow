@@ -1,5 +1,7 @@
 package com.uniflow.app.feature.curriculum.plan
 
+import com.uniflow.app.domain.model.CurriculumOrigin
+import com.uniflow.app.domain.model.PeriodType
 import com.uniflow.app.domain.usecase.curriculum.CurriculumPlan
 
 /** Fila de asignatura lista para mostrar. Los datos ausentes quedan `null` (se muestran como sin registrar). */
@@ -18,6 +20,8 @@ data class PlanSectionUi(
     val knownCredits: Int,
     val hasUnknownCredits: Boolean,
     val subjects: List<SubjectRowUi>,
+    val periodId: String? = null,
+    val periodType: PeriodType? = null,
 )
 
 data class CurriculumPlanUi(
@@ -25,6 +29,9 @@ data class CurriculumPlanUi(
     val curriculumName: String,
     val versionLabel: String,
     val sections: List<PlanSectionUi>,
+    val versionId: String = "",
+    /** Solo los pensums personales se editan; los del catálogo se modifican mediante una copia. */
+    val isEditable: Boolean = false,
 ) {
     val isEmpty: Boolean get() = sections.all { it.subjects.isEmpty() }
 }
@@ -34,8 +41,12 @@ fun CurriculumPlan.toUi(): CurriculumPlanUi = CurriculumPlanUi(
     programName = program.customProgramName,
     curriculumName = curriculum.name,
     versionLabel = version.versionLabel,
+    versionId = version.id,
+    isEditable = curriculum.origin == CurriculumOrigin.CUSTOM,
     sections = sections.map { section ->
         PlanSectionUi(
+            periodId = section.period?.id,
+            periodType = section.period?.periodType,
             periodName = section.period?.name,
             knownCredits = section.knownCredits,
             hasUnknownCredits = section.hasUnknownCredits,

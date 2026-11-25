@@ -6,7 +6,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.uniflow.app.feature.curriculum.navigation.curriculumScreens
+import com.uniflow.app.feature.curriculum.navigation.navigateToCurriculumEditor
 import com.uniflow.app.feature.curriculum.navigation.navigateToCurriculumPlan
+import com.uniflow.app.feature.curriculum.navigation.navigateToSubjectForm
 import com.uniflow.app.feature.curriculum.navigation.navigateToCurriculumSubject
 import com.uniflow.app.feature.home.navigation.homeScreen
 import com.uniflow.app.feature.home.navigation.navigateToHome
@@ -55,6 +57,9 @@ fun UniFlowNavHost(
         curriculumScreens(
             onBack = { navController.popBackStack() },
             onOpenSubject = navController::navigateToCurriculumSubject,
+            onOpenEditor = navController::navigateToCurriculumEditor,
+            onAddSubject = { versionId, periodId -> navController.navigateToSubjectForm(versionId, periodId) },
+            onEditSubject = { versionId, id -> navController.navigateToSubjectForm(versionId, curriculumSubjectId = id) },
         )
         programsScreens(
             onBack = { navController.popBackStack() },

@@ -109,6 +109,64 @@ interface CurriculumDao {
         return moved
     }
 
+    @Query("UPDATE curriculum_period SET sequence = :sequence WHERE id = :id")
+    suspend fun setPeriodSequence(id: String, sequence: Int)
+
+    @Query("SELECT id FROM curriculum_period WHERE curriculum_version_id = :versionId ORDER BY sequence")
+    suspend fun periodIds(versionId: String): List<String>
+
+    /**
+     * Asigna las secuencias 1..n en el orden dado. Se hace en dos fases (primero valores
+     * negativos temporales) para no chocar con `UNIQUE(curriculum_version_id, sequence)`.
+     */
+    @Transaction
+    suspend fun reorderPeriods(orderedIds: List<String>) {
+        orderedIds.forEachIndexed { index, id -> setPeriodSequence(id, -(index + 1)) }
+        orderedIds.forEachIndexed { index, id -> setPeriodSequence(id, index + 1) }
+    }
+
+    @Query("DELETE FROM curriculum_period WHERE id = :id")
+    suspend fun deletePeriodRow(id: String): Int
+
+    /** Borra el período y compacta las secuencias de los demás de su versión. */
+    @Transaction
+    suspend fun deletePeriodAndCompact(periodId: String): Int {
+        val period = getPeriod(periodId) ?: return 0
+        val deleted = deletePeriodRow(periodId)
+        reorderPeriods(periodIds(period.curriculumVersionId))
+        return deleted
+    }
+
+    @Query("UPDATE curriculum_subject SET display_order = :order WHERE id = :id")
+    suspend fun setDisplayOrder(id: String, order: Int)
+
+    @Transaction
+    suspend fun reorderSubjects(orderedIds: List<String>) {
+        orderedIds.forEachIndexed { index, id -> setDisplayOrder(id, index + 1) }
+    }
+
+    @Query("DELETE FROM curriculum_subject WHERE id = :id")
+    suspend fun deleteCurriculumSubjectRow(id: String): Int
+
+    @Query("SELECT COUNT(*) FROM curriculum_subject WHERE subject_id = :subjectId")
+    suspend fun countPlacements(subjectId: String): Int
+
+    /** Solo asignaturas personales: las del catálogo nunca se borran desde el estudiante. */
+    @Query("DELETE FROM subject WHERE id = :id AND origin = 'custom'")
+    suspend fun deleteCustomSubject(id: String): Int
+
+    /**
+     * Borra la ubicación (sus requisitos y equivalencias caen en cascada) y la asignatura personal
+     * si ya no está en ningún otro pensum.
+     */
+    @Transaction
+    suspend fun deletePlacedSubject(id: String): Int {
+        val placement = getCurriculumSubject(id) ?: return 0
+        val deleted = deleteCurriculumSubjectRow(id)
+        if (countPlacements(placement.subjectId) == 0) deleteCustomSubject(placement.subjectId)
+        return deleted
+    }
+
     /** Pensum y primera versión juntos: no puede quedar un pensum sin versión. */
     @Transaction
     suspend fun insertCurriculumWithVersion(curriculum: CurriculumEntity, version: CurriculumVersionEntity) {
