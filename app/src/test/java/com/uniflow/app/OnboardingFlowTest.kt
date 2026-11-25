@@ -102,8 +102,10 @@ class OnboardingFlowTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             waitForText(string(R.string.home_open_programs))
             composeRule.onNodeWithText(string(R.string.home_open_programs)).performScrollTo().performClick()
-            waitForText("Ingeniería en Sistemas")
-            composeRule.onNodeWithText("Administración").assertExists()
+            // El inicio ya muestra "Ingeniería en Sistemas" como programa actual: se espera al otro,
+            // que solo aparece en la lista.
+            waitForText("Administración")
+            composeRule.onNodeWithText(string(R.string.programs_title)).assertExists()
         }
     }
 
