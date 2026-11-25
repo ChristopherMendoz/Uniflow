@@ -132,7 +132,7 @@ UniFlow/
 │   ├── model/
 │   ├── repository/
 │   ├── usecase/
-│   └── academicengine/
+│   └── academicengine/     # EligibilityEngine: requisitos AND/OR (#29)
 ├── data/
 │   ├── local/
 │   ├── repository/

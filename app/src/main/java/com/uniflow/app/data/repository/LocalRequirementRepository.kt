@@ -43,6 +43,11 @@ class LocalRequirementRepository @Inject constructor(
     override fun observeEquivalences(curriculumSubjectId: String): Flow<List<SubjectEquivalence>> =
         dao.observeEquivalences(curriculumSubjectId).map { list -> list.map { it.toDomain() } }.flowOn(ioDispatcher)
 
+    override fun observeEquivalentSubjects(versionId: String): Flow<Map<String, List<String>>> =
+        dao.observeEquivalentSubjects(versionId)
+            .map { rows -> rows.groupBy({ it.curriculumSubjectId }, { it.equivalentSubjectId }) }
+            .flowOn(ioDispatcher)
+
     override suspend fun getEquivalence(id: String): SubjectEquivalence? = withContext(ioDispatcher) {
         dao.getEquivalence(id)?.toDomain()
     }

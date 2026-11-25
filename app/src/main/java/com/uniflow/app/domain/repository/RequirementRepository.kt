@@ -24,6 +24,12 @@ interface RequirementRepository {
     suspend fun requiredByNames(curriculumSubjectId: String): List<String>
 
     fun observeEquivalences(curriculumSubjectId: String): Flow<List<SubjectEquivalence>>
+
+    /**
+     * Para cada ubicación de la versión con equivalencias, los IDs de **asignatura** que cuentan
+     * como ella (pueden ser de otra versión).
+     */
+    fun observeEquivalentSubjects(versionId: String): Flow<Map<String, List<String>>>
     suspend fun getEquivalence(id: String): SubjectEquivalence?
     suspend fun createEquivalence(equivalence: SubjectEquivalence)
     suspend fun deleteEquivalence(id: String): Boolean

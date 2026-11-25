@@ -158,6 +158,17 @@ El flujo debe extraer, interpretar, validar y presentar los resultados para revi
 
    Una misma alternativa puede combinar ambos tipos (por ejemplo, haber aprobado A y haber cursado B). Diseño en `DATABASE_SCHEMA.md` §7.
 7. Una regla incumplida debe generar una explicación; no debe bloquear universalmente toda planificación.
+
+   **Elegibilidad (#29).** El motor de requisitos clasifica cada asignatura del plan como:
+   - **aprobada:** tiene un intento aprobado o exonerado, propio o de una equivalente;
+   - **en curso:** tiene un intento en curso;
+   - **disponible:** cumple al menos una alternativa, o no tiene requisitos;
+   - **bloqueada:** no cumple ninguna alternativa.
+
+   Detalles:
+   - Evalúa la situación actual: todo intento terminado cuenta como anterior al próximo período.
+   - El estado propio manda sobre los requisitos. Una asignatura aprobada sigue aprobada aunque sus requisitos no figuren como cumplidos, por ejemplo si se registró antes de cargar el historial.
+   - Para cada asignatura indica qué condiciones se cumplen y cuáles faltan, el estado de cada asignatura requerida y si una condición se cumple por equivalencia. Si está bloqueada, señala la alternativa más cercana: la que menos condiciones tiene pendientes.
 8. El progreso se mide **solo por asignaturas**: aprobadas (o exoneradas) sobre el total del plan actual, sin calificaciones, créditos, escalas, notas mínimas ni promedios. Cada asignatura cuenta una vez aunque se haya repetido.
 9. Una modificación o nueva versión de pensum no debe reescribir silenciosamente el historial del estudiante.
 10. La estimación de graduación no debe presentarse como garantía.

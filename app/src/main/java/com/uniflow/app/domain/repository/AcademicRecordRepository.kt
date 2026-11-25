@@ -16,6 +16,9 @@ interface AcademicRecordRepository {
     /** Registros del programa (estado consolidado de cada asignatura cursada). */
     fun observeRecords(programId: String): Flow<List<AcademicRecord>>
 
+    /** Historiales de todas las asignaturas cursadas en el programa. */
+    fun observeHistories(programId: String): Flow<List<AcademicHistory>>
+
     /** Historial de una asignatura en el programa; `null` si nunca se ha cursado (pendiente). */
     fun observeHistory(programId: String, subjectId: String): Flow<AcademicHistory?>
 

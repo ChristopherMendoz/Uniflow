@@ -65,6 +65,19 @@ interface RequirementDao {
     @Query("SELECT * FROM curriculum_subject_equivalence WHERE curriculum_subject_id = :curriculumSubjectId ORDER BY id")
     fun observeEquivalences(curriculumSubjectId: String): Flow<List<SubjectEquivalenceEntity>>
 
+    /**
+     * Equivalencias de las asignaturas de una versión, con la **asignatura** (no la ubicación) de
+     * la equivalente, que puede ser de otra versión: el historial se registra por asignatura.
+     */
+    @Query(
+        "SELECT e.curriculum_subject_id AS curriculumSubjectId, eq.subject_id AS equivalentSubjectId " +
+            "FROM curriculum_subject_equivalence e " +
+            "JOIN curriculum_subject t ON t.id = e.curriculum_subject_id " +
+            "JOIN curriculum_subject eq ON eq.id = e.equivalent_curriculum_subject_id " +
+            "WHERE t.curriculum_version_id = :versionId ORDER BY e.id",
+    )
+    fun observeEquivalentSubjects(versionId: String): Flow<List<EquivalentSubjectRow>>
+
     @Query("SELECT * FROM curriculum_subject_equivalence WHERE id = :id")
     suspend fun getEquivalence(id: String): SubjectEquivalenceEntity?
 
@@ -74,3 +87,6 @@ interface RequirementDao {
     @Query("DELETE FROM curriculum_subject_equivalence WHERE id = :id")
     suspend fun deleteEquivalence(id: String): Int
 }
+
+/** Ubicación de una asignatura y la asignatura que cuenta como ella. */
+data class EquivalentSubjectRow(val curriculumSubjectId: String, val equivalentSubjectId: String)
