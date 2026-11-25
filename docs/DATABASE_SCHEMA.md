@@ -452,7 +452,7 @@ Las tablas del catálogo institucional (`country`, `university`, `faculty`, `aca
 | `id` | TEXT | No | PK |
 | `curriculum_version_id` | TEXT | No | FK, `CASCADE`. `UNIQUE(curriculum_version_id, subject_id)` |
 | `subject_id` | TEXT | No | FK → `subject.id`, `RESTRICT`. Debe tener el mismo `origin` y propietario que el pensum |
-| `curriculum_period_id` | TEXT | Sí | FK → `curriculum_period.id`, `RESTRICT` (para borrar un período primero hay que mover sus asignaturas). `NULL` = sin período fijo, p. ej. electivas. Debe pertenecer a la misma versión (dominio) |
+| `curriculum_period_id` | TEXT | Sí | FK → `curriculum_period.id`, `NO ACTION` (para borrar un período primero hay que mover sus asignaturas; ver §8, versión 6). `NULL` = sin período fijo, p. ej. electivas. Debe pertenecer a la misma versión (dominio) |
 | `display_order` | INTEGER | No | Orden dentro del período |
 | `credits` | INTEGER | Sí | Créditos en este pensum; si es `NULL`, se usa `subject.default_credits` |
 | `notes` | TEXT | Sí | |
@@ -550,6 +550,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 3 | Columna `student_program.day_shift` (issue #10) | `Migration2To3`: `ALTER TABLE … ADD COLUMN`; los programas existentes quedan con `NULL` (sin horario indicado) |
 | 4 | Catálogo institucional y referencias desde `student_program` (issue #13) | `Migration3To4`: crea las cuatro tablas vacías y añade tres columnas FK opcionales con `ALTER TABLE … ADD COLUMN … REFERENCES`; los programas existentes quedan sin referencias |
 | 5 | `curriculum`, `curriculum_version` y `curriculum_period` (issue #14) | `Migration4To5`: crea las tres tablas vacías y sus índices; no modifica las existentes |
+| 6 | `subject` y `curriculum_subject` (issue #15) | `Migration5To6`: crea las dos tablas vacías y sus índices; no modifica las existentes |
 
 ### Versión 1
 
@@ -646,4 +647,33 @@ Implementación:
 - **Solo pensums personales:** los casos de uso (`CreateCustomCurriculumUseCase`, `CreateCurriculumVersionUseCase`, `AddCurriculumPeriodUseCase` y `UpdateCurriculumPeriodUseCase`) solo modifican pensums `custom`. Con uno del catálogo devuelven `NotEditable`.
 - **Programa propietario:** un pensum personal se crea para un programa existente del perfil local.
 - **Pendiente para #19:** reordenar y eliminar períodos, con el editor de pensum.
+
+### Versión 6
+
+Asignaturas y su ubicación en el pensum (§7.2).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `subject` | `id`, `origin`, `owner_program_id?`, `code?`, `name`, `description?`, `default_credits?` | FK `owner_program_id` → `student_program` `RESTRICT`, indexada |
+| `curriculum_subject` | `id`, `curriculum_version_id`, `subject_id`, `curriculum_period_id?`, `display_order`, `credits?`, `notes?`, `source_curriculum_subject_id?` | FK `curriculum_version_id` `CASCADE`; `subject_id` `RESTRICT`; `curriculum_period_id` `NO ACTION`; `source_curriculum_subject_id` `SET NULL`. `UNIQUE(curriculum_version_id, subject_id)`; índices en `subject_id`, `curriculum_period_id` y `source_curriculum_subject_id` |
+
+Decisiones:
+
+- **Datos desconocidos:** código y créditos se guardan como `NULL`; no se inventan. Los créditos efectivos en un pensum son `curriculum_subject.credits` y, si es `NULL`, `subject.default_credits`.
+- **`curriculum_period_id` con `NO ACTION` en lugar de `RESTRICT`:**
+  - Para un borrado directo funcionan igual: un período con asignaturas no se puede borrar.
+  - `NO ACTION` comprueba al final de la sentencia. Así, borrar una versión completa en cascada (períodos y ubicaciones a la vez) funciona aunque SQLite procese primero los períodos. SQLite no garantiza el orden de la cascada.
+  - Con el orden actual, `RESTRICT` también funciona (comprobado con una mutación), así que es una protección preventiva.
+- **Duplicados:**
+  - La base garantiza que una asignatura aparece una sola vez por versión.
+  - Para las asignaturas que crea el estudiante, además, los casos de uso rechazan un código repetido en la versión y un nombre repetido en el mismo período, sin distinguir mayúsculas.
+  - El mismo nombre en períodos distintos se permite. Las asignaturas genéricas repetidas se nombran distinto ("Electiva I", "Electiva II").
+- **Período curricular original:**
+  - Solo cambia con `MoveCurriculumSubjectUseCase`, una corrección explícita del plan.
+  - Editar la asignatura no lo modifica, y cursarla en otro período real (M4) tampoco.
+  - Mover coloca la asignatura al final del período destino.
+- **Creación:** la asignatura personal se crea con el mismo `origin` y propietario que su pensum, junto con su ubicación, en una sola transacción, al final del período.
+- **Pendiente:**
+  - Reordenar y eliminar asignaturas y períodos, con el editor (#19).
+  - Limpiar las asignaturas personales sin ubicación, si llegara a ser necesario.
 
