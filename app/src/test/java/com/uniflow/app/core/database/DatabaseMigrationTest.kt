@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,6 +67,49 @@ class DatabaseMigrationTest {
                     "start_date, expected_end_date, created_at, updated_at) " +
                     "VALUES ('prog-2', 'no-existe', 'X', 'day', 'active', NULL, NULL, 3000, 3000)",
             )
+        }
+        db.close()
+    }
+
+    @Test
+    fun migracion2A3_anadeElHorarioDiurnoSinAlterarLosProgramas() {
+        helper.createDatabase(TEST_DB, 2).apply {
+            execSQL(
+                "INSERT INTO student_profile (id, display_name, created_at, updated_at) " +
+                    "VALUES ('perfil-1', 'Estudiante', 1000, 2000)",
+            )
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, " +
+                    "start_date, expected_end_date, created_at, updated_at) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Ingeniería', 'day', 'archived', 20000, 21000, 3000, 4000)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 3, true, Migration2To3)
+
+        db.query(
+            "SELECT id, student_id, custom_program_name, study_mode, day_shift, status, start_date, " +
+                "expected_end_date, created_at, updated_at FROM student_program",
+        ).use { cursor ->
+            assertEquals(1, cursor.count)
+            cursor.moveToFirst()
+            assertEquals("prog-1", cursor.getString(0))
+            assertEquals("perfil-1", cursor.getString(1))
+            assertEquals("Ingeniería", cursor.getString(2))
+            assertEquals("day", cursor.getString(3))
+            assertTrue("Los programas existentes quedan sin horario indicado", cursor.isNull(4))
+            assertEquals("archived", cursor.getString(5))
+            assertEquals(20000L, cursor.getLong(6))
+            assertEquals(21000L, cursor.getLong(7))
+            assertEquals(3000L, cursor.getLong(8))
+            assertEquals(4000L, cursor.getLong(9))
+        }
+        // La columna nueva admite valores y la FK sigue activa.
+        db.execSQL("UPDATE student_program SET day_shift = 'morning' WHERE id = 'prog-1'")
+        db.execSQL("PRAGMA foreign_keys = ON")
+        assertThrows(SQLiteConstraintException::class.java) {
+            db.execSQL("DELETE FROM student_profile WHERE id = 'perfil-1'")
         }
         db.close()
     }

@@ -216,10 +216,23 @@ Por tanto:
 
 ### 3.2.1 Estado al 24 de noviembre de 2026
 
-- Fundación Android creada localmente (issue #1): módulo `app`, Gradle 9.9.2, AGP 9.5.2, Kotlin 2.4.21, Compose + Material 3, Hilt, tema inicial y pantalla de verificación. `assembleDebug`, `testDebugUnitTest` y `lintDebug` se ejecutaron correctamente; la app todavía no se ha probado en un dispositivo o emulador. Versiones y decisiones en `ARCHITECTURE.md` §2.1.
-- La fundación todavía no tiene commits: el repositorio remoto está vacío y la integración queda pendiente de autorización.
-- GitHub: milestones M1–M9, labels de `GITHUB_WORKFLOW.md` §2 e issues #1–#62 creados como backlog inicial. Las issues con `status: needs-decision` requieren decisión del usuario antes de implementarse.
-- Siguiente issue funcional: #5 (infraestructura Room con perfil local), tras integrar #1.
+- **Integrado en `main` (PR fusionados):**
+  - #1: fundación Android (versiones en `ARCHITECTURE.md` §2.1).
+  - #5: Room con perfil local.
+  - #9: modelo y persistencia de programas.
+  - #2: navegación base.
+  - #3: componentes de estados y acciones.
+  - #6: preferencias con DataStore.
+  - #8: onboarding y perfil local.
+- **En revisión:** #10, pantallas de programas (lista, formulario y archivado) y esquema v3 con el horario de la modalidad diurna.
+- **Esquema Room actual:** v3. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
+- **Validación:**
+  - Cada PR se valida con `testDebugUnitTest`, `assembleDebug` y `lintDebug` desde un clon limpio y sin caché.
+  - La app se instaló y abrió en un dispositivo físico (Android 16) con el onboarding de #8. La revisión manual completa en dispositivo y con TalkBack sigue pendiente.
+- **GitHub:**
+  - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.
+  - Las issues con `status: needs-decision` requieren una decisión del usuario.
+- **Siguiente issue funcional:** #11 (programa activo).
 
 ### 3.3 Próximo paso de referencia
 

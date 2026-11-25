@@ -20,6 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uniflow.app.R
+import com.uniflow.app.core.designsystem.component.PrimaryButton
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 
 /**
@@ -27,13 +28,13 @@ import com.uniflow.app.core.designsystem.theme.UniFlowTheme
  * conserva. Se sustituirá por el dashboard o la lista de programas en issues posteriores.
  */
 @Composable
-fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreen(onOpenPrograms: () -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeContent(displayName = state.displayName)
+    HomeContent(displayName = state.displayName, onOpenPrograms = onOpenPrograms)
 }
 
 @Composable
-fun HomeContent(displayName: String?, modifier: Modifier = Modifier) {
+fun HomeContent(displayName: String?, onOpenPrograms: () -> Unit, modifier: Modifier = Modifier) {
     val spacing = UniFlowTheme.spacing
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         Column(
@@ -73,6 +74,7 @@ fun HomeContent(displayName: String?, modifier: Modifier = Modifier) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = spacing.maxContentWidth),
             )
+            PrimaryButton(text = stringResource(R.string.home_open_programs), onClick = onOpenPrograms)
         }
     }
 }
@@ -80,11 +82,11 @@ fun HomeContent(displayName: String?, modifier: Modifier = Modifier) {
 @Preview(name = "Claro", showBackground = true)
 @Composable
 private fun HomeScreenLightPreview() {
-    UniFlowTheme(darkTheme = false) { HomeContent(displayName = "Ana") }
+    UniFlowTheme(darkTheme = false) { HomeContent(displayName = "Ana", onOpenPrograms = {}) }
 }
 
 @Preview(name = "Oscuro", showBackground = true)
 @Composable
 private fun HomeScreenDarkPreview() {
-    UniFlowTheme(darkTheme = true) { HomeContent(displayName = "Ana") }
+    UniFlowTheme(darkTheme = true) { HomeContent(displayName = "Ana", onOpenPrograms = {}) }
 }

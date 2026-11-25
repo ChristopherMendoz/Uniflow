@@ -19,6 +19,7 @@ class UpdateStudentProgramUseCase @Inject constructor(
         val updated = current.copy(
             customProgramName = input.name.trim(),
             studyMode = input.studyMode,
+            dayShift = input.normalizedDayShift,
             startDate = input.startDate,
             expectedEndDate = input.expectedEndDate,
             updatedAt = clock.instant(),

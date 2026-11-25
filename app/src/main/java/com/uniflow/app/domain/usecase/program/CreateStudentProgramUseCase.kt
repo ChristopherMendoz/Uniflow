@@ -26,6 +26,7 @@ class CreateStudentProgramUseCase @Inject constructor(
             studentId = profile.id,
             customProgramName = input.name.trim(),
             studyMode = input.studyMode,
+            dayShift = input.normalizedDayShift,
             status = ProgramStatus.ACTIVE,
             startDate = input.startDate,
             expectedEndDate = input.expectedEndDate,

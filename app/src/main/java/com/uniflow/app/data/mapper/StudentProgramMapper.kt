@@ -1,6 +1,7 @@
 package com.uniflow.app.data.mapper
 
 import com.uniflow.app.data.local.program.StudentProgramEntity
+import com.uniflow.app.domain.model.DayShift
 import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.model.StudyMode
@@ -22,6 +23,13 @@ internal val StudyMode.dbValue: String
         StudyMode.CUSTOM -> "custom"
     }
 
+internal val DayShift.dbValue: String
+    get() = when (this) {
+        DayShift.MORNING -> "morning"
+        DayShift.AFTERNOON -> "afternoon"
+        DayShift.MORNING_AND_AFTERNOON -> "morning_afternoon"
+    }
+
 internal val ProgramStatus.dbValue: String
     get() = when (this) {
         ProgramStatus.ACTIVE -> "active"
@@ -33,6 +41,10 @@ internal fun studyModeFromDb(value: String): StudyMode =
     StudyMode.entries.firstOrNull { it.dbValue == value }
         ?: throw IllegalStateException("Modalidad de estudio desconocida en la base de datos: $value")
 
+internal fun dayShiftFromDb(value: String): DayShift =
+    DayShift.entries.firstOrNull { it.dbValue == value }
+        ?: throw IllegalStateException("Horario diurno desconocido en la base de datos: $value")
+
 internal fun programStatusFromDb(value: String): ProgramStatus =
     ProgramStatus.entries.firstOrNull { it.dbValue == value }
         ?: throw IllegalStateException("Estado de programa desconocido en la base de datos: $value")
@@ -42,6 +54,7 @@ internal fun StudentProgramEntity.toDomain(): StudentProgram = StudentProgram(
     studentId = studentId,
     customProgramName = customProgramName,
     studyMode = studyModeFromDb(studyMode),
+    dayShift = dayShift?.let(::dayShiftFromDb),
     status = programStatusFromDb(status),
     startDate = startDate?.let(LocalDate::ofEpochDay),
     expectedEndDate = expectedEndDate?.let(LocalDate::ofEpochDay),
@@ -54,6 +67,7 @@ internal fun StudentProgram.toEntity(): StudentProgramEntity = StudentProgramEnt
     studentId = studentId,
     customProgramName = customProgramName,
     studyMode = studyMode.dbValue,
+    dayShift = dayShift?.dbValue,
     status = status.dbValue,
     startDate = startDate?.toEpochDay(),
     expectedEndDate = expectedEndDate?.toEpochDay(),

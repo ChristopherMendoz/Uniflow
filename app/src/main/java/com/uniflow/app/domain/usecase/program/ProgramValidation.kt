@@ -1,5 +1,6 @@
 package com.uniflow.app.domain.usecase.program
 
+import com.uniflow.app.domain.model.DayShift
 import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.model.StudyMode
 import java.time.LocalDate
@@ -10,6 +11,8 @@ data class ProgramInput(
     val studyMode: StudyMode,
     val startDate: LocalDate? = null,
     val expectedEndDate: LocalDate? = null,
+    /** Solo se conserva si [studyMode] es [StudyMode.DAY]; en otro caso se descarta. */
+    val dayShift: DayShift? = null,
 )
 
 enum class ProgramValidationError {
@@ -29,14 +32,27 @@ sealed interface ProgramResult {
     data object NotFound : ProgramResult
 }
 
+/** Horario efectivo: un horario diurno no tiene sentido en otra modalidad. */
+internal val ProgramInput.normalizedDayShift: DayShift?
+    get() = dayShift.takeIf { studyMode == StudyMode.DAY }
+
 internal object ProgramValidator {
 
     /** Devuelve los errores de validación; vacío si los datos son válidos. */
-    fun validate(input: ProgramInput): Set<ProgramValidationError> = buildSet {
-        if (input.name.isBlank()) add(ProgramValidationError.NAME_REQUIRED)
-        val start = input.startDate
-        val end = input.expectedEndDate
-        if (start != null && end != null && end.isBefore(start)) {
+    fun validate(input: ProgramInput): Set<ProgramValidationError> =
+        validateFields(input.name, input.startDate, input.expectedEndDate)
+
+    /**
+     * Reglas de los campos descriptivos, independientes de la modalidad. Permite a un formulario
+     * informar de todos los errores a la vez aunque la modalidad todavía no esté elegida.
+     */
+    fun validateFields(
+        name: String,
+        startDate: LocalDate?,
+        expectedEndDate: LocalDate?,
+    ): Set<ProgramValidationError> = buildSet {
+        if (name.isBlank()) add(ProgramValidationError.NAME_REQUIRED)
+        if (startDate != null && expectedEndDate != null && expectedEndDate.isBefore(startDate)) {
             add(ProgramValidationError.END_DATE_BEFORE_START_DATE)
         }
     }
