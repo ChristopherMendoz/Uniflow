@@ -115,6 +115,59 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion3A4_creaElCatalogoYConservaLosProgramas() {
+        helper.createDatabase(TEST_DB, 3).apply {
+            execSQL(
+                "INSERT INTO student_profile (id, display_name, created_at, updated_at) " +
+                    "VALUES ('perfil-1', 'Estudiante', 1000, 2000)",
+            )
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, day_shift, status, " +
+                    "start_date, expected_end_date, created_at, updated_at) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Ingeniería', 'day', 'morning', 'active', 20000, 21000, 3000, 4000)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 4, true, Migration3To4)
+
+        db.query(
+            "SELECT id, student_id, custom_program_name, study_mode, day_shift, status, start_date, expected_end_date, " +
+                "created_at, updated_at, university_id, faculty_id, academic_program_id FROM student_program",
+        ).use { cursor ->
+            assertEquals(1, cursor.count)
+            cursor.moveToFirst()
+            assertEquals("prog-1", cursor.getString(0))
+            assertEquals("perfil-1", cursor.getString(1))
+            assertEquals("Ingeniería", cursor.getString(2))
+            assertEquals("day", cursor.getString(3))
+            assertEquals("morning", cursor.getString(4))
+            assertEquals("active", cursor.getString(5))
+            assertEquals(20000L, cursor.getLong(6))
+            assertEquals(21000L, cursor.getLong(7))
+            assertEquals(3000L, cursor.getLong(8))
+            assertEquals(4000L, cursor.getLong(9))
+            assertTrue("Sin referencias al catálogo tras migrar", cursor.isNull(10) && cursor.isNull(11) && cursor.isNull(12))
+        }
+        db.query("SELECT COUNT(*) FROM student_profile").use { it.moveToFirst(); assertEquals(1, it.getInt(0)) }
+
+        // Las tablas del catálogo existen vacías y las nuevas FK están activas.
+        db.query("SELECT COUNT(*) FROM country").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        db.execSQL("PRAGMA foreign_keys = ON")
+        assertThrows(SQLiteConstraintException::class.java) {
+            db.execSQL("UPDATE student_program SET university_id = 'no-existe' WHERE id = 'prog-1'")
+        }
+        db.execSQL("INSERT INTO country (id, iso_code, name) VALUES ('ni', 'NI', 'Nicaragua')")
+        db.execSQL(
+            "INSERT INTO university (id, country_id, name, short_name, website, source_status, status) " +
+                "VALUES ('uni', 'ni', 'UNI', NULL, NULL, 'verified', 'active')",
+        )
+        db.execSQL("UPDATE student_program SET university_id = 'uni' WHERE id = 'prog-1'")
+        assertThrows(SQLiteConstraintException::class.java) { db.execSQL("DELETE FROM university WHERE id = 'uni'") }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(

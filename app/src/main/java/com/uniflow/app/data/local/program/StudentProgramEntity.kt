@@ -5,10 +5,16 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.uniflow.app.data.local.catalog.AcademicProgramEntity
+import com.uniflow.app.data.local.catalog.FacultyEntity
+import com.uniflow.app.data.local.catalog.UniversityEntity
 import com.uniflow.app.data.local.profile.StudentProfileEntity
 
 /**
- * Tabla `student_program` (esquema v3; `day_shift` desde v3).
+ * Tabla `student_program` (esquema v4; `day_shift` desde v3; referencias al catálogo desde v4).
+ *
+ * - `university_id`, `faculty_id`, `academic_program_id`: referencias opcionales al catálogo
+ *   con RESTRICT (una entrada usada no se puede borrar; el catálogo la retira con `status`).
  *
  * - `day_shift`: horario de la modalidad diurna (clave estable o NULL). La regla de que solo
  *   tenga valor con `study_mode = 'day'` la aplican los casos de uso.
@@ -29,8 +35,34 @@ import com.uniflow.app.data.local.profile.StudentProfileEntity
             onDelete = ForeignKey.RESTRICT,
             onUpdate = ForeignKey.RESTRICT,
         ),
+        ForeignKey(
+            entity = UniversityEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["university_id"],
+            onDelete = ForeignKey.RESTRICT,
+            onUpdate = ForeignKey.RESTRICT,
+        ),
+        ForeignKey(
+            entity = FacultyEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["faculty_id"],
+            onDelete = ForeignKey.RESTRICT,
+            onUpdate = ForeignKey.RESTRICT,
+        ),
+        ForeignKey(
+            entity = AcademicProgramEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["academic_program_id"],
+            onDelete = ForeignKey.RESTRICT,
+            onUpdate = ForeignKey.RESTRICT,
+        ),
     ],
-    indices = [Index(value = ["student_id"])],
+    indices = [
+        Index(value = ["student_id"]),
+        Index(value = ["university_id"]),
+        Index(value = ["faculty_id"]),
+        Index(value = ["academic_program_id"]),
+    ],
 )
 data class StudentProgramEntity(
     @PrimaryKey
@@ -54,4 +86,10 @@ data class StudentProgramEntity(
     val createdAt: Long,
     @ColumnInfo(name = "updated_at")
     val updatedAt: Long,
+    @ColumnInfo(name = "university_id")
+    val universityId: String? = null,
+    @ColumnInfo(name = "faculty_id")
+    val facultyId: String? = null,
+    @ColumnInfo(name = "academic_program_id")
+    val academicProgramId: String? = null,
 )

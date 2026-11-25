@@ -12,5 +12,6 @@ object DatabaseMigrations {
     val ALL: Array<Migration> = arrayOf(
         Migration1To2,
         Migration2To3,
+        Migration3To4,
     )
 }

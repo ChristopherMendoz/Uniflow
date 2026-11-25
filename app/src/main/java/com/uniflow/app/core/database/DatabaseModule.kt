@@ -2,6 +2,7 @@ package com.uniflow.app.core.database
 
 import android.content.Context
 import androidx.room.Room
+import com.uniflow.app.data.local.catalog.CatalogDao
 import com.uniflow.app.data.local.profile.StudentProfileDao
 import com.uniflow.app.data.local.program.StudentProgramDao
 import dagger.Module
@@ -29,4 +30,7 @@ internal object DatabaseModule {
     @Provides
     fun provideStudentProgramDao(database: AppDatabase): StudentProgramDao =
         database.studentProgramDao()
+
+    @Provides
+    fun provideCatalogDao(database: AppDatabase): CatalogDao = database.catalogDao()
 }
