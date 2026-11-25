@@ -4,6 +4,8 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.uniflow.app.data.local.profile.StudentProfileDao
 import com.uniflow.app.data.local.profile.StudentProfileEntity
+import com.uniflow.app.data.local.program.StudentProgramDao
+import com.uniflow.app.data.local.program.StudentProgramEntity
 
 /**
  * Base de datos local de UniFlow: fuente de verdad de los datos personales.
@@ -15,7 +17,10 @@ import com.uniflow.app.data.local.profile.StudentProfileEntity
  * - Los esquemas se exportan a `app/schemas/` y se versionan.
  */
 @Database(
-    entities = [StudentProfileEntity::class],
+    entities = [
+        StudentProfileEntity::class,
+        StudentProgramEntity::class,
+    ],
     version = AppDatabase.VERSION,
     exportSchema = true,
 )
@@ -23,8 +28,10 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun studentProfileDao(): StudentProfileDao
 
+    abstract fun studentProgramDao(): StudentProgramDao
+
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val NAME = "uniflow.db"
     }
 }

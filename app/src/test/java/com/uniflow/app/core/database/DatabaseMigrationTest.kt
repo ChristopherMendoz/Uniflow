@@ -1,6 +1,7 @@
 package com.uniflow.app.core.database
 
 import android.content.Context
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.core.app.ApplicationProvider
@@ -8,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,7 +31,47 @@ class DatabaseMigrationTest {
     )
 
     @Test
-    fun esquemaV1Exportado_abreConRoomYConservaDatos() = runTest {
+    fun migracion1A2_conservaElPerfilYCreaLaTablaDeProgramas() {
+        helper.createDatabase(TEST_DB, 1).apply {
+            execSQL(
+                "INSERT INTO student_profile (id, display_name, created_at, updated_at) " +
+                    "VALUES ('perfil-1', 'Estudiante', 1000, 2000)",
+            )
+            close()
+        }
+
+        // Valida que el esquema resultante coincide con el exportado en 2.json.
+        val db = helper.runMigrationsAndValidate(TEST_DB, 2, true, Migration1To2)
+
+        db.query("SELECT id, display_name, created_at, updated_at FROM student_profile").use { cursor ->
+            assertEquals(1, cursor.count)
+            cursor.moveToFirst()
+            assertEquals("perfil-1", cursor.getString(0))
+            assertEquals("Estudiante", cursor.getString(1))
+            assertEquals(1000L, cursor.getLong(2))
+            assertEquals(2000L, cursor.getLong(3))
+        }
+
+        // La tabla nueva acepta programas del perfil existente...
+        db.execSQL(
+            "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, " +
+                "start_date, expected_end_date, created_at, updated_at) " +
+                "VALUES ('prog-1', 'perfil-1', 'Ingeniería', 'day', 'active', NULL, NULL, 3000, 3000)",
+        )
+        // ...y la clave foránea rechaza un perfil inexistente.
+        db.execSQL("PRAGMA foreign_keys = ON")
+        assertThrows(SQLiteConstraintException::class.java) {
+            db.execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, " +
+                    "start_date, expected_end_date, created_at, updated_at) " +
+                    "VALUES ('prog-2', 'no-existe', 'X', 'day', 'active', NULL, NULL, 3000, 3000)",
+            )
+        }
+        db.close()
+    }
+
+    @Test
+    fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(
                 "INSERT INTO student_profile (id, display_name, created_at, updated_at) " +

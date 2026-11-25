@@ -3,6 +3,7 @@ package com.uniflow.app.core.database
 import android.content.Context
 import androidx.room.Room
 import com.uniflow.app.data.local.profile.StudentProfileDao
+import com.uniflow.app.data.local.program.StudentProgramDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -24,4 +25,8 @@ internal object DatabaseModule {
     @Provides
     fun provideStudentProfileDao(database: AppDatabase): StudentProfileDao =
         database.studentProfileDao()
+
+    @Provides
+    fun provideStudentProgramDao(database: AppDatabase): StudentProgramDao =
+        database.studentProgramDao()
 }
