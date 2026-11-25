@@ -552,6 +552,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 5 | `curriculum`, `curriculum_version` y `curriculum_period` (issue #14) | `Migration4To5`: crea las tres tablas vacías y sus índices; no modifica las existentes |
 | 6 | `subject` y `curriculum_subject` (issue #15) | `Migration5To6`: crea las dos tablas vacías y sus índices; no modifica las existentes |
 | 7 | `requirement_group`, `requirement_condition` y `curriculum_subject_equivalence` (issue #16) | `Migration6To7`: crea las tres tablas vacías y sus índices; no modifica las existentes |
+| 8 | `student_curriculum` (issue #17) | `Migration7To8`: crea la tabla vacía; los programas existentes quedan sin pensum asociado (estado válido) |
 
 ### Versión 1
 
@@ -707,4 +708,23 @@ Implementación:
 - **Equivalencias:** la asignatura equivalente puede ser de otra versión, para cambiar de versión en #17. No admiten autorreferencia ni pares repetidos.
 - **Orden de las condiciones:** no tienen orden propio; se leen de forma estable por la asignatura requerida.
 - **Fuera de alcance (M4):** evaluar si un estudiante cumple los requisitos con su historial.
+
+### Versión 8
+
+Pensum adoptado por cada programa (§3.4, §7.2).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `student_curriculum` | `id`, `student_program_id`, `curriculum_version_id`, `adopted_at`, `ended_at?`, `active_flag?` | FK `student_program_id` y `curriculum_version_id` `RESTRICT`. `UNIQUE(student_program_id, active_flag)`; índice en `curriculum_version_id` |
+
+Implementación:
+
+- **Una sola asociación activa, garantizada por la base:** `active_flag` vale `1` en la activa y `NULL` en las históricas. El índice único admite muchas históricas y como mucho una activa por programa.
+- **Adoptar o cambiar de pensum** (`AdoptCurriculumVersionUseCase`) es transaccional: cierra la activa con `ended_at` (sin borrarla) e inserta la nueva. Las asociaciones anteriores se conservan como historial y nunca se reescriben.
+  - Readoptar la versión que ya está activa no cambia nada.
+  - No se adoptan versiones `withdrawn`; la que ya esté en uso se conserva.
+  - Un pensum personal solo puede adoptarlo su programa propietario. Así cada programa mantiene su propio pensum.
+- **Pensum personal vacío:** `CreateAndAdoptEmptyCustomCurriculumUseCase` crea el pensum con su primera versión y lo adopta en una sola transacción entre varios DAO (`TransactionRunner`, ARCHITECTURE §6). Si la adopción falla, también se revierte el pensum creado (probado).
+- **Programas sin pensum:** crear un programa no crea un pensum automáticamente. Los programas sin asociación son un estado válido; la UI (#18, #19, #22) ofrecerá crear uno personal o elegir uno del catálogo.
+- **Trasladar el progreso** al cambiar de versión (mediante equivalencias) corresponde al motor académico (M4). Por ahora no hay historial académico que trasladar.
 

@@ -4,6 +4,7 @@ import com.uniflow.app.data.local.curriculum.CurriculumEntity
 import com.uniflow.app.data.local.curriculum.CurriculumPeriodEntity
 import com.uniflow.app.data.local.curriculum.CurriculumSubjectEntity
 import com.uniflow.app.data.local.curriculum.PlacedSubjectRow
+import com.uniflow.app.data.local.curriculum.StudentCurriculumEntity
 import com.uniflow.app.data.local.curriculum.SubjectEntity
 import com.uniflow.app.data.local.curriculum.CurriculumVersionEntity
 import com.uniflow.app.domain.model.Curriculum
@@ -11,6 +12,7 @@ import com.uniflow.app.domain.model.CurriculumOrigin
 import com.uniflow.app.domain.model.CurriculumPeriod
 import com.uniflow.app.domain.model.CurriculumSubject
 import com.uniflow.app.domain.model.PlacedSubject
+import com.uniflow.app.domain.model.StudentCurriculum
 import com.uniflow.app.domain.model.Subject
 import com.uniflow.app.domain.model.CurriculumVersion
 import com.uniflow.app.domain.model.CurriculumVersionStatus
@@ -163,4 +165,22 @@ internal fun CurriculumSubject.toEntity() = CurriculumSubjectEntity(
 )
 
 internal fun PlacedSubjectRow.toDomain() = PlacedSubject(placement = placement.toDomain(), subject = subject.toDomain())
+
+internal fun StudentCurriculumEntity.toDomain() = StudentCurriculum(
+    id = id,
+    studentProgramId = studentProgramId,
+    curriculumVersionId = curriculumVersionId,
+    adoptedAt = Instant.ofEpochMilli(adoptedAt),
+    endedAt = endedAt?.let(Instant::ofEpochMilli),
+    isActive = activeFlag == StudentCurriculumEntity.ACTIVE,
+)
+
+internal fun StudentCurriculum.toEntity() = StudentCurriculumEntity(
+    id = id,
+    studentProgramId = studentProgramId,
+    curriculumVersionId = curriculumVersionId,
+    adoptedAt = adoptedAt.toEpochMilli(),
+    endedAt = endedAt?.toEpochMilli(),
+    activeFlag = if (isActive) StudentCurriculumEntity.ACTIVE else null,
+)
 
