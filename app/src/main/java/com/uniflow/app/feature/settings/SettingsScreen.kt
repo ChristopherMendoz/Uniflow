@@ -1,0 +1,235 @@
+package com.uniflow.app.feature.settings
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.uniflow.app.R
+import com.uniflow.app.core.designsystem.component.PrimaryButton
+import com.uniflow.app.core.designsystem.component.SecondaryButton
+import com.uniflow.app.core.designsystem.theme.UniFlowTheme
+import com.uniflow.app.domain.model.BackupProblem
+import com.uniflow.app.domain.model.BackupStatus
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+data class SettingsActions(
+    val onBack: () -> Unit = {},
+    val onExport: () -> Unit = {},
+    val onRestore: () -> Unit = {},
+    val onUndoRestore: () -> Unit = {},
+    val onConfirmRestore: () -> Unit = {},
+    val onCancelRestore: () -> Unit = {},
+    val onDismissMessage: () -> Unit = {},
+)
+
+@Composable
+fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+    val status by viewModel.status.collectAsStateWithLifecycle()
+    val actionsState by viewModel.actions.collectAsStateWithLifecycle()
+    // Storage Access Framework: el usuario elige dónde guardar y qué abrir; sin permisos de almacenamiento.
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME)) { uri ->
+        viewModel.onExportDestination(uri?.toString())
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        viewModel.onRestoreSource(uri?.toString())
+    }
+    SettingsContent(
+        status = status,
+        actionsState = actionsState,
+        actions = SettingsActions(
+            onBack = onBack,
+            onExport = { exportLauncher.launch("uniflow-respaldo-${LocalDate.now()}.zip") },
+            onRestore = { restoreLauncher.launch(arrayOf(BACKUP_MIME, "application/octet-stream", "application/x-zip-compressed")) },
+            onUndoRestore = viewModel::onUndoRestore,
+            onConfirmRestore = viewModel::onConfirmRestore,
+            onCancelRestore = viewModel::onCancelRestore,
+            onDismissMessage = viewModel::dismissMessage,
+        ),
+    )
+}
+
+private const val BACKUP_MIME = "application/zip"
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsContent(status: BackupStatus?, actionsState: SettingsActionsState, actions: SettingsActions, modifier: Modifier = Modifier) {
+    val spacing = UniFlowTheme.spacing
+    val formatter = rememberDateTimeFormatter()
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = actions.onBack) {
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(spacing.md),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Card(Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()) {
+                Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                    BackupSection(status, actionsState, actions, formatter)
+                }
+            }
+        }
+    }
+
+    actionsState.pendingRestore?.let { pending -> ConfirmRestoreDialog(pending, actions, formatter) }
+    actionsState.message?.let { message ->
+        AlertDialog(
+            onDismissRequest = actions.onDismissMessage,
+            title = { Text(stringResource(messageTitle(message))) },
+            text = { Text(messageText(message, formatter)) },
+            confirmButton = { TextButton(onClick = actions.onDismissMessage) { Text(stringResource(R.string.dialog_accept)) } },
+        )
+    }
+}
+
+@Composable
+private fun BackupSection(status: BackupStatus?, actionsState: SettingsActionsState, actions: SettingsActions, formatter: DateTimeFormatter) {
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val enabled = actionsState.busy == null
+    Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    Text(stringResource(R.string.backup_intro), style = MaterialTheme.typography.bodyMedium)
+    if (status != null) {
+        Text(
+            status.lastBackupAt?.let { stringResource(R.string.backup_last, formatter.format(it)) } ?: stringResource(R.string.backup_never),
+            style = MaterialTheme.typography.bodyMedium,
+            color = secondary,
+        )
+    }
+    PrimaryButton(text = stringResource(R.string.backup_export), onClick = actions.onExport, enabled = enabled, modifier = Modifier.fillMaxWidth())
+    Text(stringResource(R.string.backup_not_encrypted), style = MaterialTheme.typography.bodySmall, color = secondary)
+
+    Text(
+        stringResource(R.string.backup_restore_title),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = UniFlowTheme.spacing.sm).semantics { heading() },
+    )
+    Text(stringResource(R.string.backup_restore_intro), style = MaterialTheme.typography.bodyMedium)
+    SecondaryButton(text = stringResource(R.string.backup_restore), onClick = actions.onRestore, enabled = enabled, modifier = Modifier.fillMaxWidth())
+    if (status?.canUndoRestore == true) {
+        SecondaryButton(text = stringResource(R.string.backup_undo), onClick = actions.onUndoRestore, enabled = enabled, modifier = Modifier.fillMaxWidth())
+    }
+
+    actionsState.busy?.let { busy ->
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+        Text(
+            stringResource(
+                when (busy) {
+                    SettingsBusy.EXPORTING -> R.string.backup_busy_exporting
+                    SettingsBusy.CHECKING -> R.string.backup_busy_checking
+                    SettingsBusy.RESTARTING -> R.string.backup_busy_restarting
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+@Composable
+private fun ConfirmRestoreDialog(pending: PendingRestore, actions: SettingsActions, formatter: DateTimeFormatter) {
+    val summary = pending.summary
+    AlertDialog(
+        onDismissRequest = actions.onCancelRestore,
+        title = { Text(stringResource(if (pending.isUndo) R.string.backup_confirm_undo_title else R.string.backup_confirm_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(UniFlowTheme.spacing.xs)) {
+                summary.createdAt?.let { Text(stringResource(R.string.backup_summary_created, formatter.format(it))) }
+                summary.appVersion?.let { Text(stringResource(R.string.backup_summary_app, it)) }
+                Text(
+                    listOf(
+                        pluralStringResource(R.plurals.backup_summary_programs, summary.programs, summary.programs),
+                        pluralStringResource(R.plurals.backup_summary_periods, summary.periods, summary.periods),
+                        pluralStringResource(R.plurals.backup_summary_attempts, summary.attempts, summary.attempts),
+                    ).joinToString(" · "),
+                )
+                Text(stringResource(R.string.backup_confirm_warning), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = actions.onConfirmRestore) {
+                Text(stringResource(R.string.backup_confirm), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = actions.onCancelRestore) { Text(stringResource(R.string.dialog_cancel)) } },
+    )
+}
+
+private fun messageTitle(message: SettingsMessage): Int = when (message) {
+    is SettingsMessage.Exported -> R.string.backup_exported_title
+    SettingsMessage.ExportFailed -> R.string.backup_export_failed_title
+    is SettingsMessage.Invalid, SettingsMessage.RestoreFailed -> R.string.backup_invalid_title
+}
+
+@Composable
+private fun messageText(message: SettingsMessage, formatter: DateTimeFormatter): String = when (message) {
+    is SettingsMessage.Exported -> stringResource(R.string.backup_exported, formatter.format(message.createdAt))
+    SettingsMessage.ExportFailed -> stringResource(R.string.backup_export_failed)
+    SettingsMessage.RestoreFailed -> stringResource(R.string.backup_restore_not_started)
+    is SettingsMessage.Invalid -> stringResource(
+        when (message.problem) {
+            BackupProblem.NOT_A_BACKUP -> R.string.backup_problem_not_backup
+            BackupProblem.CORRUPT -> R.string.backup_problem_corrupt
+            BackupProblem.TOO_LARGE -> R.string.backup_problem_too_large
+            BackupProblem.NEWER_VERSION -> R.string.backup_problem_newer
+            BackupProblem.ENCRYPTED -> R.string.backup_problem_encrypted
+            BackupProblem.UNREADABLE -> R.string.backup_problem_unreadable
+        },
+    )
+}
+
+/** Fecha y hora en la zona y el idioma del teléfono. */
+@Composable
+private fun rememberDateTimeFormatter(): DateTimeFormatter {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(locale) {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).withZone(ZoneId.systemDefault())
+    }
+}

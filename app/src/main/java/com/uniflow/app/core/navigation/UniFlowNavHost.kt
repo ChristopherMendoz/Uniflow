@@ -29,6 +29,8 @@ import com.uniflow.app.feature.programs.navigation.programsScreens
 import com.uniflow.app.feature.records.navigation.navigateToAttemptForm
 import com.uniflow.app.feature.records.navigation.navigateToTransferForm
 import com.uniflow.app.feature.records.navigation.recordsScreens
+import com.uniflow.app.feature.settings.navigation.navigateToSettings
+import com.uniflow.app.feature.settings.navigation.settingsScreen
 
 /**
  * Grafo de navegación raíz de UniFlow.
@@ -67,7 +69,9 @@ fun UniFlowNavHost(
             onOpenPeriods = navController::navigateToAcademicPeriods,
             onOpenEligibility = navController::navigateToEligibility,
             onOpenPlanning = navController::navigateToPlanning,
+            onOpenSettings = navController::navigateToSettings,
         )
+        settingsScreen(onBack = { navController.popBackStack() })
         planningScreen(
             onBack = { navController.popBackStack() },
             onOpenPeriods = navController::navigateToAcademicPeriods,

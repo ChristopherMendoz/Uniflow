@@ -23,8 +23,9 @@ fun NavGraphBuilder.homeScreen(
     onOpenPeriods: () -> Unit,
     onOpenEligibility: () -> Unit,
     onOpenPlanning: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     composable<HomeRoute> {
-        HomeScreen(onOpenPrograms = onOpenPrograms, onChooseProgram = onChooseProgram, onAddProgram = onAddProgram, onOpenPlan = onOpenPlan, onOpenPeriods = onOpenPeriods, onOpenEligibility = onOpenEligibility, onOpenPlanning = onOpenPlanning)
+        HomeScreen(onOpenPrograms = onOpenPrograms, onChooseProgram = onChooseProgram, onAddProgram = onAddProgram, onOpenPlan = onOpenPlan, onOpenPeriods = onOpenPeriods, onOpenEligibility = onOpenEligibility, onOpenPlanning = onOpenPlanning, onOpenSettings = onOpenSettings)
     }
 }

@@ -82,15 +82,21 @@ import java.time.ZoneOffset
  * de uso reales, y preferencias falsas para el programa actual.
  */
 internal class CurriculumTestEnvironment(
+    /** Base en archivo (`uniflow.db`) en lugar de en memoria: para el respaldo (#52, #53). */
+    fileDatabase: Boolean = false,
     /** Permite sustituir el repositorio de períodos académicos (p. ej. para simular un borrado bloqueado). */
     wrapPeriods: (AcademicPeriodRepository) -> AcademicPeriodRepository = { it },
     /** Permite sustituir el repositorio de asociaciones (p. ej. para simular fallos). Último: admite lambda final. */
     wrapAssociations: (StudentCurriculumRepository) -> StudentCurriculumRepository = { it },
 ) {
-    val database: AppDatabase = Room.inMemoryDatabaseBuilder(
-        ApplicationProvider.getApplicationContext<Context>(),
-        AppDatabase::class.java,
-    ).build()
+    val database: AppDatabase = if (fileDatabase) {
+        Room.databaseBuilder(ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java, AppDatabase.NAME).build()
+    } else {
+        Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(),
+            AppDatabase::class.java,
+        ).build()
+    }
 
     private val io = Dispatchers.Unconfined
     private var nextId = 0

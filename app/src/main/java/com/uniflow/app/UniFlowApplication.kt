@@ -3,6 +3,8 @@ package com.uniflow.app
 import android.app.Application
 import android.util.Log
 import com.uniflow.app.core.common.dispatcher.IoDispatcher
+import com.uniflow.app.data.backup.BackupPaths
+import com.uniflow.app.data.backup.PendingRestoreApplier
 import com.uniflow.app.data.catalog.CatalogInstallResult
 import com.uniflow.app.data.catalog.CatalogInstaller
 import dagger.hilt.android.HiltAndroidApp
@@ -24,6 +26,11 @@ class UniFlowApplication : Application() {
     }
 
     override fun onCreate() {
+        // Antes de que Hilt cree nada que pueda abrir Room: una restauración confirmada sustituye la
+        // base solo sin conexiones abiertas (docs/CATALOG_AND_BACKUP.md §6). Solo se registra el
+        // tipo de error, nunca contenido.
+        runCatching { PendingRestoreApplier(BackupPaths(this)).apply() }
+            .onFailure { Log.w("UniFlowBackup", "No se pudo aplicar la restauración: ${it.javaClass.simpleName}") }
         super.onCreate()
         // Carga el catálogo incluido en la app en segundo plano: no bloquea el arranque ni el
         // onboarding, y es idempotente (si la versión ya está instalada, no hace nada). Un catálogo

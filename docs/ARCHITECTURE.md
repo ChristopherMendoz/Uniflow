@@ -136,6 +136,7 @@ UniFlow/
 ├── data/
 │   ├── local/
 │   ├── repository/
+│   ├── backup/             # respaldo ZIP y restauración segura (#51–#53)
 │   └── mapper/
 ├── feature/
 │   ├── onboarding/
@@ -150,7 +151,7 @@ UniFlow/
 │   ├── planning/           # planificación en períodos futuros (#33) y estimación de graduación (#36)
 │   ├── timetable/
 │   ├── tasks/
-│   └── settings/
+│   └── settings/           # Ajustes: respaldo y restauración (#52, #53)
 └── importengine/
     ├── documentreader/
     ├── ocr/
@@ -166,7 +167,8 @@ Los nombres pueden adaptarse a convenciones Kotlin, pero las responsabilidades d
 
 - Room es la fuente de verdad.
 - DataStore almacena preferencias simples, no relaciones académicas.
-- Archivos privados solo para temporales o adjuntos que el usuario decida conservar.
+- Archivos privados solo para temporales o adjuntos que el usuario decida conservar, y para el estado del respaldo (`files/backup/`, `files/restore/`, `CATALOG_AND_BACKUP.md` §6).
+- Una restauración confirmada se aplica en `UniFlowApplication.onCreate`, **antes** de `super.onCreate()`: así ningún componente de Hilt abre Room mientras se sustituye el archivo.
 - Utilizar UUID como identificadores estables.
 - Consultas y escrituras en dispatcher apropiado.
 - Transacciones para operaciones que afectan múltiples tablas. Dentro de un DAO se usa `@Transaction`; para operaciones de dominio que abarcan varios repositorios, `TransactionRunner` (`domain/common`, implementado con `RoomDatabase.withTransaction`). Las llamadas a los repositorios dentro del bloque participan en la misma transacción aunque cambien de dispatcher.

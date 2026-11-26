@@ -185,6 +185,8 @@ Aceptación:
 - Un archivo corrupto se rechaza sin destruir datos actuales.
 - El usuario entiende si la restauración reemplaza o combina información.
 
+Estado: exportación, manifiesto, validación, restauración segura y compatibilidad de versiones implementados (#51–#53); falta el cifrado opcional (#54).
+
 ## Fase 10 — Calidad y preparación de lanzamiento
 
 - Accesibilidad y consistencia visual.

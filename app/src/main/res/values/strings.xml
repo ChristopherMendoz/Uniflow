@@ -534,4 +534,59 @@
     <string name="graduation_simulated_title">Período simulado %1$d</string>
     <string name="graduation_simulated_title_with">Período simulado %1$d (%2$s)</string>
     <string name="graduation_simulated_empty">Sin asignaturas: lo que falta no se ofrece en esta parte del año o aún no cumple sus requisitos.</string>
+    <!-- Ajustes y respaldo (#52, #53) -->
+    <string name="home_open_settings">Ajustes y respaldo</string>
+    <string name="settings_title">Ajustes</string>
+    <string name="backup_title">Respaldo</string>
+    <string name="backup_intro">Tus datos se guardan solo en este teléfono. Si desinstalas UniFlow o borras sus datos, se pierden. Exporta un respaldo de vez en cuando y guárdalo fuera del teléfono, por ejemplo en Drive o en tu computadora.</string>
+    <string name="backup_last">Último respaldo: %1$s</string>
+    <string name="backup_never">Todavía no has hecho ningún respaldo.</string>
+    <string name="backup_export">Exportar respaldo</string>
+    <string name="backup_not_encrypted">El respaldo no está cifrado: contiene tus datos académicos. Guárdalo en un lugar de confianza.</string>
+    <string name="backup_restore_title">Restaurar</string>
+    <string name="backup_restore_intro">Restaurar reemplaza todos los datos de la app por los del respaldo. Antes se guarda una copia de los actuales para que puedas volver atrás.</string>
+    <string name="backup_restore">Restaurar un respaldo</string>
+    <string name="backup_undo">Volver a los datos anteriores a la restauración</string>
+    <string name="backup_busy_exporting">Exportando el respaldo…</string>
+    <string name="backup_busy_checking">Revisando el respaldo…</string>
+    <string name="backup_busy_restarting">Reiniciando la app… Si no se abre sola, ábrela de nuevo.</string>
+    <string name="backup_confirm_title">¿Restaurar este respaldo?</string>
+    <string name="backup_confirm_undo_title">¿Volver a los datos anteriores?</string>
+    <string name="backup_summary_created">Creado: %1$s</string>
+    <string name="backup_summary_app">Versión de UniFlow: %1$s</string>
+    <plurals name="backup_summary_programs">
+        <item quantity="one">%1$d programa</item>
+        <item quantity="many">%1$d programas</item>
+        <item quantity="other">%1$d programas</item>
+    </plurals>
+    <plurals name="backup_summary_periods">
+        <item quantity="one">%1$d período</item>
+        <item quantity="many">%1$d períodos</item>
+        <item quantity="other">%1$d períodos</item>
+    </plurals>
+    <plurals name="backup_summary_attempts">
+        <item quantity="one">%1$d intento</item>
+        <item quantity="many">%1$d intentos</item>
+        <item quantity="other">%1$d intentos</item>
+    </plurals>
+    <string name="backup_confirm_warning">Se reemplazarán todos los datos actuales de la app y se reiniciará. Tus datos actuales se guardan para que puedas volver atrás.</string>
+    <string name="backup_confirm">Restaurar</string>
+    <string name="backup_exported_title">Respaldo exportado</string>
+    <string name="backup_exported">Se guardó y comprobó el respaldo del %1$s.</string>
+    <string name="backup_export_failed_title">No se pudo exportar</string>
+    <string name="backup_export_failed">No se pudo guardar el respaldo en el lugar elegido. Tus datos no cambiaron. Inténtalo de nuevo o elige otro lugar.</string>
+    <string name="backup_invalid_title">No se puede restaurar</string>
+    <string name="backup_restore_not_started">No se pudo preparar la restauración. Tus datos no cambiaron.</string>
+    <string name="backup_problem_not_backup">El archivo no es un respaldo de UniFlow. Tus datos no cambiaron.</string>
+    <string name="backup_problem_corrupt">El respaldo está dañado o incompleto. Tus datos no cambiaron.</string>
+    <string name="backup_problem_too_large">El archivo es demasiado grande para ser un respaldo de UniFlow. Tus datos no cambiaron.</string>
+    <string name="backup_problem_newer">Este respaldo es de una versión más nueva de UniFlow. Actualiza la app para restaurarlo. Tus datos no cambiaron.</string>
+    <string name="backup_problem_encrypted">Este respaldo está cifrado y esta versión de UniFlow no admite respaldos cifrados. Tus datos no cambiaron.</string>
+    <string name="backup_problem_unreadable">No se pudo leer el archivo elegido. Tus datos no cambiaron.</string>
+    <string name="restore_outcome_restored_title">Respaldo restaurado</string>
+    <string name="restore_outcome_restored">Tus datos ahora son los del respaldo. Si necesitas los anteriores, puedes volver a ellos desde Ajustes.</string>
+    <string name="restore_outcome_undone_title">Datos anteriores recuperados</string>
+    <string name="restore_outcome_undone">Volviste a los datos que tenías antes de la última restauración.</string>
+    <string name="restore_outcome_failed_title">No se pudo restaurar</string>
+    <string name="restore_outcome_failed">La restauración falló y tus datos siguen como estaban.</string>
 </resources>

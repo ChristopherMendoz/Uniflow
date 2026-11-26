@@ -155,10 +155,13 @@ Formatos objetivo:
 El flujo debe extraer, interpretar, validar y presentar los resultados para revisión antes de guardar un pensum.
 
 ### 5.9 Respaldos
-- Exportar un respaldo portable.
-- Importar y validar respaldos.
-- Advertir sobre reemplazo o combinación de información.
-- Proteger contra restauraciones parciales o corruptas.
+- Exportar un respaldo portable (#52): desde **Ajustes → Respaldo**, a la ubicación que elija el usuario (SAF). El archivo se relee para comprobarlo y se muestra la fecha del último respaldo.
+- Recordar que desinstalar la app o borrar sus datos elimina la información.
+- Importar y validar respaldos (#53): se rechaza un archivo ajeno, dañado, cifrado o de una versión más nueva sin tocar los datos actuales; uno de un esquema anterior se migra.
+- **Restaurar reemplaza todo** (decisión del usuario, 2026-11-25): no se combinan datos. Antes se muestra un resumen (fecha, programas, períodos e intentos) y se pide confirmación; la app se reinicia para aplicarla.
+- Se conserva la copia de los datos anteriores a la última restauración y se puede volver a ella desde Ajustes.
+- Proteger contra restauraciones parciales o corruptas: si algo falla al aplicarla, los datos siguen como estaban.
+- El formato 1 no se cifra: se advierte que el archivo contiene datos académicos. El cifrado opcional queda para #54.
 - La sincronización entre dispositivos no forma parte del MVP.
 
 ## 6. Reglas académicas esenciales
