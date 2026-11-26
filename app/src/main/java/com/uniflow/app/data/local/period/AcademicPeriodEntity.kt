@@ -41,4 +41,6 @@ data class AcademicPeriodEntity(
     @ColumnInfo(name = "status") val status: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    /** Parte del año (1.º/2.º semestre...); `NULL` = no aplica o sin indicar (v13, #92). */
+    @ColumnInfo(name = "term_of_year") val termOfYear: Int? = null,
 )

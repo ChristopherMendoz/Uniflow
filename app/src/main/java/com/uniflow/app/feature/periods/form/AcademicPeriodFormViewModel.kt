@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uniflow.app.domain.model.AcademicPeriod
 import com.uniflow.app.domain.model.AcademicPeriodStatus
+import com.uniflow.app.domain.model.OfferingRule
 import com.uniflow.app.domain.model.PeriodType
 import com.uniflow.app.domain.usecase.period.AcademicPeriodInput
 import com.uniflow.app.domain.usecase.period.AcademicPeriodResult
@@ -32,6 +33,8 @@ data class PeriodFormFields(
     val startDate: LocalDate? = null,
     val endDate: LocalDate? = null,
     val status: AcademicPeriodStatus = AcademicPeriodStatus.PLANNED,
+    /** Parte del año; `null` = no aplica (#92). */
+    val termOfYear: Int? = null,
 )
 
 enum class PeriodFormLoad { LOADING, READY, NOT_FOUND, ERROR }
@@ -101,7 +104,13 @@ class AcademicPeriodFormViewModel @Inject constructor(
         _uiState.update { it.copy(nameRequired = false, nameDuplicate = false) }
     }
 
-    fun onPeriodTypeChange(type: PeriodType) = editFields { it.copy(periodType = type) }
+    /** Al cambiar de tipo, una parte del año que ya no existe (p. ej. 3.º con semestres) se quita. */
+    fun onPeriodTypeChange(type: PeriodType) = editFields { fields ->
+        val terms = OfferingRule.termsPerYear(type)
+        fields.copy(periodType = type, termOfYear = fields.termOfYear?.takeIf { terms != null && it <= terms })
+    }
+
+    fun onTermOfYearChange(term: Int?) = editFields { it.copy(termOfYear = term) }
 
     fun onStatusChange(status: AcademicPeriodStatus) = editFields { it.copy(status = status) }
 
@@ -115,7 +124,7 @@ class AcademicPeriodFormViewModel @Inject constructor(
 
     fun onSave() {
         val fields = _uiState.value.fields
-        val input = AcademicPeriodInput(fields.name, fields.periodType, fields.startDate, fields.endDate, fields.status)
+        val input = AcademicPeriodInput(fields.name, fields.periodType, fields.startDate, fields.endDate, fields.status, fields.termOfYear)
         runOperation(PeriodFormFailure.SAVE) {
             when (val result = if (periodId == null) createPeriod(programId, input) else updatePeriod(periodId, input)) {
                 is AcademicPeriodResult.Success -> finish()
@@ -220,6 +229,7 @@ class AcademicPeriodFormViewModel @Inject constructor(
         savedStateHandle[KEY_START] = fields.startDate?.toEpochDay()
         savedStateHandle[KEY_END] = fields.endDate?.toEpochDay()
         savedStateHandle[KEY_STATUS] = fields.status.name
+        savedStateHandle[KEY_TERM] = fields.termOfYear
     }
 
     private fun restoreEditedFields(): PeriodFormFields? {
@@ -230,10 +240,11 @@ class AcademicPeriodFormViewModel @Inject constructor(
             startDate = savedStateHandle.get<Long>(KEY_START)?.let(LocalDate::ofEpochDay),
             endDate = savedStateHandle.get<Long>(KEY_END)?.let(LocalDate::ofEpochDay),
             status = savedStateHandle.get<String>(KEY_STATUS)?.let(AcademicPeriodStatus::valueOf) ?: AcademicPeriodStatus.PLANNED,
+            termOfYear = savedStateHandle[KEY_TERM],
         )
     }
 
-    private fun AcademicPeriod.toFields() = PeriodFormFields(name, periodType, startDate, endDate, status)
+    private fun AcademicPeriod.toFields() = PeriodFormFields(name, periodType, startDate, endDate, status, termOfYear)
 
     private companion object {
         const val KEY_EDITED = "period_form_edited"
@@ -242,5 +253,6 @@ class AcademicPeriodFormViewModel @Inject constructor(
         const val KEY_START = "period_form_start"
         const val KEY_END = "period_form_end"
         const val KEY_STATUS = "period_form_status"
+        const val KEY_TERM = "period_form_term"
     }
 }

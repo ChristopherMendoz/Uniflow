@@ -2,7 +2,9 @@ package com.uniflow.app.feature.curriculum.plan
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.uniflow.app.domain.model.AcademicPeriod
 import com.uniflow.app.domain.model.AttemptStatus
+import com.uniflow.app.domain.model.OfferingRule
 import com.uniflow.app.domain.usecase.curriculum.CreateAndAdoptEmptyCustomCurriculumUseCase
 import com.uniflow.app.domain.usecase.curriculum.CurriculumPlanState
 import com.uniflow.app.domain.usecase.curriculum.CurriculumResult
@@ -53,6 +55,8 @@ data class BulkSummaryUi(
     val skippedInProgress: List<String> = emptyList(),
     val skippedPeriodUsed: List<String> = emptyList(),
     val skippedOther: List<String> = emptyList(),
+    /** Registradas en un período que, según el plan, no les corresponde (#92): aviso, no error. */
+    val notOffered: List<String> = emptyList(),
 )
 
 /**
@@ -158,7 +162,8 @@ class CurriculumPlanViewModel @Inject constructor(
         if (_selection.value.selected.isEmpty()) return
         viewModelScope.launch {
             val periods = try {
-                observeProgramPeriods(programId).first().map { PeriodOptionUi(it.id, it.name) }
+                observeProgramPeriods(programId).first().also { list -> bulkPeriods = list.associateBy { it.id } }
+                    .map { PeriodOptionUi(it.id, it.name) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -168,6 +173,9 @@ class CurriculumPlanViewModel @Inject constructor(
             _selection.update { it.copy(form = BulkResultForm(periodOptions = periods)) }
         }
     }
+
+    /** Períodos reales cargados al abrir la hoja, para avisar de la regla de oferta. */
+    private var bulkPeriods: Map<String, AcademicPeriod> = emptyMap()
 
     fun onBulkStatusChange(status: AttemptStatus) = _selection.update { it.copy(form = it.form?.copy(status = status)) }
 
@@ -184,6 +192,8 @@ class CurriculumPlanViewModel @Inject constructor(
         val chosen = current.selected.mapNotNull { rows[it] }
         if (chosen.isEmpty()) return
         val names = chosen.associate { it.subjectId to it.name }
+        val realPeriod = form.periodId?.let(bulkPeriods::get)
+        val sectionOf = plan?.sections.orEmpty().flatMap { s -> s.subjects.map { it.subjectId to s } }.toMap()
         _selection.update { it.copy(isSaving = true, failed = false) }
         viewModelScope.launch {
             val result = try {
@@ -205,6 +215,14 @@ class CurriculumPlanViewModel @Inject constructor(
                             skippedInProgress = bulk.skippedInProgress.mapNotNull(names::get),
                             skippedPeriodUsed = bulk.skippedPeriodUsed.mapNotNull(names::get),
                             skippedOther = (bulk.skippedApproved + bulk.skippedOther).mapNotNull(names::get),
+                            notOffered = if (realPeriod == null) {
+                                emptyList()
+                            } else {
+                                bulk.registered.filter { id ->
+                                    val section = sectionOf[id]
+                                    OfferingRule.isOffered(section?.periodType, section?.curricularTerm, realPeriod) == false
+                                }.mapNotNull(names::get)
+                            },
                         ),
                     )
                 }

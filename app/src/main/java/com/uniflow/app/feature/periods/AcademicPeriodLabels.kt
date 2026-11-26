@@ -1,8 +1,11 @@
 package com.uniflow.app.feature.periods
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.uniflow.app.R
 import com.uniflow.app.domain.model.AcademicPeriodStatus
+import com.uniflow.app.domain.model.PeriodType
 
 /* Etiquetas visibles de los estados. Las claves persistidas no dependen de ellas. */
 
@@ -38,3 +41,14 @@ val AcademicPeriodStatus.quickActionRes: Int
         AcademicPeriodStatus.IN_PROGRESS -> R.string.periods_action_close
         AcademicPeriodStatus.CLOSED -> R.string.periods_action_reopen
     }
+
+/** "2.º semestre", "1.er cuatrimestre"... Solo para tipos con partes del año (OfferingRule). */
+@Composable
+fun termOfYearLabel(type: PeriodType, term: Int): String = stringResource(
+    when (type) {
+        PeriodType.QUADRIMESTER -> R.string.term_of_year_quadrimester
+        PeriodType.TRIMESTER -> R.string.term_of_year_trimester
+        else -> R.string.term_of_year_semester
+    },
+    term,
+)

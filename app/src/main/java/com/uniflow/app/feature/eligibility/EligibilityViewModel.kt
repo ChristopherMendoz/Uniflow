@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uniflow.app.domain.academicengine.Eligibility
 import com.uniflow.app.domain.model.AttemptStatus
+import com.uniflow.app.domain.model.OfferingRule
+import com.uniflow.app.domain.model.PeriodType
 import com.uniflow.app.domain.model.RequirementKind
 import com.uniflow.app.domain.usecase.eligibility.EligibilityState
 import com.uniflow.app.domain.usecase.eligibility.ObserveEligibilityUseCase
@@ -45,6 +47,9 @@ data class EligibilityRowUi(
     val alternativeCount: Int = 0,
     /** Aprobada, o con los requisitos cumplidos, gracias a una equivalencia. */
     val viaEquivalence: Boolean = false,
+    /** Parte del año en que se ofrece (#92) y tipo de período para nombrarla; `null` si no aplica. */
+    val offeredTerm: Int? = null,
+    val periodType: PeriodType? = null,
 )
 
 sealed interface EligibilityUiState {
@@ -65,15 +70,17 @@ sealed interface EligibilityUiState {
 val ELIGIBILITY_FILTERS = listOf(Eligibility.AVAILABLE, Eligibility.BLOCKED, Eligibility.IN_PROGRESS, Eligibility.APPROVED)
 
 internal fun EligibilityState.Ready.toRows(): List<EligibilityRowUi> {
-    val placed = plan.sections.flatMap { section -> section.subjects.map { it to section.period?.name } }
+    val placed = plan.sections.flatMap { section -> section.subjects.map { it to section.period } }
     val namesById = placed.associate { (subject, _) -> subject.placement.id to subject.subject.name }
-    return placed.mapNotNull { (subject, periodName) ->
+    return placed.mapNotNull { (subject, period) ->
         val result = byCurriculumSubject[subject.placement.id] ?: return@mapNotNull null
         EligibilityRowUi(
             curriculumSubjectId = subject.placement.id,
             name = subject.subject.name,
             code = subject.subject.code,
-            periodName = periodName,
+            periodName = period?.name,
+            offeredTerm = period?.let(OfferingRule::curricularTerm),
+            periodType = period?.periodType,
             eligibility = result.eligibility,
             ownStatus = result.standing.ownStatus,
             missing = result.missing.map {

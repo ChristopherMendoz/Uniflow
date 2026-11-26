@@ -48,6 +48,7 @@ import com.uniflow.app.domain.model.PeriodType
 import com.uniflow.app.feature.curriculum.editor.labelRes
 import com.uniflow.app.feature.periods.quickActionRes
 import com.uniflow.app.feature.periods.sectionRes
+import com.uniflow.app.feature.periods.termOfYearLabel
 import java.time.Instant
 import java.time.LocalDate
 
@@ -200,7 +201,10 @@ private fun PeriodCard(
         Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(period.name, style = MaterialTheme.typography.titleMedium)
             Text(
-                text = stringResource(period.periodType.labelRes),
+                text = listOfNotNull(
+                    stringResource(period.periodType.labelRes),
+                    period.termOfYear?.let { termOfYearLabel(period.periodType, it) },
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

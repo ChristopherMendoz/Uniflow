@@ -115,4 +115,19 @@ class PlanningUseCasesTest {
         assertEquals(AcademicPeriodResult.Success(Unit), env.deleteAcademicPeriod(p1))
         assertTrue(env.planned.getPlanned("prog").isEmpty())
     }
+
+    @Test
+    fun soloSePlanificaEnLaParteDelAnioQueCorresponde() = runTest {
+        // Las cuatro asignaturas del entorno están en "Semestre 1" (impar → 1.er semestre del año).
+        val second = (env.createAcademicPeriod("prog", AcademicPeriodInput("2027 – II", PeriodType.SEMESTER, termOfYear = 2)) as AcademicPeriodResult.Success).value.id
+        val first = (env.createAcademicPeriod("prog", AcademicPeriodInput("2028 – I", PeriodType.SEMESTER, termOfYear = 1)) as AcademicPeriodResult.Success).value.id
+
+        val rejected = plan(second, "Matemática") as PlanningResult.Success
+        assertEquals(listOf(subjects.getValue("Matemática")), rejected.value.skippedNotOffered)
+        assertTrue((plan(first, "Matemática") as PlanningResult.Success).value.added.isNotEmpty())
+
+        val ready = env.observePlanning().await { (it as? PlanningState.Ready)?.periods?.size == 2 } as PlanningState.Ready
+        assertTrue("El 2.º semestre no ofrece asignaturas del Semestre 1", ready.periods.first { it.period.id == second }.offered.isEmpty())
+        assertTrue(ready.periods.first { it.period.id == first }.offered.isNotEmpty())
+    }
 }

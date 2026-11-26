@@ -404,7 +404,7 @@
     <string name="planning_warning_planned_earlier">planificada antes, para %1$s</string>
     <string name="planning_warning_planned_not_earlier">planificada para %1$s, que no es un período anterior</string>
     <string name="planning_sheet_title">Añadir a %1$s</string>
-    <string name="planning_no_candidates">No quedan asignaturas por planificar: las demás están aprobadas, en curso o ya planificadas.</string>
+    <string name="planning_no_candidates">No quedan asignaturas por planificar en este período: las demás están aprobadas, en curso, ya planificadas o no se ofrecen en esta parte del año.</string>
     <plurals name="planning_save">
         <item quantity="one">Planificar %1$d asignatura</item>
         <item quantity="many">Planificar %1$d asignaturas</item>
@@ -416,9 +416,9 @@
         <item quantity="other">Se planificaron %1$d asignaturas.</item>
     </plurals>
     <plurals name="planning_skipped">
-        <item quantity="one">Se omitió %1$d porque ya estaba aprobada, en curso o planificada.</item>
-        <item quantity="many">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas.</item>
-        <item quantity="other">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas.</item>
+        <item quantity="one">Se omitió %1$d porque ya estaba aprobada, en curso o planificada, o no se ofrece en este período.</item>
+        <item quantity="many">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, o no se ofrecen en este período.</item>
+        <item quantity="other">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, o no se ofrecen en este período.</item>
     </plurals>
     <string name="planning_failed">No se pudo guardar la planificación. Inténtalo de nuevo.</string>
     <string name="planning_no_periods_title">No tienes períodos futuros</string>
@@ -430,4 +430,18 @@
         <item quantity="many">También se quitarán %1$d asignaturas planificadas en él.</item>
         <item quantity="other">También se quitarán %1$d asignaturas planificadas en él.</item>
     </plurals>
+
+    <!-- Parte del año y oferta de asignaturas (#92) -->
+    <string name="term_of_year_semester">%1$d.º semestre del año</string>
+    <string name="term_of_year_quadrimester">%1$d.º cuatrimestre del año</string>
+    <string name="term_of_year_trimester">%1$d.º trimestre del año</string>
+    <string name="period_form_term_label">Parte del año</string>
+    <string name="period_form_term_none">No aplica (verano, intensivo…)</string>
+    <string name="period_form_term_hint">Decide qué asignaturas se ofrecen en este período: con semestres, las del Semestre I, III, V… del plan se cursan en el 1.º semestre del año y las del II, IV, VI… en el 2.º.</string>
+    <string name="planning_offered_hint">Solo se muestran las que se ofrecen en el %1$s según el plan.</string>
+    <string name="planning_not_offered">No se ofrece en esta parte del año según el plan.</string>
+    <string name="attempt_form_period_not_offered_short">No corresponde según el plan</string>
+    <string name="attempt_form_period_not_offered">⚠ Según el plan, esta asignatura no se ofrece en esta parte del año. Puedes registrarlo igual si tu universidad lo permitió.</string>
+    <string name="eligibility_offered_in">Se ofrece en el %1$s</string>
+    <string name="plan_bulk_not_offered">Atención: según el plan, estas no se ofrecen en la parte del año del período elegido (se registraron igual): %1$s.</string>
 </resources>

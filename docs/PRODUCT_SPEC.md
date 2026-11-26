@@ -105,6 +105,12 @@ Reglas de los intentos (decididas el 2026-11-25):
   - nunca las aprobadas o en curso;
   - las bloqueadas se permiten con una advertencia que indica qué requisito falta y si está planificado antes;
   - planificar no registra intentos.
+- **Oferta según la parte del año (#92).** Cada período real indica qué parte del año ocupa (1.º o 2.º semestre, 1.º a 3.º cuatrimestre, 1.º a 4.º trimestre) o «No aplica» (verano, intensivos). Cada período del plan ocupa la parte que le toca por su orden: con semestres, los impares (I, III, V…) en el 1.º y los pares en el 2.º.
+  - **Planificación:** solo se ofrecen en cada período las asignaturas de su parte del año.
+  - **Registro de intentos:** se avisa si el período no corresponde, pero se permite, porque la universidad pudo hacer una excepción.
+  - **«¿Qué puedo cursar?»:** indica en qué parte del año se ofrece cada asignatura.
+  - La regla no se aplica si el plan y el período usan tipos distintos, si el plan es por años, bloques u «otro», o si el período real no indica su parte del año.
+  - Supuesto: el período I del plan cae en la 1.ª parte del año.
 - Detectar conflictos o reglas incumplidas y explicar su causa.
 - Permitir excepciones manuales documentadas.
 - Simular cargas y escenarios de avance.

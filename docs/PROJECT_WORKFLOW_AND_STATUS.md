@@ -243,9 +243,10 @@ Por tanto:
   - #29: motor de requisitos AND/OR (`domain/academicengine`), con equivalencias y explicación de cada bloqueo.
   - #32: pantalla «¿Qué puedo cursar?» con las asignaturas disponibles, bloqueadas (y qué falta), en curso y aprobadas.
   - #33: planificación de asignaturas en períodos futuros, con advertencias de requisitos (esquema v12).
+  - #92: oferta de asignaturas según la parte del año del período (esquema v13).
   - Validación de IDs de período únicos en todo el catálogo, para admitir varios planes de una misma carrera.
 - **Decisión de producto (2026-11-25):** UniFlow no registra calificaciones ni calcula promedios; cada intento guarda solo su resultado. Se descartan #23 y #30.
-- **Esquema Room actual:** v12. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
+- **Esquema Room actual:** v13. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
 - **Validación:**
   - Cada PR se valida con `testDebugUnitTest`, `assembleDebug` y `lintDebug` desde un clon limpio y sin caché.
   - La app se instaló y abrió en un dispositivo físico (Android 16) con el onboarding de #8. La revisión manual completa en dispositivo y con TalkBack sigue pendiente.
