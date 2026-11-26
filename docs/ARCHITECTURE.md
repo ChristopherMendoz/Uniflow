@@ -145,6 +145,7 @@ UniFlow/
 │   ├── curriculum/
 │   ├── periods/            # períodos académicos reales (#24)
 │   ├── records/            # intentos y estados académicos (#26)
+│   ├── eligibility/        # «¿Qué puedo cursar?» con el motor de requisitos (#32)
 │   ├── import/
 │   ├── planner/
 │   ├── timetable/
