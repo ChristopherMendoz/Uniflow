@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -192,7 +193,15 @@ fun AcademicPeriodFormContent(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text(stringResource(R.string.period_form_delete_title)) },
-            text = { Text(stringResource(R.string.period_form_delete_message, state.fields.name)) },
+            text = {
+                val base = stringResource(R.string.period_form_delete_message, state.fields.name)
+                val planned = if (state.plannedCount > 0) {
+                    " " + pluralStringResource(R.plurals.period_form_delete_planned, state.plannedCount, state.plannedCount)
+                } else {
+                    ""
+                }
+                Text(base + planned)
+            },
             confirmButton = {
                 TextButton(onClick = { showDeleteDialog = false; actions.onDelete() }) {
                     Text(stringResource(R.string.editor_delete_confirm), color = MaterialTheme.colorScheme.error)

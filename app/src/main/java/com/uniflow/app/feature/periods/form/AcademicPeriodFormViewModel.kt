@@ -13,6 +13,7 @@ import com.uniflow.app.domain.usecase.period.CreateAcademicPeriodUseCase
 import com.uniflow.app.domain.usecase.period.DeleteAcademicPeriodUseCase
 import com.uniflow.app.domain.usecase.period.GetAcademicPeriodUseCase
 import com.uniflow.app.domain.usecase.period.UpdateAcademicPeriodUseCase
+import com.uniflow.app.domain.usecase.planning.CountPlannedInPeriodUseCase
 import com.uniflow.app.feature.periods.navigation.AcademicPeriodFormRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -53,6 +54,8 @@ data class PeriodFormUiState(
     val isSaving: Boolean = false,
     val failure: PeriodFormFailure? = null,
     val hasUnsavedChanges: Boolean = false,
+    /** Asignaturas planificadas en el período: se quitan si se elimina (#33). */
+    val plannedCount: Int = 0,
     /** Guardado o eliminado: la pantalla debe cerrarse. */
     val finished: Boolean = false,
 )
@@ -67,6 +70,7 @@ class AcademicPeriodFormViewModel @Inject constructor(
     private val createPeriod: CreateAcademicPeriodUseCase,
     private val updatePeriod: UpdateAcademicPeriodUseCase,
     private val deletePeriod: DeleteAcademicPeriodUseCase,
+    private val countPlanned: CountPlannedInPeriodUseCase,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -184,7 +188,17 @@ class AcademicPeriodFormViewModel @Inject constructor(
             }
             initialFields = period.toFields()
             val fields = restoreEditedFields() ?: initialFields
-            _uiState.update { it.copy(load = PeriodFormLoad.READY, fields = fields, hasUnsavedChanges = fields != initialFields) }
+            // Si no se puede contar, el aviso simplemente no se muestra: no impide editar.
+            val planned = try {
+                countPlanned(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                0
+            }
+            _uiState.update {
+                it.copy(load = PeriodFormLoad.READY, fields = fields, hasUnsavedChanges = fields != initialFields, plannedCount = planned)
+            }
         }
     }
 

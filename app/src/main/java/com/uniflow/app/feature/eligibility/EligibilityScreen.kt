@@ -257,7 +257,7 @@ private fun missingText(condition: MissingConditionUi): String {
 
 /** Icono y texto de la elegibilidad; TalkBack lo lee como un solo texto. */
 @Composable
-private fun EligibilityLabel(eligibility: Eligibility) {
+fun EligibilityLabel(eligibility: Eligibility) {
     val label = stringResource(eligibility.labelRes)
     val color = eligibility.color()
     Row(

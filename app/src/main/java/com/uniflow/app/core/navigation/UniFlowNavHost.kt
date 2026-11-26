@@ -20,6 +20,8 @@ import com.uniflow.app.feature.periods.navigation.academicPeriodScreens
 import com.uniflow.app.feature.periods.navigation.navigateToAcademicPeriodForm
 import com.uniflow.app.feature.periods.navigation.navigateToAcademicPeriods
 import com.uniflow.app.feature.onboarding.navigation.onboardingScreen
+import com.uniflow.app.feature.planning.navigation.navigateToPlanning
+import com.uniflow.app.feature.planning.navigation.planningScreen
 import com.uniflow.app.feature.programs.navigation.navigateToActiveProgramPicker
 import com.uniflow.app.feature.programs.navigation.navigateToProgramForm
 import com.uniflow.app.feature.programs.navigation.navigateToProgramList
@@ -63,6 +65,11 @@ fun UniFlowNavHost(
             onOpenPlan = navController::navigateToCurriculumPlan,
             onOpenPeriods = navController::navigateToAcademicPeriods,
             onOpenEligibility = navController::navigateToEligibility,
+            onOpenPlanning = navController::navigateToPlanning,
+        )
+        planningScreen(
+            onBack = { navController.popBackStack() },
+            onOpenPeriods = navController::navigateToAcademicPeriods,
         )
         eligibilityScreen(
             onBack = { navController.popBackStack() },

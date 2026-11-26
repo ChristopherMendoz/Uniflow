@@ -1,0 +1,118 @@
+package com.uniflow.app.domain.usecase.planning
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.uniflow.app.domain.academicengine.Eligibility
+import com.uniflow.app.domain.model.AcademicPeriodStatus
+import com.uniflow.app.domain.model.AttemptStatus
+import com.uniflow.app.domain.model.PeriodType
+import com.uniflow.app.domain.model.RequirementKind
+import com.uniflow.app.domain.usecase.period.AcademicPeriodInput
+import com.uniflow.app.domain.usecase.period.AcademicPeriodResult
+import com.uniflow.app.domain.usecase.record.AttemptInput
+import com.uniflow.app.testing.CurriculumTestEnvironment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class PlanningUseCasesTest {
+
+    private lateinit var env: CurriculumTestEnvironment
+    private val subjects = mutableMapOf<String, String>()
+    private val placements = mutableMapOf<String, String>()
+
+    @Before
+    fun setUp() = runTest {
+        env = CurriculumTestEnvironment()
+        env.createProfileAndProgram("prog")
+        env.selectProgram("prog")
+        val version = env.adoptEmptyCurriculum("prog")
+        val s1 = env.period(version, "Semestre 1")
+        listOf("Programación I", "Programación II", "Matemática", "Física").forEach { name ->
+            val placement = env.subject(version, s1, name)
+            placements[name] = placement
+            subjects[name] = env.curricula.getPlacedSubject(placement)!!.subject.id
+        }
+        env.requirement(placements.getValue("Programación II"), placements.getValue("Programación I") to RequirementKind.PASSED)
+    }
+
+    @After
+    fun tearDown() = env.close()
+
+    private suspend fun <T> Flow<T>.await(predicate: (T) -> Boolean): T =
+        withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }
+
+    private suspend fun period(name: String, status: AcademicPeriodStatus = AcademicPeriodStatus.PLANNED): String =
+        (env.createAcademicPeriod("prog", AcademicPeriodInput(name, PeriodType.SEMESTER, status = status)) as AcademicPeriodResult.Success).value.id
+
+    private suspend fun plan(periodId: String, vararg names: String) =
+        env.planSubjects("prog", periodId, names.map(subjects::getValue))
+
+    @Test
+    fun planificar_omiteAprobadasEnCursoYYaPlanificadas_ySinTocarElHistorial() = runTest {
+        val p1 = period("2027 – I")
+        env.registerAttempt("prog", subjects.getValue("Matemática"), AttemptInput(status = AttemptStatus.PASSED))
+        env.registerAttempt("prog", subjects.getValue("Física"), AttemptInput(status = AttemptStatus.IN_PROGRESS))
+        plan(p1, "Programación I")
+
+        val result = plan(p1, "Programación I", "Programación II", "Matemática", "Física") as PlanningResult.Success
+        assertEquals(listOf(subjects.getValue("Programación II")), result.value.added)
+        assertEquals(listOf(subjects.getValue("Programación I")), result.value.skippedAlreadyPlanned)
+        assertEquals(listOf(subjects.getValue("Matemática")), result.value.skippedApproved)
+        assertEquals(listOf(subjects.getValue("Física")), result.value.skippedInProgress)
+
+        assertEquals(2, env.planned.getPlanned("prog").size)
+        assertNull("Planificar no crea intentos", env.records.getHistory("prog", subjects.getValue("Programación II")))
+    }
+
+    @Test
+    fun soloSePlanificaEnPeriodosPlanificados() = runTest {
+        val current = period("2026 – II", AcademicPeriodStatus.IN_PROGRESS)
+        assertEquals(PlanningResult.PeriodNotPlannable, plan(current, "Programación I"))
+        assertEquals(PlanningResult.PeriodNotPlannable, plan("no-existe", "Programación I"))
+    }
+
+    @Test
+    fun observar_advierteRequisitosYSiEstanPlanificadosAntes() = runTest {
+        val p1 = period("2027 – I")
+        val p2 = period("2027 – II")
+        plan(p1, "Programación I")
+        plan(p2, "Programación II")
+
+        val ready = env.observePlanning().await { (it as? PlanningState.Ready)?.periods?.sumOf { p -> p.entries.size } == 2 } as PlanningState.Ready
+        assertEquals(listOf("2027 – I", "2027 – II"), ready.periods.map { it.period.name })
+        val prog2 = ready.periods[1].entries.single()
+        assertEquals(Eligibility.BLOCKED, prog2.eligibility)
+        val warning = prog2.warnings.single()
+        assertEquals("Programación I", warning.requiredName)
+        assertEquals("2027 – I", warning.requiredPlannedIn)
+        assertTrue(warning.requiredPlannedEarlier)
+        assertEquals(setOf("Matemática", "Física"), ready.candidates.map { it.name }.toSet())
+    }
+
+    @Test
+    fun quitarYContarPorPeriodo() = runTest {
+        val p1 = period("2027 – I")
+        plan(p1, "Programación I", "Matemática")
+        assertEquals(2, env.countPlannedInPeriod(p1))
+
+        val id = env.planned.getPlanned("prog").first().id
+        assertEquals(PlanningResult.Success(Unit), env.removePlanned(id))
+        assertEquals(PlanningResult.NotFound, env.removePlanned(id))
+        assertEquals(1, env.countPlannedInPeriod(p1))
+
+        // Borrar el período quita su planificación.
+        assertEquals(AcademicPeriodResult.Success(Unit), env.deleteAcademicPeriod(p1))
+        assertTrue(env.planned.getPlanned("prog").isEmpty())
+    }
+}
