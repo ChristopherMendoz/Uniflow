@@ -147,7 +147,7 @@ UniFlow/
 │   ├── records/            # intentos y estados académicos (#26)
 │   ├── eligibility/        # «¿Qué puedo cursar?» con el motor de requisitos (#32)
 │   ├── import/
-│   ├── planning/           # planificación en períodos futuros (#33)
+│   ├── planning/           # planificación en períodos futuros (#33) y estimación de graduación (#36)
 │   ├── timetable/
 │   ├── tasks/
 │   └── settings/

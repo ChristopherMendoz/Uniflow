@@ -117,7 +117,11 @@ Reglas de los intentos (decididas el 2026-11-25):
 - Detectar conflictos o reglas incumplidas y explicar su causa.
 - ~~Permitir excepciones manuales documentadas.~~ Descartado (#34): no hay excepciones; siempre deben cumplirse prerrequisitos y correquisitos.
 - Simular cargas y escenarios de avance.
-- Estimar graduación solo cuando existan datos suficientes; mostrar supuestos y advertir que es una estimación.
+- Estimar graduación solo cuando existan datos suficientes; mostrar supuestos y advertir que es una estimación (#36). Se muestra en Planificación:
+  - **Resultado:** cuántos períodos faltan y en cuál terminarías («2.º semestre de 2029»). El año sale de las fechas del último período con parte del año indicada; sin fechas, solo la parte del año.
+  - **Datos insuficientes:** sin carga máxima no estima y la pide; si el plan va por semestres, cuatrimestres o trimestres y ningún período indica su parte del año, pide indicarla. Si alguna asignatura no se podría cursar nunca (requisitos u oferta), lo dice en vez de estimar.
+  - **Escenario:** cuenta primero los períodos «planificados» con asignaturas, tal como están (los vacíos no cuentan); después simula períodos regulares seguidos, sin veranos ni intensivos.
+  - **Supuestos visibles:** se aprueba todo a la primera, incluido lo que está en curso; cada período simulado lleva hasta la carga máxima de lo que cumple requisitos y se ofrece en esa parte del año (#92); se priorizan las asignaturas de los primeros períodos del plan.
 
 ### 5.5 Horarios
 - Vista semanal.

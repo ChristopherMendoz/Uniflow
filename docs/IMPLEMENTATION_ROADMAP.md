@@ -125,6 +125,7 @@ Aceptación:
 - El motor explica por qué una materia está o no disponible.
 - La planificación no modifica el historial real.
 - Una asignatura solo se planifica si sus requisitos se cumplen o están planificados antes; no hay excepciones.
+- La estimación de graduación muestra sus supuestos y no estima sin datos suficientes.
 
 ## Fase 6 — Horarios
 
