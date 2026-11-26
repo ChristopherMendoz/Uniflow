@@ -99,7 +99,12 @@ Reglas de los intentos (decididas el 2026-11-25):
 ### 5.4 Planificación curricular
 - Consultar materias pendientes y disponibles.
 - Evaluar prerrequisitos.
-- Planificar asignaturas en períodos futuros.
+- Planificar asignaturas en períodos futuros (#33):
+  - solo en períodos «planificados»;
+  - una vez por asignatura;
+  - nunca las aprobadas o en curso;
+  - las bloqueadas se permiten con una advertencia que indica qué requisito falta y si está planificado antes;
+  - planificar no registra intentos.
 - Detectar conflictos o reglas incumplidas y explicar su causa.
 - Permitir excepciones manuales documentadas.
 - Simular cargas y escenarios de avance.

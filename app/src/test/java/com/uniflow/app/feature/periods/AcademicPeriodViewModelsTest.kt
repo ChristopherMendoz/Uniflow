@@ -124,6 +124,7 @@ class AcademicPeriodViewModelsTest {
         env.createAcademicPeriod,
         env.updateAcademicPeriod,
         env.deleteAcademicPeriod,
+        env.countPlannedInPeriod,
         SavedStateHandle(mapOf(AcademicPeriodFormRoute.ARG_PROGRAM_ID to program, AcademicPeriodFormRoute.ARG_PERIOD_ID to periodId)),
     )
 
@@ -201,7 +202,7 @@ class AcademicPeriodViewModelsTest {
             blocking.createProfileAndProgram("prog")
             val period = (blocking.createAcademicPeriod("prog", AcademicPeriodInput("2026 – I", PeriodType.SEMESTER)) as AcademicPeriodResult.Success).value
             val vm = AcademicPeriodFormViewModel(
-                blocking.getAcademicPeriod, blocking.createAcademicPeriod, blocking.updateAcademicPeriod, blocking.deleteAcademicPeriod,
+                blocking.getAcademicPeriod, blocking.createAcademicPeriod, blocking.updateAcademicPeriod, blocking.deleteAcademicPeriod, blocking.countPlannedInPeriod,
                 SavedStateHandle(mapOf(AcademicPeriodFormRoute.ARG_PROGRAM_ID to "prog", AcademicPeriodFormRoute.ARG_PERIOD_ID to period.id)),
             )
             vm.uiState.await { it.load == PeriodFormLoad.READY }
@@ -220,11 +221,11 @@ class AcademicPeriodViewModelsTest {
     @Test
     fun formulario_restauraLoEscritoTrasRecrearElProceso() = runTest {
         val handle = SavedStateHandle(mapOf(AcademicPeriodFormRoute.ARG_PROGRAM_ID to "prog"))
-        val first = AcademicPeriodFormViewModel(env.getAcademicPeriod, env.createAcademicPeriod, env.updateAcademicPeriod, env.deleteAcademicPeriod, handle)
+        val first = AcademicPeriodFormViewModel(env.getAcademicPeriod, env.createAcademicPeriod, env.updateAcademicPeriod, env.deleteAcademicPeriod, env.countPlannedInPeriod, handle)
         first.onNameChange("Borrador")
         first.onStatusChange(AcademicPeriodStatus.CLOSED)
 
-        val restored = AcademicPeriodFormViewModel(env.getAcademicPeriod, env.createAcademicPeriod, env.updateAcademicPeriod, env.deleteAcademicPeriod, handle)
+        val restored = AcademicPeriodFormViewModel(env.getAcademicPeriod, env.createAcademicPeriod, env.updateAcademicPeriod, env.deleteAcademicPeriod, env.countPlannedInPeriod, handle)
         assertEquals("Borrador", restored.uiState.value.fields.name)
         assertEquals(AcademicPeriodStatus.CLOSED, restored.uiState.value.fields.status)
         assertTrue(restored.uiState.value.hasUnsavedChanges)

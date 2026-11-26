@@ -161,12 +161,11 @@ No se modelan calificaciones: ni nota final por intento, ni escalas, ni nota mí
 `PlannedCourse`
 - `id`
 - `studentProgramId`
-- `academicPeriodId?`
-- `curriculumSubjectId?`
-- `subjectId?`
-- `status`
-- `priority?`
-- `notes?`
+- `academicPeriodId`
+- `subjectId`
+- `createdAt`
+
+Implementado en la versión 12 (§8), simplificado: sin estado, prioridad ni notas hasta que se necesiten. Va ligado a la **asignatura**, como el historial.
 
 La planificación no representa una inscripción oficial. No convertirla automáticamente en intento cursado.
 
@@ -544,6 +543,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 9 | `catalog_revision` (issue #21) | `Migration8To9`: crea la tabla vacía; no modifica las existentes |
 | 10 | `academic_period` (issue #24) | `Migration9To10`: crea la tabla vacía y su índice; no modifica las existentes |
 | 11 | `academic_record` y `course_attempt` (issue #25) | `Migration10To11`: crea las dos tablas vacías y sus índices; las asignaturas quedan pendientes |
+| 12 | `planned_course` (issue #33) | `Migration11To12`: crea la tabla vacía y sus índices; no modifica las existentes |
 
 ### Versión 1
 
@@ -776,3 +776,20 @@ Implementación:
 - **Pertenencia:** el período debe ser del mismo programa y una asignatura personal solo admite registros de su programa. Una asignatura del catálogo tiene un registro independiente en cada programa.
 - **Interfaz (#26):** el detalle de cada asignatura muestra el estado consolidado y el historial, y desde ahí se registra o corrige un intento. El plan muestra el estado de las asignaturas cursadas (`CurriculumPlan.recordStatusBySubject`, por ID de asignatura). El formulario solo ofrece las opciones válidas: reprobada o retirada en un intento anterior, y solo los períodos del programa que no use otro intento.
 - **Registro de varias asignaturas a la vez:** `RegisterAttemptsInBulkUseCase` aplica `RegisterAttemptUseCase` a cada una dentro de una sola transacción y clasifica las omitidas: en curso, ya aprobadas, período ya usado y otras. Si el período no es del programa, no registra ninguna. Lo usa el modo de selección del plan.
+
+### Versión 12
+
+Planificación de asignaturas en períodos futuros (§3.7).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `planned_course` | `id`, `student_program_id`, `academic_period_id`, `subject_id`, `created_at` | FK programa `RESTRICT`; período y asignatura `CASCADE`. `UNIQUE(student_program_id, subject_id)`; índices en `academic_period_id` y `subject_id` |
+
+Implementación:
+
+- **Es una intención, no historial.** Planificar nunca crea intentos. Borrar el período o la asignatura borra su planificación (`CASCADE`, decisión del usuario), y el formulario de período avisa cuántas asignaturas planificadas se quitarán.
+- **Reglas** (`domain/usecase/planning`):
+  - solo se planifica en períodos con estado `planned`;
+  - una asignatura se planifica una vez por programa;
+  - se omiten las aprobadas y las que tienen un intento en curso.
+- **Advertencias:** se pueden planificar asignaturas bloqueadas. `ObservePlanningUseCase` usa el motor de #29 para indicar qué requisito falta y si está planificado en un período anterior.

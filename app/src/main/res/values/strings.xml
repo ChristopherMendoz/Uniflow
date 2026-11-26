@@ -384,4 +384,50 @@
     <string name="eligibility_empty_message">Revisa las otras pestañas. Las listas se actualizan al registrar intentos desde cada asignatura.</string>
     <string name="eligibility_no_plan">Crea o adopta un plan de estudios para ver qué asignaturas puedes cursar.</string>
     <string name="eligibility_error">No se pudo calcular qué asignaturas puedes cursar.</string>
+
+    <!-- Planificación (#33) -->
+    <string name="home_open_planning">Planificación</string>
+    <string name="planning_title">Planificación</string>
+    <string name="planning_intro">Planifica qué asignaturas cursarás en tus períodos futuros. Es solo una guía: no registra intentos ni cambia tu historial.</string>
+    <plurals name="planning_count">
+        <item quantity="one">%1$d asignatura planificada</item>
+        <item quantity="many">%1$d asignaturas planificadas</item>
+        <item quantity="other">%1$d asignaturas planificadas</item>
+    </plurals>
+    <string name="planning_add">Añadir asignaturas</string>
+    <string name="planning_remove">Quitar %1$s de la planificación</string>
+    <string name="planning_period_not_planned">Este período ya no está «Planificado». Registra los intentos de lo que estés cursando y quita lo que ya no aplique.</string>
+    <string name="planning_already_registered">Ya la registraste: puedes quitarla de la planificación.</string>
+    <string name="planning_outside_plan">Asignatura fuera del plan actual</string>
+    <string name="planning_warning_passed">Falta aprobar %1$s</string>
+    <string name="planning_warning_taken">Falta haber cursado %1$s</string>
+    <string name="planning_warning_planned_earlier">planificada antes, para %1$s</string>
+    <string name="planning_warning_planned_not_earlier">planificada para %1$s, que no es un período anterior</string>
+    <string name="planning_sheet_title">Añadir a %1$s</string>
+    <string name="planning_no_candidates">No quedan asignaturas por planificar: las demás están aprobadas, en curso o ya planificadas.</string>
+    <plurals name="planning_save">
+        <item quantity="one">Planificar %1$d asignatura</item>
+        <item quantity="many">Planificar %1$d asignaturas</item>
+        <item quantity="other">Planificar %1$d asignaturas</item>
+    </plurals>
+    <plurals name="planning_added">
+        <item quantity="one">Se planificó %1$d asignatura.</item>
+        <item quantity="many">Se planificaron %1$d asignaturas.</item>
+        <item quantity="other">Se planificaron %1$d asignaturas.</item>
+    </plurals>
+    <plurals name="planning_skipped">
+        <item quantity="one">Se omitió %1$d porque ya estaba aprobada, en curso o planificada.</item>
+        <item quantity="many">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas.</item>
+        <item quantity="other">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas.</item>
+    </plurals>
+    <string name="planning_failed">No se pudo guardar la planificación. Inténtalo de nuevo.</string>
+    <string name="planning_no_periods_title">No tienes períodos futuros</string>
+    <string name="planning_no_periods_message">Crea un período con estado «Planificado» (por ejemplo «2027 – I semestre») para planificar qué asignaturas cursarás.</string>
+    <string name="planning_no_plan">Crea o adopta un plan de estudios para planificar asignaturas.</string>
+    <string name="planning_error">No se pudo leer tu planificación.</string>
+    <plurals name="period_form_delete_planned">
+        <item quantity="one">También se quitará %1$d asignatura planificada en él.</item>
+        <item quantity="many">También se quitarán %1$d asignaturas planificadas en él.</item>
+        <item quantity="other">También se quitarán %1$d asignaturas planificadas en él.</item>
+    </plurals>
 </resources>

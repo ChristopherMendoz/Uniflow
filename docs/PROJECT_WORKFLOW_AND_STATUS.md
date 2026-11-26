@@ -242,16 +242,17 @@ Por tanto:
   - #28: avance del programa por asignaturas en el inicio. UniFlow deja de manejar créditos; sus columnas quedan sin uso.
   - #29: motor de requisitos AND/OR (`domain/academicengine`), con equivalencias y explicación de cada bloqueo.
   - #32: pantalla «¿Qué puedo cursar?» con las asignaturas disponibles, bloqueadas (y qué falta), en curso y aprobadas.
+  - #33: planificación de asignaturas en períodos futuros, con advertencias de requisitos (esquema v12).
   - Validación de IDs de período únicos en todo el catálogo, para admitir varios planes de una misma carrera.
 - **Decisión de producto (2026-11-25):** UniFlow no registra calificaciones ni calcula promedios; cada intento guarda solo su resultado. Se descartan #23 y #30.
-- **Esquema Room actual:** v11. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
+- **Esquema Room actual:** v12. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
 - **Validación:**
   - Cada PR se valida con `testDebugUnitTest`, `assembleDebug` y `lintDebug` desde un clon limpio y sin caché.
   - La app se instaló y abrió en un dispositivo físico (Android 16) con el onboarding de #8. La revisión manual completa en dispositivo y con TalkBack sigue pendiente.
 - **GitHub:**
   - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.
   - Las issues con `status: needs-decision` requieren una decisión del usuario.
-- **Siguiente:** #27 (convalidaciones) o M5, con #33 (planificación de asignaturas en períodos futuros). #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
+- **Siguiente:** #27 (convalidaciones) o seguir con M5 (#34 excepciones justificadas, #35 simulación de carga). #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
 
 ### 3.3 Próximo paso de referencia
 

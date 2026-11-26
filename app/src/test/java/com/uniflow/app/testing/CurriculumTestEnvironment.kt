@@ -7,6 +7,12 @@ import com.uniflow.app.core.database.AppDatabase
 import com.uniflow.app.data.local.RoomTransactionRunner
 import com.uniflow.app.data.repository.LocalAcademicPeriodRepository
 import com.uniflow.app.data.repository.LocalAcademicRecordRepository
+import com.uniflow.app.data.repository.LocalPlannedCourseRepository
+import com.uniflow.app.domain.usecase.eligibility.ObserveEligibilityUseCase
+import com.uniflow.app.domain.usecase.planning.CountPlannedInPeriodUseCase
+import com.uniflow.app.domain.usecase.planning.ObservePlanningUseCase
+import com.uniflow.app.domain.usecase.planning.PlanSubjectsUseCase
+import com.uniflow.app.domain.usecase.planning.RemovePlannedCourseUseCase
 import com.uniflow.app.data.repository.LocalCurriculumRepository
 import com.uniflow.app.data.repository.LocalRequirementRepository
 import com.uniflow.app.data.repository.LocalStudentCurriculumRepository
@@ -135,6 +141,14 @@ internal class CurriculumTestEnvironment(
     val getAttemptContext = GetAttemptContextUseCase(programs, curricula, periods, records)
     val registerAttemptsInBulk = RegisterAttemptsInBulkUseCase(periods, registerAttempt, RoomTransactionRunner(database))
     val observeProgramPeriods = ObserveProgramAcademicPeriodsUseCase(periods)
+
+    // Planificación (#33)
+    val planned = LocalPlannedCourseRepository(database.plannedCourseDao(), io)
+    val planSubjects = PlanSubjectsUseCase(periods, curricula, records, planned, RoomTransactionRunner(database), ids, clock)
+    val removePlanned = RemovePlannedCourseUseCase(planned)
+    val countPlannedInPeriod = CountPlannedInPeriodUseCase(planned)
+    val observeEligibility = ObserveEligibilityUseCase(observePlan, records, requirements)
+    val observePlanning = ObservePlanningUseCase(observeEligibility, periods, planned)
 
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {
         if (profiles.getProfile() == null) profiles.createProfile(StudentProfile("perfil", "Ana", now, now))
