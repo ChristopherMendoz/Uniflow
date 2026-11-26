@@ -483,4 +483,55 @@
     <string name="planning_count_of_max">%1$d de %2$d asignaturas planificadas</string>
     <string name="planning_overloaded">Supera tu carga máxima por período.</string>
     <string name="planning_sheet_over_max">Con lo seleccionado superarás tu carga máxima de %1$d.</string>
+    <!-- Estimación de graduación (#36) -->
+    <string name="graduation_title">Estimación de graduación</string>
+    <string name="graduation_disclaimer">Es una estimación orientativa con los supuestos indicados, no una fecha oficial de tu universidad.</string>
+    <string name="graduation_complete">Ya aprobaste todas las asignaturas de tu plan.</string>
+    <string name="graduation_needs_max_load">Configura tu carga máxima por período para estimar cuándo terminarías.</string>
+    <string name="graduation_set_max_load">Configurar carga máxima</string>
+    <string name="graduation_needs_reference">Indica en tus períodos qué parte del año ocupan (por ejemplo, 1.º semestre) para estimar cuándo terminarías.</string>
+    <string name="graduation_unreachable">No se puede estimar: con los requisitos y la oferta del plan nunca podrías cursar %1$s. Revisa sus requisitos o tu historial.</string>
+    <plurals name="graduation_and_more">
+        <item quantity="one">y %1$d más</item>
+        <item quantity="many">y %1$d más</item>
+        <item quantity="other">y %1$d más</item>
+    </plurals>
+    <string name="graduation_finish_current">Terminarías al acabar lo que cursas ahora.</string>
+    <plurals name="graduation_periods_remaining">
+        <item quantity="one">Te falta %1$d período.</item>
+        <item quantity="many">Te faltan %1$d períodos.</item>
+        <item quantity="other">Te faltan %1$d períodos.</item>
+    </plurals>
+    <string name="graduation_finish_in">Terminarías en: %1$s.</string>
+    <string name="graduation_term_semester">%1$d.º semestre</string>
+    <string name="graduation_term_quadrimester">%1$d.º cuatrimestre</string>
+    <string name="graduation_term_trimester">%1$d.º trimestre</string>
+    <string name="graduation_term_of_year">%1$s de %2$d</string>
+    <string name="graduation_assumptions">Supuestos</string>
+    <plurals name="graduation_assume_load">
+        <item quantity="one">Cursas como máximo %1$d asignatura por período (tu carga máxima).</item>
+        <item quantity="many">Cursas como máximo %1$d asignaturas por período (tu carga máxima).</item>
+        <item quantity="other">Cursas como máximo %1$d asignaturas por período (tu carga máxima).</item>
+    </plurals>
+    <string name="graduation_assume_first_try">Apruebas todo a la primera.</string>
+    <plurals name="graduation_assume_in_progress">
+        <item quantity="one">Apruebas lo que cursas ahora (%1$d asignatura).</item>
+        <item quantity="many">Apruebas lo que cursas ahora (%1$d asignaturas).</item>
+        <item quantity="other">Apruebas lo que cursas ahora (%1$d asignaturas).</item>
+    </plurals>
+    <plurals name="graduation_assume_planned">
+        <item quantity="one">Cuenta %1$d período planificado tal como está.</item>
+        <item quantity="many">Cuenta %1$d períodos planificados tal como están.</item>
+        <item quantity="other">Cuenta %1$d períodos planificados tal como están.</item>
+    </plurals>
+    <string name="graduation_assume_regular_after">Después de «%1$s» siguen períodos regulares sin interrupciones, sin veranos ni cursos intensivos.</string>
+    <string name="graduation_assume_regular">Siguen períodos regulares sin interrupciones, sin veranos ni cursos intensivos.</string>
+    <string name="graduation_assume_rules">En cada período solo cursas lo que cumple sus requisitos y se ofrece en esa parte del año; primero lo de los primeros períodos del plan.</string>
+    <string name="graduation_no_dates">Tus períodos no tienen fechas, así que no se calcula el año.</string>
+    <string name="graduation_planned_warnings">Algunas asignaturas planificadas tienen avisos: quizá no puedas cursarlas donde están.</string>
+    <string name="graduation_show_simulated">Ver períodos simulados</string>
+    <string name="graduation_hide_simulated">Ocultar períodos simulados</string>
+    <string name="graduation_simulated_title">Período simulado %1$d</string>
+    <string name="graduation_simulated_title_with">Período simulado %1$d (%2$s)</string>
+    <string name="graduation_simulated_empty">Sin asignaturas: lo que falta no se ofrece en esta parte del año o aún no cumple sus requisitos.</string>
 </resources>

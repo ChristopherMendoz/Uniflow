@@ -141,6 +141,8 @@ sealed interface PlanningState {
         val maxLoad: Int? = null,
         /** Asignaturas aprobadas, convalidadas o en curso hoy (valor `true` = en curso): no se planifican. */
         val registered: Map<String, Boolean> = emptyMap(),
+        /** Estimación de graduación con lo planificado y la carga máxima (#36). */
+        val estimate: GraduationEstimate,
     ) : PlanningState
 }
 
@@ -308,6 +310,14 @@ class ObservePlanningUseCase @Inject constructor(
                     maxLoad = state.plan.program.maxSubjectsPerPeriod,
                 )
             }
-        return PlanningState.Ready(state.plan.program.id, plannedPeriods, candidates, state.plan.program.maxSubjectsPerPeriod, registered)
+        val estimate = GraduationEstimator.estimate(
+            subjects = placed.map { (subject, curricular) -> EstimatorSubject(subject.placement.id, subject.subject.id, subject.subject.name, curricular) },
+            today = state.byCurriculumSubject,
+            evaluate = { assumed -> state.inputs?.evaluate(assumed) ?: state.byCurriculumSubject },
+            periods = periods,
+            planned = plannedPeriods,
+            maxLoad = state.plan.program.maxSubjectsPerPeriod,
+        )
+        return PlanningState.Ready(state.plan.program.id, plannedPeriods, candidates, state.plan.program.maxSubjectsPerPeriod, registered, estimate)
     }
 }

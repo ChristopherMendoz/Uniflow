@@ -57,6 +57,7 @@ import com.uniflow.app.domain.model.RequirementKind
 import com.uniflow.app.domain.usecase.planning.PlanWarning
 import com.uniflow.app.domain.usecase.planning.PlannedEntry
 import com.uniflow.app.domain.usecase.planning.PlannedPeriod
+import com.uniflow.app.domain.usecase.planning.PlanningState
 import com.uniflow.app.feature.eligibility.EligibilityLabel
 import com.uniflow.app.feature.periods.termOfYearLabel
 import com.uniflow.app.feature.records.labelRes
@@ -147,16 +148,8 @@ fun PlanningContent(
                 action = StateAction(stringResource(R.string.action_back), actions.onBack),
                 modifier = contentModifier,
             )
-            is PlanningUiState.Content -> if (state.planning.periods.isEmpty()) {
-                EmptyState(
-                    title = stringResource(R.string.planning_no_periods_title),
-                    message = stringResource(R.string.planning_no_periods_message),
-                    action = StateAction(stringResource(R.string.home_open_periods), actions.onOpenPeriods),
-                    modifier = contentModifier,
-                )
-            } else {
-                PeriodList(state.planning.periods, state.planning.maxLoad, actionsState.isBusy, actions, contentModifier)
-            }
+            // Sin períodos futuros se muestra igualmente la estimación de graduación (#36).
+            is PlanningUiState.Content -> PeriodList(state.planning, actionsState.isBusy, actions, contentModifier)
         }
     }
 
@@ -188,8 +181,10 @@ fun PlanningContent(
 }
 
 @Composable
-private fun PeriodList(periods: List<PlannedPeriod>, maxLoad: Int?, busy: Boolean, actions: PlanningActions, modifier: Modifier) {
+private fun PeriodList(planning: PlanningState.Ready, busy: Boolean, actions: PlanningActions, modifier: Modifier) {
     val spacing = UniFlowTheme.spacing
+    val periods = planning.periods
+    val maxLoad = planning.maxLoad
     val itemModifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()
     LazyColumn(
         modifier = modifier,
@@ -213,6 +208,18 @@ private fun PeriodList(periods: List<PlannedPeriod>, maxLoad: Int?, busy: Boolea
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = actions.onOpenMaxLoad, enabled = !busy) { Text(stringResource(R.string.planning_max_load_change)) }
+            }
+        }
+        item { GraduationEstimateCard(planning.estimate, busy, actions, itemModifier) }
+        if (periods.isEmpty()) {
+            item {
+                Card(itemModifier) {
+                    Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        Text(stringResource(R.string.planning_no_periods_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                        Text(stringResource(R.string.planning_no_periods_message), style = MaterialTheme.typography.bodyMedium)
+                        SecondaryButton(stringResource(R.string.home_open_periods), actions.onOpenPeriods, Modifier.fillMaxWidth(), enabled = !busy)
+                    }
+                }
             }
         }
         items(periods, key = { it.period.id }) { period -> PeriodCard(period, busy, actions, itemModifier) }

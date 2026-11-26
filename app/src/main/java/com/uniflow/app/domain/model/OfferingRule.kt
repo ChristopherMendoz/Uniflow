@@ -32,10 +32,17 @@ object OfferingRule {
         isOffered(curricular?.periodType, curricular?.let(::curricularTerm), real)
 
     /** Igual que [isOffered], con el tipo y la parte del año del período del plan ya calculados. */
-    fun isOffered(curricularType: PeriodType?, curricularTerm: Int?, real: AcademicPeriod): Boolean? {
-        if (curricularType == null || curricularType != real.periodType) return null
+    fun isOffered(curricularType: PeriodType?, curricularTerm: Int?, real: AcademicPeriod): Boolean? =
+        isOffered(curricularType, curricularTerm, real.periodType, real.termOfYear)
+
+    /** Igual que [isOffered], para un período hipotético de tipo [type] y parte del año [term] (#36). */
+    fun isOffered(curricular: CurriculumPeriod?, type: PeriodType, term: Int?): Boolean? =
+        isOffered(curricular?.periodType, curricular?.let(::curricularTerm), type, term)
+
+    private fun isOffered(curricularType: PeriodType?, curricularTerm: Int?, realType: PeriodType, realTerm: Int?): Boolean? {
+        if (curricularType == null || curricularType != realType) return null
         val expected = curricularTerm ?: return null
-        val actual = real.termOfYear ?: return null
+        val actual = realTerm ?: return null
         return expected == actual
     }
 }
