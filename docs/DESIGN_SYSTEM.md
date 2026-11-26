@@ -109,6 +109,14 @@ Los estados no deben comunicarse únicamente mediante color. Acompañarlos con t
 
 Una asignatura pendiente no muestra etiqueta en el plan, para no repetir "pendiente" en cada fila; en su detalle se indica con texto.
 
+**Elegibilidad (#32):** la pantalla «¿Qué puedo cursar?» usa el mismo criterio de texto e icono, centralizado en `feature/eligibility/EligibilityScreen.kt`:
+
+| Estado | Icono | Color provisional |
+|---|---|---|
+| Disponible | `lock_open` | `primary` |
+| Bloqueada | `lock` | `onSurfaceVariant` (neutro: no es un error) |
+| En curso / aprobada | Los mismos de los intentos | Los mismos de los intentos |
+
 ### 3.3 Reglas de uso
 
 - Usar roles de `MaterialTheme.colorScheme` y extensiones semánticas centralizadas.

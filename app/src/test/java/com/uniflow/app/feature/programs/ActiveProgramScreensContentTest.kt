@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.uniflow.app.R
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
@@ -54,6 +55,7 @@ class ActiveProgramScreensContentTest {
                         onChooseProgram = { events += "choose" },
                         onAddProgram = { events += "add" },
                         onOpenPeriods = { events += "periods" },
+                        onOpenEligibility = { events += "eligibility" },
                     ),
                 )
             }
@@ -67,10 +69,11 @@ class ActiveProgramScreensContentTest {
 
         composeRule.onNodeWithText(string(R.string.home_greeting, "Ana")).assertExists()
         composeRule.onNodeWithText("Ingeniería").assertExists()
-        composeRule.onNodeWithText(string(R.string.home_open_periods)).performClick()
-        composeRule.onNodeWithText(string(R.string.home_change_program)).performClick()
-        composeRule.onNodeWithText(string(R.string.home_open_programs)).performClick()
-        assertEquals(listOf("periods", "choose", "programs"), events)
+        composeRule.onNodeWithText(string(R.string.home_open_eligibility)).performScrollTo().performClick()
+        composeRule.onNodeWithText(string(R.string.home_open_periods)).performScrollTo().performClick()
+        composeRule.onNodeWithText(string(R.string.home_change_program)).performScrollTo().performClick()
+        composeRule.onNodeWithText(string(R.string.home_open_programs)).performScrollTo().performClick()
+        assertEquals(listOf("eligibility", "periods", "choose", "programs"), events)
     }
 
     @Test

@@ -356,4 +356,32 @@
     <string name="home_progress_criterion">Calculado con las asignaturas aprobadas o exoneradas del plan actual; cada asignatura cuenta una vez aunque la hayas repetido.</string>
     <string name="home_progress_no_plan">Crea o adopta un plan de estudios para ver tu avance.</string>
     <string name="home_progress_empty_plan">Tu plan aún no tiene asignaturas, así que no se puede calcular el avance.</string>
+
+    <!-- ¿Qué puedo cursar? (#32) -->
+    <string name="home_open_eligibility">¿Qué puedo cursar?</string>
+    <string name="eligibility_title">¿Qué puedo cursar?</string>
+    <string name="eligibility_available">Disponible</string>
+    <string name="eligibility_blocked">Bloqueada</string>
+    <string name="eligibility_tab_available">Disponibles (%1$d)</string>
+    <string name="eligibility_tab_blocked">Bloqueadas (%1$d)</string>
+    <string name="eligibility_tab_in_progress">En curso (%1$d)</string>
+    <string name="eligibility_tab_approved">Aprobadas (%1$d)</string>
+    <string name="eligibility_criterion">Según los requisitos de tu plan y lo que has registrado. Un correquisito se cumple con un intento terminado, aunque lo hayas reprobado; un retiro o un intento en curso no cuentan.</string>
+    <string name="eligibility_last_result">Último resultado:</string>
+    <string name="eligibility_missing">Te falta:</string>
+    <string name="eligibility_missing_closest">Te falta (opción de requisitos más cercana):</string>
+    <string name="eligibility_need_passed">Aprobar %1$s</string>
+    <string name="eligibility_need_taken">Haber cursado %1$s</string>
+    <string name="eligibility_need_with_status">%1$s (%2$s)</string>
+    <string name="eligibility_required_never">sin cursar</string>
+    <string name="eligibility_required_in_progress">en curso: aún no cuenta</string>
+    <string name="eligibility_approved_by_equivalence">Aprobada por una asignatura equivalente.</string>
+    <string name="eligibility_met_by_equivalence">Requisitos cumplidos gracias a una asignatura equivalente.</string>
+    <string name="eligibility_empty_available">No hay asignaturas disponibles</string>
+    <string name="eligibility_empty_blocked">No hay asignaturas bloqueadas</string>
+    <string name="eligibility_empty_in_progress">No tienes asignaturas en curso</string>
+    <string name="eligibility_empty_approved">Aún no hay asignaturas aprobadas</string>
+    <string name="eligibility_empty_message">Revisa las otras pestañas. Las listas se actualizan al registrar intentos desde cada asignatura.</string>
+    <string name="eligibility_no_plan">Crea o adopta un plan de estudios para ver qué asignaturas puedes cursar.</string>
+    <string name="eligibility_error">No se pudo calcular qué asignaturas puedes cursar.</string>
 </resources>
