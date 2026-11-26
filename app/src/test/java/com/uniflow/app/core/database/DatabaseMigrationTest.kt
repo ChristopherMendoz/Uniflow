@@ -574,6 +574,29 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion14A15_anadeLaCargaMaximaSinLimiteParaLosProgramasExistentes() {
+        helper.createDatabase(TEST_DB, 14).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
+                    "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Programa', 'saturday', 'active', 19000, NULL, 3000, 3000, NULL, NULL, NULL, NULL)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 15, true, Migration14To15)
+
+        db.query("SELECT custom_program_name, start_date, max_subjects_per_period FROM student_program").use {
+            it.moveToFirst()
+            assertEquals("Programa", it.getString(0))
+            assertEquals(19000L, it.getLong(1))
+            assertTrue("Sin límite", it.isNull(2))
+        }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(

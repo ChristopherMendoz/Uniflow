@@ -66,13 +66,15 @@ class PlanningUseCasesTest {
         plan(p1, "Programación I")
 
         val result = plan(p1, "Programación I", "Programación II", "Matemática", "Física") as PlanningResult.Success
-        assertEquals(listOf(subjects.getValue("Programación II")), result.value.added)
+        assertTrue(result.value.added.isEmpty())
         assertEquals(listOf(subjects.getValue("Programación I")), result.value.skippedAlreadyPlanned)
         assertEquals(listOf(subjects.getValue("Matemática")), result.value.skippedApproved)
         assertEquals(listOf(subjects.getValue("Física")), result.value.skippedInProgress)
+        // Sin excepciones: su requisito está planificado en el mismo período, no en uno anterior.
+        assertEquals(listOf(subjects.getValue("Programación II")), result.value.skippedRequirements)
 
-        assertEquals(2, env.planned.getPlanned("prog").size)
-        assertNull("Planificar no crea intentos", env.records.getHistory("prog", subjects.getValue("Programación II")))
+        assertEquals(1, env.planned.getPlanned("prog").size)
+        assertNull("Planificar no crea intentos", env.records.getHistory("prog", subjects.getValue("Programación I")))
     }
 
     @Test
@@ -83,21 +85,39 @@ class PlanningUseCasesTest {
     }
 
     @Test
-    fun observar_advierteRequisitosYSiEstanPlanificadosAntes() = runTest {
+    fun unRequisitoPlanificadoAntes_permitePlanificarLaSiguiente() = runTest {
         val p1 = period("2027 – I")
         val p2 = period("2027 – II")
+        assertTrue("Bloqueada hoy y sin nada planificado antes", (plan(p2, "Programación II") as PlanningResult.Success).value.added.isEmpty())
+
         plan(p1, "Programación I")
-        plan(p2, "Programación II")
+        assertEquals(listOf(subjects.getValue("Programación II")), (plan(p2, "Programación II") as PlanningResult.Success).value.added)
 
         val ready = env.observePlanning().await { (it as? PlanningState.Ready)?.periods?.sumOf { p -> p.entries.size } == 2 } as PlanningState.Ready
         assertEquals(listOf("2027 – I", "2027 – II"), ready.periods.map { it.period.name })
         val prog2 = ready.periods[1].entries.single()
-        assertEquals(Eligibility.BLOCKED, prog2.eligibility)
-        val warning = prog2.warnings.single()
-        assertEquals("Programación I", warning.requiredName)
-        assertEquals("2027 – I", warning.requiredPlannedIn)
-        assertTrue(warning.requiredPlannedEarlier)
+        assertEquals("Se supone aprobada Programación I", Eligibility.AVAILABLE, prog2.eligibility)
+        assertTrue(prog2.warnings.isEmpty())
+        assertTrue("En el primer período no se ofrece", ready.periods[0].offered.none { it.name == "Programación II" })
         assertEquals(setOf("Matemática", "Física"), ready.candidates.map { it.name }.toSet())
+
+        // Si luego se quita el requisito, la planificada queda con advertencia.
+        env.removePlanned(env.planned.getPlanned("prog").first { it.subjectId == subjects.getValue("Programación I") }.id)
+        val after = env.observePlanning().await { (it as? PlanningState.Ready)?.periods?.sumOf { p -> p.entries.size } == 1 } as PlanningState.Ready
+        assertEquals("Programación I", after.periods.flatMap { it.entries }.single().warnings.single().requiredName)
+    }
+
+    @Test
+    fun cargaMaxima_avisaDeSobrecarga() = runTest {
+        val p1 = period("2027 – I")
+        assertEquals(PlanningResult.Success(Unit), env.setMaxLoad("prog", 1))
+        plan(p1, "Programación I", "Física")
+
+        val ready = env.observePlanning().await { (it as? PlanningState.Ready)?.periods?.singleOrNull()?.entries?.size == 2 } as PlanningState.Ready
+        assertEquals(1, ready.maxLoad)
+        assertTrue("Superarla se permite con aviso", ready.periods.single().overloaded)
+        assertEquals(PlanningResult.NotFound, env.setMaxLoad("prog", 0))
+        assertEquals(PlanningResult.Success(Unit), env.setMaxLoad("prog", null))
     }
 
     @Test

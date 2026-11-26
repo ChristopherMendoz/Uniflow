@@ -1,22 +1,19 @@
 package com.uniflow.app.domain.usecase.planning
 
 import com.uniflow.app.domain.academicengine.Eligibility
+import com.uniflow.app.domain.academicengine.SubjectEligibility
 import com.uniflow.app.domain.common.IdGenerator
 import com.uniflow.app.domain.common.TransactionRunner
 import com.uniflow.app.domain.model.AcademicPeriod
 import com.uniflow.app.domain.model.AcademicPeriodStatus
 import com.uniflow.app.domain.model.AttemptStatus
-import com.uniflow.app.domain.model.CurriculumOrigin
 import com.uniflow.app.domain.model.CurriculumPeriod
 import com.uniflow.app.domain.model.OfferingRule
 import com.uniflow.app.domain.model.PlannedCourse
 import com.uniflow.app.domain.model.RequirementKind
 import com.uniflow.app.domain.repository.AcademicPeriodRepository
-import com.uniflow.app.domain.repository.AcademicRecordRepository
-import com.uniflow.app.domain.repository.CreditTransferRepository
-import com.uniflow.app.domain.repository.CurriculumRepository
 import com.uniflow.app.domain.repository.PlannedCourseRepository
-import com.uniflow.app.domain.repository.StudentCurriculumRepository
+import com.uniflow.app.domain.repository.StudentProgramRepository
 import com.uniflow.app.domain.usecase.eligibility.EligibilityState
 import com.uniflow.app.domain.usecase.eligibility.ObserveEligibilityUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,10 +31,14 @@ import javax.inject.Inject
  *
  * Reglas (decididas por el usuario):
  * - Solo se planifica en períodos con estado «planificado» (futuros).
- * - Una asignatura se planifica una vez por programa; no se planifican las aprobadas ni las en curso.
- * - Las bloqueadas se pueden planificar: se advierte qué requisito falta y si está planificado antes.
+ * - Una asignatura se planifica una vez por programa; no se planifican las aprobadas, convalidadas
+ *   ni las en curso.
+ * - **Sin excepciones** (#34 descartado): una asignatura solo se planifica en un período si cada
+ *   requisito ya se cumple o está planificado en un período **anterior**, que se supone aprobado
+ *   (escenario de #35). Prerrequisitos y correquisitos siempre deben cumplirse.
+ * - Solo en un período de la parte del año que le corresponde (#92).
+ * - Carga máxima por período, configurable por programa (#35): superarla se permite con aviso.
  * - Planificar nunca crea intentos ni modifica el historial.
- * - Solo se planifica una asignatura en un período de la parte del año que le corresponde (#92).
  */
 
 /** Resultado de planificar varias asignaturas, por ID de asignatura. */
@@ -48,9 +49,15 @@ data class PlanResult(
     val skippedAlreadyPlanned: List<String> = emptyList(),
     /** No se ofrecen en la parte del año del período (#92). */
     val skippedNotOffered: List<String> = emptyList(),
-    /** No existen o son personales de otro programa. */
+    /** Requisitos sin cumplir aunque se apruebe lo planificado antes. */
+    val skippedRequirements: List<String> = emptyList(),
+    /** No están en el plan actual. */
     val skippedOther: List<String> = emptyList(),
-)
+) {
+    val skippedCount: Int
+        get() = skippedApproved.size + skippedInProgress.size + skippedAlreadyPlanned.size +
+            skippedNotOffered.size + skippedRequirements.size + skippedOther.size
+}
 
 sealed interface PlanningResult<out T> {
     data class Success<T>(val value: T) : PlanningResult<T>
@@ -60,56 +67,124 @@ sealed interface PlanningResult<out T> {
     data object NotFound : PlanningResult<Nothing>
 }
 
-/** Planifica varias asignaturas en un período futuro, omitiendo las que no proceden. */
+/** Requisito que falta a una asignatura planificada aunque se apruebe lo planificado antes. */
+data class PlanWarning(
+    val kind: RequirementKind,
+    val requiredName: String,
+    val requiredStatus: AttemptStatus?,
+    val requiredInProgress: Boolean,
+    /** Período en que está planificada la requerida; `null` si no lo está. */
+    val requiredPlannedIn: String?,
+)
+
+data class PlannedEntry(
+    val plannedCourseId: String,
+    val subjectId: String,
+    /** `null` si la asignatura ya no está en el plan actual (p. ej. tras cambiar de versión). */
+    val curriculumSubjectId: String?,
+    val name: String?,
+    /** Elegibilidad en este período, suponiendo aprobado lo planificado antes; `null` si no está en el plan. */
+    val eligibility: Eligibility?,
+    /**
+     * Requisitos que no se cumplen ni con lo planificado antes. Normalmente vacía: aparece si se
+     * quitó o movió un requisito después de planificar esta asignatura.
+     */
+    val warnings: List<PlanWarning>,
+    /** No se ofrece en la parte del año del período (p. ej. se planificó antes de indicarla). */
+    val notOffered: Boolean = false,
+    /** Ya está aprobada, convalidada o en curso hoy: sobra en la planificación. */
+    val alreadyRegistered: Boolean = false,
+)
+
+/**
+ * [offered]: candidatas que se pueden añadir a este período (parte del año y requisitos, suponiendo
+ * aprobado lo planificado antes). [maxLoad]: carga máxima del programa; `null` = sin límite.
+ */
+data class PlannedPeriod(
+    val period: AcademicPeriod,
+    val entries: List<PlannedEntry>,
+    val offered: List<PlanCandidate> = emptyList(),
+    val maxLoad: Int? = null,
+) {
+    /** Solo se añaden asignaturas a períodos «planificados». */
+    val acceptsNew: Boolean get() = period.status == AcademicPeriodStatus.PLANNED
+
+    /** Supera la carga máxima configurada (aviso, no bloqueo). */
+    val overloaded: Boolean get() = maxLoad != null && entries.size > maxLoad
+}
+
+/** Asignatura que aún se puede planificar: del plan, sin aprobar ni convalidar, sin intento en curso y sin planificar. */
+data class PlanCandidate(
+    val subjectId: String,
+    val curriculumSubjectId: String,
+    val name: String,
+    /** Período curricular del plan, para orientarse. */
+    val curricularPeriodName: String?,
+    /** Elegibilidad hoy, sin supuestos. */
+    val eligibility: Eligibility,
+    /** Período del plan: decide en qué parte del año se ofrece (#92). */
+    val curricularPeriod: CurriculumPeriod? = null,
+)
+
+sealed interface PlanningState {
+    data object NoActiveProgram : PlanningState
+    data object NoCurriculum : PlanningState
+
+    /**
+     * [periods]: los «planificados» y los que conservan asignaturas planificadas aunque ya no lo
+     * estén, en orden cronológico. [maxLoad]: carga máxima del programa.
+     */
+    data class Ready(
+        val programId: String,
+        val periods: List<PlannedPeriod>,
+        val candidates: List<PlanCandidate>,
+        val maxLoad: Int? = null,
+        /** Asignaturas aprobadas, convalidadas o en curso hoy (valor `true` = en curso): no se planifican. */
+        val registered: Map<String, Boolean> = emptyMap(),
+    ) : PlanningState
+}
+
+/** Planifica varias asignaturas en un período futuro; omite las que no cumplen las reglas y dice por qué. */
 class PlanSubjectsUseCase @Inject constructor(
-    private val periodRepository: AcademicPeriodRepository,
-    private val curriculumRepository: CurriculumRepository,
-    private val studentCurriculumRepository: StudentCurriculumRepository,
-    private val recordRepository: AcademicRecordRepository,
+    private val observePlanning: ObservePlanningUseCase,
     private val plannedRepository: PlannedCourseRepository,
-    private val transferRepository: CreditTransferRepository,
     private val transactionRunner: TransactionRunner,
     private val idGenerator: IdGenerator,
     private val clock: Clock,
 ) {
     suspend operator fun invoke(programId: String, periodId: String, subjectIds: List<String>): PlanningResult<PlanResult> =
         transactionRunner.run {
-            val period = periodRepository.getPeriod(periodId)
-            if (period == null || period.studentProgramId != programId || period.status != AcademicPeriodStatus.PLANNED) {
-                return@run PlanningResult.PeriodNotPlannable
-            }
-            val planned = plannedRepository.getPlanned(programId).map { it.subjectId }.toSet()
-            // Período del plan actual de cada asignatura, para la regla de oferta.
-            val versionId = studentCurriculumRepository.getActive(programId)?.curriculumVersionId
-            val placements = versionId?.let { curriculumRepository.observePlacedSubjects(it).first() }.orEmpty()
-            val curricularPeriodOf = placements.associate { it.subject.id to it.placement.curriculumPeriodId }
-            val periodsById = mutableMapOf<String, CurriculumPeriod?>()
-            suspend fun curricularPeriod(subjectId: String): CurriculumPeriod? =
-                curricularPeriodOf[subjectId]?.let { id -> periodsById.getOrPut(id) { curriculumRepository.getPeriod(id) } }
-            val notOffered = mutableListOf<String>()
-            val added = mutableListOf<String>()
-            val approved = mutableListOf<String>()
-            val inProgress = mutableListOf<String>()
-            val alreadyPlanned = mutableListOf<String>()
-            val other = mutableListOf<String>()
-            for (subjectId in subjectIds.distinct()) {
-                val subject = curriculumRepository.getSubject(subjectId)
-                if (subject == null || (subject.origin == CurriculumOrigin.CUSTOM && subject.ownerProgramId != programId)) {
-                    other += subjectId
-                    continue
-                }
-                val attempts = recordRepository.getHistory(programId, subjectId)?.attempts.orEmpty()
+            // La planificación evaluada es la única fuente de las reglas: lo que no ofrece, no se acepta.
+            val state = observePlanning().first() as? PlanningState.Ready ?: return@run PlanningResult.NotFound
+            if (state.programId != programId) return@run PlanningResult.NotFound
+            val period = state.periods.firstOrNull { it.period.id == periodId }
+            if (period == null || !period.acceptsNew) return@run PlanningResult.PeriodNotPlannable
+
+            val offered = period.offered.map { it.subjectId }.toSet()
+            val candidates = state.candidates.associateBy { it.subjectId }
+            val planned = state.periods.flatMap { p -> p.entries.map { it.subjectId } }.toSet()
+            val result = subjectIds.distinct().fold(PlanResult()) { acc, id ->
+                val candidate = candidates[id]
                 when {
-                    subjectId in planned -> alreadyPlanned += subjectId
-                    attempts.any { it.status.isApproved } || transferRepository.getTransfer(programId, subjectId) != null -> approved += subjectId
-                    attempts.any { it.status == AttemptStatus.IN_PROGRESS } -> inProgress += subjectId
-                    OfferingRule.isOffered(curricularPeriod(subjectId), period) == false -> notOffered += subjectId
-                    else -> added += subjectId
+                    id in offered -> acc.copy(added = acc.added + id)
+                    id in planned -> acc.copy(skippedAlreadyPlanned = acc.skippedAlreadyPlanned + id)
+                    candidate == null -> acc.copy(skippedOther = acc.skippedOther + id)
+                    OfferingRule.isOffered(candidate.curricularPeriod, period.period) == false ->
+                        acc.copy(skippedNotOffered = acc.skippedNotOffered + id)
+                    else -> acc.copy(skippedRequirements = acc.skippedRequirements + id)
                 }
+            }.let { acc ->
+                // Las aprobadas, convalidadas o en curso no son candidatas: se distinguen para explicarlo.
+                val approvedOrInProgress = acc.skippedOther.filter { it in state.registered }
+                acc.copy(
+                    skippedOther = acc.skippedOther - approvedOrInProgress.toSet(),
+                    skippedApproved = approvedOrInProgress.filter { state.registered[it] != true },
+                    skippedInProgress = approvedOrInProgress.filter { state.registered[it] == true },
+                )
             }
             val now = clock.instant()
-            plannedRepository.addAll(added.map { PlannedCourse(idGenerator.newId(), programId, periodId, it, now) })
-            PlanningResult.Success(PlanResult(added, approved, inProgress, alreadyPlanned, notOffered, other))
+            plannedRepository.addAll(result.added.map { PlannedCourse(idGenerator.newId(), programId, periodId, it, now) })
+            PlanningResult.Success(result)
         }
 }
 
@@ -128,63 +203,23 @@ class CountPlannedInPeriodUseCase @Inject constructor(
     suspend operator fun invoke(periodId: String): Int = plannedRepository.countInPeriod(periodId)
 }
 
-/** Requisito que falta a una asignatura planificada, y si está planificado en otro período. */
-data class PlanWarning(
-    val kind: RequirementKind,
-    val requiredName: String,
-    val requiredStatus: AttemptStatus?,
-    val requiredInProgress: Boolean,
-    /** Período en que está planificada la requerida; `null` si no lo está. */
-    val requiredPlannedIn: String?,
-    /** La requerida está planificada en un período **anterior**: probablemente se cumplirá. */
-    val requiredPlannedEarlier: Boolean,
-)
-
-data class PlannedEntry(
-    val plannedCourseId: String,
-    val subjectId: String,
-    /** `null` si la asignatura ya no está en el plan actual (p. ej. tras cambiar de versión). */
-    val curriculumSubjectId: String?,
-    val name: String?,
-    /** Elegibilidad hoy; `null` si no está en el plan. */
-    val eligibility: Eligibility?,
-    val warnings: List<PlanWarning>,
-    /** No se ofrece en la parte del año del período (p. ej. se planificó antes de indicarla). */
-    val notOffered: Boolean = false,
-)
+/** Carga máxima de asignaturas por período del programa (#35); `null` = sin límite. */
+class SetMaxLoadUseCase @Inject constructor(
+    private val programRepository: StudentProgramRepository,
+    private val clock: Clock,
+) {
+    suspend operator fun invoke(programId: String, maxSubjects: Int?): PlanningResult<Unit> {
+        if (maxSubjects != null && maxSubjects < 1) return PlanningResult.NotFound
+        val program = programRepository.getProgram(programId) ?: return PlanningResult.NotFound
+        val updated = program.copy(maxSubjectsPerPeriod = maxSubjects, updatedAt = clock.instant())
+        return if (programRepository.updateProgram(updated)) PlanningResult.Success(Unit) else PlanningResult.NotFound
+    }
+}
 
 /**
- * [offered]: candidatas que se pueden añadir a este período según la regla de oferta (#92).
+ * Planificación del **programa actual**. Cada período se evalúa con el motor de requisitos (#29)
+ * suponiendo aprobado lo planificado en los períodos anteriores.
  */
-data class PlannedPeriod(val period: AcademicPeriod, val entries: List<PlannedEntry>, val offered: List<PlanCandidate> = emptyList()) {
-    /** Solo se añaden asignaturas a períodos «planificados». */
-    val acceptsNew: Boolean get() = period.status == AcademicPeriodStatus.PLANNED
-}
-
-/** Asignatura que se puede planificar: del plan, sin aprobar, sin intento en curso y sin planificar. */
-data class PlanCandidate(
-    val subjectId: String,
-    val curriculumSubjectId: String,
-    val name: String,
-    /** Período curricular del plan, para orientarse. */
-    val curricularPeriodName: String?,
-    val eligibility: Eligibility,
-    /** Período del plan: decide en qué parte del año se ofrece (#92). */
-    val curricularPeriod: CurriculumPeriod? = null,
-)
-
-sealed interface PlanningState {
-    data object NoActiveProgram : PlanningState
-    data object NoCurriculum : PlanningState
-
-    /**
-     * [periods]: los «planificados» y los que conservan asignaturas planificadas aunque ya no lo
-     * estén, en orden cronológico. [candidates]: en el orden del plan.
-     */
-    data class Ready(val programId: String, val periods: List<PlannedPeriod>, val candidates: List<PlanCandidate>) : PlanningState
-}
-
-/** Planificación del **programa actual**, con las advertencias del motor de requisitos (#29). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ObservePlanningUseCase @Inject constructor(
     private val observeEligibility: ObserveEligibilityUseCase,
@@ -209,48 +244,70 @@ class ObservePlanningUseCase @Inject constructor(
         val bySubject = placed.associateBy { it.first.subject.id }
         val nameByPlacement = placed.associate { it.first.placement.id to it.first.subject.name }
         val subjectByPlacement = placed.associate { it.first.placement.id to it.first.subject.id }
-        val periodIndex = periods.withIndex().associate { (i, p) -> p.id to i }
         val periodName = periods.associate { it.id to it.name }
+        val periodIndex = periods.withIndex().associate { (i, p) -> p.id to i }
         val plannedPeriodBySubject = planned.associate { it.subjectId to it.academicPeriodId }
 
-        fun entry(course: PlannedCourse): PlannedEntry {
-            val placedSubject = bySubject[course.subjectId]?.first
-            val result = placedSubject?.let { state.byCurriculumSubject[it.placement.id] }
-            val warnings = result?.missing.orEmpty().map { condition ->
-                val requiredPeriod = subjectByPlacement[condition.requiredCurriculumSubjectId]?.let(plannedPeriodBySubject::get)
-                PlanWarning(
-                    kind = condition.kind,
-                    requiredName = nameByPlacement[condition.requiredCurriculumSubjectId].orEmpty(),
-                    requiredStatus = condition.requiredStatus,
-                    requiredInProgress = condition.requiredInProgress,
-                    requiredPlannedIn = requiredPeriod?.let(periodName::get),
-                    requiredPlannedEarlier = requiredPeriod != null &&
-                        (periodIndex[requiredPeriod] ?: Int.MAX_VALUE) < (periodIndex[course.academicPeriodId] ?: Int.MIN_VALUE),
-                )
+        // Hoy (sin supuestos): aprobadas, convalidadas o en curso no se planifican.
+        val registered = placed.mapNotNull { (subject, _) ->
+            when (state.byCurriculumSubject[subject.placement.id]?.eligibility) {
+                Eligibility.APPROVED -> subject.subject.id to false
+                Eligibility.IN_PROGRESS -> subject.subject.id to true
+                else -> null
             }
-            val curricular = bySubject[course.subjectId]?.second
-            val period = periods.firstOrNull { it.id == course.academicPeriodId }
-            val notOffered = period != null && OfferingRule.isOffered(curricular, period) == false
-            return PlannedEntry(course.id, course.subjectId, placedSubject?.placement?.id, placedSubject?.subject?.name, result?.eligibility, warnings, notOffered)
-        }
+        }.toMap()
 
         val candidates = placed.mapNotNull { (subject, curricularPeriod) ->
             val eligibility = state.byCurriculumSubject[subject.placement.id]?.eligibility ?: return@mapNotNull null
-            if (subject.subject.id in plannedPeriodBySubject) return@mapNotNull null
-            if (eligibility != Eligibility.AVAILABLE && eligibility != Eligibility.BLOCKED) return@mapNotNull null
+            if (subject.subject.id in plannedPeriodBySubject || subject.subject.id in registered) return@mapNotNull null
             PlanCandidate(subject.subject.id, subject.placement.id, subject.subject.name, curricularPeriod?.name, eligibility, curricularPeriod)
+        }
+
+        /** Elegibilidad suponiendo aprobado lo planificado en períodos anteriores a [period]. */
+        fun evaluationFor(period: AcademicPeriod): Map<String, SubjectEligibility> {
+            val index = periodIndex[period.id] ?: return state.byCurriculumSubject
+            val assumed = planned.filter { (periodIndex[it.academicPeriodId] ?: Int.MAX_VALUE) < index }.map { it.subjectId }.toSet()
+            return state.inputs?.evaluate(assumed) ?: state.byCurriculumSubject
         }
 
         val entriesByPeriod = planned.groupBy { it.academicPeriodId }
         val plannedPeriods = periods
             .filter { it.status == AcademicPeriodStatus.PLANNED || it.id in entriesByPeriod }
             .map { period ->
+                val evaluation = evaluationFor(period)
+                val entries = entriesByPeriod[period.id].orEmpty().map { course ->
+                    val (placedSubject, curricular) = bySubject[course.subjectId] ?: (null to null)
+                    val result = placedSubject?.let { evaluation[it.placement.id] }
+                    PlannedEntry(
+                        plannedCourseId = course.id,
+                        subjectId = course.subjectId,
+                        curriculumSubjectId = placedSubject?.placement?.id,
+                        name = placedSubject?.subject?.name,
+                        eligibility = result?.eligibility,
+                        warnings = result?.missing.orEmpty().map { condition ->
+                            val requiredSubject = subjectByPlacement[condition.requiredCurriculumSubjectId]
+                            PlanWarning(
+                                kind = condition.kind,
+                                requiredName = nameByPlacement[condition.requiredCurriculumSubjectId].orEmpty(),
+                                requiredStatus = condition.requiredStatus,
+                                requiredInProgress = condition.requiredInProgress,
+                                requiredPlannedIn = requiredSubject?.let(plannedPeriodBySubject::get)?.let(periodName::get),
+                            )
+                        },
+                        notOffered = OfferingRule.isOffered(curricular, period) == false,
+                        alreadyRegistered = course.subjectId in registered,
+                    )
+                }
                 PlannedPeriod(
                     period = period,
-                    entries = entriesByPeriod[period.id].orEmpty().map(::entry),
-                    offered = candidates.filter { OfferingRule.isOffered(it.curricularPeriod, period) != false },
+                    entries = entries,
+                    offered = candidates.filter { candidate ->
+                        evaluation[candidate.curriculumSubjectId]?.eligibility == Eligibility.AVAILABLE &&
+                            OfferingRule.isOffered(candidate.curricularPeriod, period) != false
+                    },
+                    maxLoad = state.plan.program.maxSubjectsPerPeriod,
                 )
             }
-        return PlanningState.Ready(state.plan.program.id, plannedPeriods, candidates)
+        return PlanningState.Ready(state.plan.program.id, plannedPeriods, candidates, state.plan.program.maxSubjectsPerPeriod, registered)
     }
 }

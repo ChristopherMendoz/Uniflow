@@ -118,14 +118,13 @@ Implementar:
 - Evaluación de prerrequisitos AND/OR.
 - Materias disponibles y pendientes.
 - Planificación por período real.
-- Excepciones justificadas.
 - Simulación de carga.
 - Estimación de graduación con supuestos visibles.
 
 Aceptación:
 - El motor explica por qué una materia está o no disponible.
 - La planificación no modifica el historial real.
-- Las excepciones quedan registradas.
+- Una asignatura solo se planifica si sus requisitos se cumplen o están planificados antes; no hay excepciones.
 
 ## Fase 6 — Horarios
 

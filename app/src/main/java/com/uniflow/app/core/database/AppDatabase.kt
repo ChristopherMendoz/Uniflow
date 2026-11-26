@@ -96,7 +96,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun creditTransferDao(): CreditTransferDao
 
     companion object {
-        const val VERSION = 14
+        const val VERSION = 15
         const val NAME = "uniflow.db"
     }
 }

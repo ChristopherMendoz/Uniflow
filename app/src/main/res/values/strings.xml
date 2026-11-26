@@ -388,7 +388,7 @@
     <!-- Planificación (#33) -->
     <string name="home_open_planning">Planificación</string>
     <string name="planning_title">Planificación</string>
-    <string name="planning_intro">Planifica qué asignaturas cursarás en tus períodos futuros. Es solo una guía: no registra intentos ni cambia tu historial.</string>
+    <string name="planning_intro">Planifica qué asignaturas cursarás en tus períodos futuros. Solo puedes añadir una asignatura si cumples sus requisitos o los planificaste en un período anterior (se supone que los apruebas). Es solo una guía: no registra intentos ni cambia tu historial.</string>
     <plurals name="planning_count">
         <item quantity="one">%1$d asignatura planificada</item>
         <item quantity="many">%1$d asignaturas planificadas</item>
@@ -401,10 +401,9 @@
     <string name="planning_outside_plan">Asignatura fuera del plan actual</string>
     <string name="planning_warning_passed">Falta aprobar %1$s</string>
     <string name="planning_warning_taken">Falta haber cursado %1$s</string>
-    <string name="planning_warning_planned_earlier">planificada antes, para %1$s</string>
-    <string name="planning_warning_planned_not_earlier">planificada para %1$s, que no es un período anterior</string>
+    <string name="planning_warning_planned_not_earlier">planificada para %1$s, que no es un período anterior: muévela antes o quita esta</string>
     <string name="planning_sheet_title">Añadir a %1$s</string>
-    <string name="planning_no_candidates">No quedan asignaturas por planificar en este período: las demás están aprobadas, en curso, ya planificadas o no se ofrecen en esta parte del año.</string>
+    <string name="planning_no_candidates">No hay asignaturas que puedas añadir a este período: las demás están aprobadas, en curso o planificadas, no se ofrecen en esta parte del año o aún no cumples sus requisitos.</string>
     <plurals name="planning_save">
         <item quantity="one">Planificar %1$d asignatura</item>
         <item quantity="many">Planificar %1$d asignaturas</item>
@@ -416,9 +415,9 @@
         <item quantity="other">Se planificaron %1$d asignaturas.</item>
     </plurals>
     <plurals name="planning_skipped">
-        <item quantity="one">Se omitió %1$d porque ya estaba aprobada, en curso o planificada, o no se ofrece en este período.</item>
-        <item quantity="many">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, o no se ofrecen en este período.</item>
-        <item quantity="other">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, o no se ofrecen en este período.</item>
+        <item quantity="one">Se omitió %1$d porque ya estaba aprobada, en curso o planificada, no se ofrece en este período o no cumple sus requisitos.</item>
+        <item quantity="many">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, no se ofrecen en este período o no cumplen sus requisitos.</item>
+        <item quantity="other">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, no se ofrecen en este período o no cumplen sus requisitos.</item>
     </plurals>
     <string name="planning_failed">No se pudo guardar la planificación. Inténtalo de nuevo.</string>
     <string name="planning_no_periods_title">No tienes períodos futuros</string>
@@ -467,4 +466,21 @@
     <string name="transfer_card_subject">Materia de origen: %1$s</string>
     <string name="transfer_card_date">Resuelta el %1$s</string>
     <string name="subject_history_blocked_transferred">Está convalidada, así que no hace falta registrar intentos. Puedes corregir o eliminar la convalidación.</string>
+
+    <!-- Carga máxima y supuestos de planificación (#35) -->
+    <string name="planning_sheet_rule">Se muestran las que cumplen sus requisitos contando lo planificado en períodos anteriores (como si lo aprobaras).</string>
+    <string name="planning_max_load_none">Carga máxima por período: sin límite</string>
+    <plurals name="planning_max_load">
+        <item quantity="one">Carga máxima por período: %1$d asignatura</item>
+        <item quantity="many">Carga máxima por período: %1$d asignaturas</item>
+        <item quantity="other">Carga máxima por período: %1$d asignaturas</item>
+    </plurals>
+    <string name="planning_max_load_change">Cambiar</string>
+    <string name="planning_max_load_title">Carga máxima por período</string>
+    <string name="planning_max_load_label">Asignaturas por período</string>
+    <string name="planning_max_load_hint">Déjalo vacío para no tener límite.</string>
+    <string name="planning_max_load_invalid">Escribe un número entero mayor que 0.</string>
+    <string name="planning_count_of_max">%1$d de %2$d asignaturas planificadas</string>
+    <string name="planning_overloaded">Supera tu carga máxima por período.</string>
+    <string name="planning_sheet_over_max">Con lo seleccionado superarás tu carga máxima de %1$d.</string>
 </resources>
