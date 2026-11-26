@@ -26,6 +26,9 @@ class LocalAcademicRecordRepository @Inject constructor(
     override fun observeRecords(programId: String): Flow<List<AcademicRecord>> =
         dao.observeRecords(programId).map { list -> list.map { it.toDomain() } }.flowOn(ioDispatcher)
 
+    override fun observeHistories(programId: String): Flow<List<AcademicHistory>> =
+        dao.observeHistories(programId).map { list -> list.map { it.toDomain() } }.flowOn(ioDispatcher)
+
     override fun observeHistory(programId: String, subjectId: String): Flow<AcademicHistory?> =
         dao.observeHistory(programId, subjectId).map { it?.toDomain() }.flowOn(ioDispatcher)
 

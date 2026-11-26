@@ -27,6 +27,11 @@ interface AcademicRecordDao {
     @Query("SELECT * FROM academic_record WHERE student_program_id = :programId ORDER BY created_at, id")
     fun observeRecords(programId: String): Flow<List<AcademicRecordEntity>>
 
+    /** Todos los historiales del programa, para evaluar requisitos sin una consulta por asignatura. */
+    @Transaction
+    @Query("SELECT * FROM academic_record WHERE student_program_id = :programId ORDER BY created_at, id")
+    fun observeHistories(programId: String): Flow<List<RecordWithAttempts>>
+
     @Transaction
     @Query("SELECT * FROM academic_record WHERE student_program_id = :programId AND subject_id = :subjectId")
     fun observeHistory(programId: String, subjectId: String): Flow<RecordWithAttempts?>
