@@ -8,12 +8,15 @@ import com.uniflow.app.domain.model.AcademicRecord
 import com.uniflow.app.domain.model.AttemptStatus
 import com.uniflow.app.domain.model.CourseAttempt
 import com.uniflow.app.domain.model.CurriculumOrigin
+import com.uniflow.app.domain.model.CurriculumPeriod
 import com.uniflow.app.domain.repository.AcademicPeriodRepository
 import com.uniflow.app.domain.repository.AcademicRecordRepository
 import com.uniflow.app.domain.repository.CurriculumRepository
 import com.uniflow.app.domain.repository.StudentProfileRepository
 import com.uniflow.app.domain.repository.StudentProgramRepository
+import com.uniflow.app.domain.repository.StudentCurriculumRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import java.time.Clock
 import javax.inject.Inject
 
@@ -269,6 +272,8 @@ data class AttemptContext(
     val history: AcademicHistory?,
     /** Intento que se corrige; `null` al registrar uno nuevo. */
     val attempt: CourseAttempt?,
+    /** Período de la asignatura en el plan actual, para avisar si no se ofrece en un período (#92). */
+    val curricularPeriod: CurriculumPeriod? = null,
 ) {
     val isLastAttempt: Boolean get() = attempt == null || history?.attempts?.lastOrNull()?.id == attempt.id
 }
@@ -280,6 +285,7 @@ data class AttemptContext(
 class GetAttemptContextUseCase @Inject constructor(
     private val programRepository: StudentProgramRepository,
     private val curriculumRepository: CurriculumRepository,
+    private val studentCurriculumRepository: StudentCurriculumRepository,
     private val periodRepository: AcademicPeriodRepository,
     private val recordRepository: AcademicRecordRepository,
 ) {
@@ -288,6 +294,10 @@ class GetAttemptContextUseCase @Inject constructor(
         val subject = curriculumRepository.getSubject(subjectId) ?: return null
         val history = recordRepository.getHistory(programId, subjectId)
         val attempt = attemptId?.let { id -> history?.attempts?.firstOrNull { it.id == id } ?: return null }
-        return AttemptContext(subject.name, periodRepository.getPeriods(programId), history, attempt)
+        val curricularPeriod = studentCurriculumRepository.getActive(programId)?.curriculumVersionId
+            ?.let { version -> curriculumRepository.observePlacedSubjects(version).first().firstOrNull { it.subject.id == subjectId } }
+            ?.placement?.curriculumPeriodId
+            ?.let { curriculumRepository.getPeriod(it) }
+        return AttemptContext(subject.name, periodRepository.getPeriods(programId), history, attempt, curricularPeriod)
     }
 }

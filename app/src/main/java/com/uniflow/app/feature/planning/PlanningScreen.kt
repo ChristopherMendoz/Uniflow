@@ -48,11 +48,11 @@ import com.uniflow.app.core.designsystem.component.StateAction
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 import com.uniflow.app.domain.academicengine.Eligibility
 import com.uniflow.app.domain.model.RequirementKind
-import com.uniflow.app.domain.usecase.planning.PlanCandidate
 import com.uniflow.app.domain.usecase.planning.PlanWarning
 import com.uniflow.app.domain.usecase.planning.PlannedEntry
 import com.uniflow.app.domain.usecase.planning.PlannedPeriod
 import com.uniflow.app.feature.eligibility.EligibilityLabel
+import com.uniflow.app.feature.periods.termOfYearLabel
 import com.uniflow.app.feature.records.labelRes
 
 /** Acciones de la pantalla, agrupadas para no repetir parámetros. */
@@ -148,8 +148,11 @@ fun PlanningContent(
         }
     }
 
-    val candidates = (state as? PlanningUiState.Content)?.planning?.candidates.orEmpty()
-    actionsState.sheet?.let { AddSheet(it, candidates, actionsState.isBusy, actions) }
+    actionsState.sheet?.let { sheet ->
+        // Solo las que se ofrecen en la parte del año del período (#92).
+        val period = (state as? PlanningUiState.Content)?.planning?.periods?.firstOrNull { it.period.id == sheet.periodId }
+        AddSheet(sheet, period, actionsState.isBusy, actions)
+    }
     actionsState.message?.let { message ->
         AlertDialog(
             onDismissRequest = actions.onDismissMessage,
@@ -226,6 +229,9 @@ private fun EntryRow(entry: PlannedEntry, busy: Boolean, actions: PlanningAction
         Column(Modifier.weight(1f).padding(top = spacing.xs), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(name, style = MaterialTheme.typography.bodyLarge)
             entry.eligibility?.let { EligibilityLabel(it) }
+            if (entry.notOffered) {
+                Text("⚠ ${stringResource(R.string.planning_not_offered)}", style = MaterialTheme.typography.bodySmall)
+            }
             if (entry.eligibility == Eligibility.APPROVED || entry.eligibility == Eligibility.IN_PROGRESS) {
                 Text(stringResource(R.string.planning_already_registered), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -263,7 +269,8 @@ private fun warningText(warning: PlanWarning): String {
 /** Asignaturas que se pueden añadir: casillas con su estado de requisitos. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddSheet(sheet: AddSheetState, candidates: List<PlanCandidate>, busy: Boolean, actions: PlanningActions) {
+private fun AddSheet(sheet: AddSheetState, period: PlannedPeriod?, busy: Boolean, actions: PlanningActions) {
+    val candidates = period?.offered.orEmpty()
     val spacing = UniFlowTheme.spacing
     ModalBottomSheet(onDismissRequest = actions.onDismissSheet) {
         Column(
@@ -278,6 +285,14 @@ private fun AddSheet(sheet: AddSheetState, candidates: List<PlanCandidate>, busy
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
             )
+            val term = period?.period?.termOfYear
+            if (term != null) {
+                Text(
+                    stringResource(R.string.planning_offered_hint, termOfYearLabel(period.period.periodType, term)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (candidates.isEmpty()) {
                 Text(stringResource(R.string.planning_no_candidates), style = MaterialTheme.typography.bodyMedium)
             }

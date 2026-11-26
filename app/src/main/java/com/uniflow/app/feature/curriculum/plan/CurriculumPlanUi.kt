@@ -2,6 +2,7 @@ package com.uniflow.app.feature.curriculum.plan
 
 import com.uniflow.app.domain.model.AttemptStatus
 import com.uniflow.app.domain.model.CurriculumOrigin
+import com.uniflow.app.domain.model.OfferingRule
 import com.uniflow.app.domain.model.PeriodType
 import com.uniflow.app.domain.usecase.curriculum.CurriculumPlan
 
@@ -27,6 +28,8 @@ data class PlanSectionUi(
     val subjects: List<SubjectRowUi>,
     val periodId: String? = null,
     val periodType: PeriodType? = null,
+    /** Parte del año en que se ofrece este período del plan (#92); `null` si la regla no aplica. */
+    val curricularTerm: Int? = null,
 ) {
     /** Asignaturas aprobadas o exoneradas de la sección. */
     val approvedCount: Int get() = subjects.count { it.status?.isApproved == true }
@@ -57,6 +60,7 @@ fun CurriculumPlan.toUi(): CurriculumPlanUi = CurriculumPlanUi(
         PlanSectionUi(
             periodId = section.period?.id,
             periodType = section.period?.periodType,
+            curricularTerm = section.period?.let(OfferingRule::curricularTerm),
             periodName = section.period?.name,
             subjects = section.subjects.map { placed ->
                 SubjectRowUi(

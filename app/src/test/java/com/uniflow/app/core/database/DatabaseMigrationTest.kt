@@ -515,6 +515,36 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion12A13_anadeLaParteDelAnioSinRestringirLosPeriodosExistentes() {
+        helper.createDatabase(TEST_DB, 12).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
+                    "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Programa', 'saturday', 'active', NULL, NULL, 3000, 3000, NULL, NULL, NULL, NULL)",
+            )
+            execSQL(
+                "INSERT INTO academic_period (id, student_program_id, name, period_type, start_date, end_date, status, created_at, updated_at) " +
+                    "VALUES ('p1', 'prog-1', '2026 – II', 'semester', 20600, NULL, 'in_progress', 1, 1)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 13, true, Migration12To13)
+
+        db.query("SELECT name, start_date, status, term_of_year FROM academic_period").use {
+            it.moveToFirst()
+            assertEquals("2026 – II", it.getString(0))
+            assertEquals(20600L, it.getLong(1))
+            assertEquals("in_progress", it.getString(2))
+            assertTrue("Sin parte del año: sin restricción", it.isNull(3))
+        }
+        db.execSQL("UPDATE academic_period SET term_of_year = 2 WHERE id = 'p1'")
+        db.query("SELECT term_of_year FROM academic_period").use { it.moveToFirst(); assertEquals(2, it.getInt(0)) }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(

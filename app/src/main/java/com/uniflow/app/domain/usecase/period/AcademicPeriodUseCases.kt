@@ -5,6 +5,7 @@ import com.uniflow.app.domain.common.IdGenerator
 import com.uniflow.app.domain.model.AcademicPeriod
 import com.uniflow.app.domain.model.AcademicPeriodStatus
 import com.uniflow.app.domain.model.ActiveProgramState
+import com.uniflow.app.domain.model.OfferingRule
 import com.uniflow.app.domain.model.PeriodType
 import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.repository.AcademicPeriodRepository
@@ -29,6 +30,8 @@ data class AcademicPeriodInput(
     val startDate: LocalDate? = null,
     val endDate: LocalDate? = null,
     val status: AcademicPeriodStatus = AcademicPeriodStatus.PLANNED,
+    /** Parte del año (1..partes del tipo); `null` = no aplica. */
+    val termOfYear: Int? = null,
 )
 
 enum class AcademicPeriodValidationError {
@@ -39,6 +42,9 @@ enum class AcademicPeriodValidationError {
 
     /** La fecha de fin es anterior a la de inicio. */
     DATE_RANGE_INVALID,
+
+    /** La parte del año no existe para el tipo de período (p. ej. 3.er semestre). */
+    TERM_INVALID,
 }
 
 sealed interface AcademicPeriodResult<out T> {
@@ -61,6 +67,10 @@ internal object AcademicPeriodValidator {
         val start = input.startDate
         val end = input.endDate
         if (start != null && end != null && end.isBefore(start)) add(AcademicPeriodValidationError.DATE_RANGE_INVALID)
+        input.termOfYear?.let { term ->
+            val terms = OfferingRule.termsPerYear(input.periodType)
+            if (terms == null || term !in 1..terms) add(AcademicPeriodValidationError.TERM_INVALID)
+        }
     }
 
     private fun String.normalized() = trim().lowercase(Locale.ROOT)
@@ -93,6 +103,7 @@ class CreateAcademicPeriodUseCase @Inject constructor(
             status = input.status,
             createdAt = now,
             updatedAt = now,
+            termOfYear = input.termOfYear,
         )
         periodRepository.createPeriod(period)
         return AcademicPeriodResult.Success(period)
@@ -117,6 +128,7 @@ class UpdateAcademicPeriodUseCase @Inject constructor(
             endDate = input.endDate,
             status = input.status,
             updatedAt = clock.instant(),
+            termOfYear = input.termOfYear,
         )
         if (!periodRepository.updatePeriod(updated)) return AcademicPeriodResult.NotFound
         return AcademicPeriodResult.Success(updated)

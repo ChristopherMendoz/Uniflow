@@ -227,9 +227,20 @@ private fun FormFields(state: AttemptFormUiState, actions: AttemptFormActions, o
                     }
                     state.periodOptions.forEach { period ->
                         OptionRow(selected = fields.periodId == period.id, enabled = enabled, onClick = { actions.onPeriodChange(period.id) }) {
-                            Text(period.name, style = MaterialTheme.typography.bodyLarge)
+                            Column {
+                                Text(period.name, style = MaterialTheme.typography.bodyLarge)
+                                if (period.notOffered) Hint(stringResource(R.string.attempt_form_period_not_offered_short))
+                            }
                         }
                     }
+                }
+                // Aviso, no bloqueo: la universidad pudo hacer una excepción (#92).
+                if (state.periodOptions.any { it.id == fields.periodId && it.notOffered }) {
+                    Text(
+                        stringResource(R.string.attempt_form_period_not_offered),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
                 if (state.periodOptions.isEmpty()) Hint(stringResource(R.string.attempt_form_no_periods_yet))
                 if (state.periodError) ErrorText(stringResource(R.string.attempt_form_period_invalid))

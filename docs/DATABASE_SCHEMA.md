@@ -121,6 +121,8 @@ Regla: un programa tiene como máximo una asociación curricular activa. El pens
 
 No confundir con `CurriculumPeriod`, que es la ubicación prevista en el pensum.
 
+`termOfYear?` (v13, #92): parte del año que ocupa el período (1.º/2.º semestre…); `NULL` = no aplica o sin indicar, sin restricción de oferta.
+
 Estados: `planned` (futuro), `in_progress` y `closed`; un período cerrado se puede reabrir. Varios períodos del mismo programa pueden estar en curso a la vez (p. ej. semestre regular y curso de verano). Implementado en la versión 10 (§8).
 
 ### 3.6 Seguimiento e historial
@@ -544,6 +546,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 10 | `academic_period` (issue #24) | `Migration9To10`: crea la tabla vacía y su índice; no modifica las existentes |
 | 11 | `academic_record` y `course_attempt` (issue #25) | `Migration10To11`: crea las dos tablas vacías y sus índices; las asignaturas quedan pendientes |
 | 12 | `planned_course` (issue #33) | `Migration11To12`: crea la tabla vacía y sus índices; no modifica las existentes |
+| 13 | `academic_period.term_of_year` (issue #92) | `Migration12To13`: `ALTER TABLE … ADD COLUMN`; los períodos existentes quedan con `NULL` (sin restricción) |
 
 ### Versión 1
 
@@ -793,3 +796,16 @@ Implementación:
   - una asignatura se planifica una vez por programa;
   - se omiten las aprobadas y las que tienen un intento en curso.
 - **Advertencias:** se pueden planificar asignaturas bloqueadas. `ObservePlanningUseCase` usa el motor de #29 para indicar qué requisito falta y si está planificado en un período anterior.
+
+### Versión 13
+
+Parte del año de cada período real (§3.5), para la regla de oferta (PRODUCT_SPEC §5.4).
+
+| Tabla | Columna nueva | Notas |
+|---|---|---|
+| `academic_period` | `term_of_year` INTEGER, nulo | 1..partes del año según `period_type` (semestre 2, cuatrimestre 3, trimestre 4); `NULL` = no aplica o sin indicar |
+
+Implementación:
+
+- **Regla:** `OfferingRule` (`domain/model`, pura) calcula la parte del año de un período del plan, `((sequence − 1) mod partes) + 1`, y la compara con la del período real. No se guarda nada en las tablas del pensum.
+- **Validación:** el dominio rechaza una parte del año fuera de rango para el tipo de período, y el formulario la quita al cambiar de tipo.

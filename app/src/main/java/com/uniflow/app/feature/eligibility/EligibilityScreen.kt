@@ -44,6 +44,7 @@ import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 import com.uniflow.app.domain.academicengine.Eligibility
 import com.uniflow.app.domain.model.AttemptStatus
 import com.uniflow.app.domain.model.RequirementKind
+import com.uniflow.app.feature.periods.termOfYearLabel
 import com.uniflow.app.feature.records.AttemptStatusLabel
 import com.uniflow.app.feature.records.labelRes
 
@@ -210,6 +211,15 @@ private fun EligibilityCard(row: EligibilityRowUi, onClick: () -> Unit, modifier
                 color = secondary,
             )
             EligibilityLabel(row.eligibility)
+            if (row.offeredTerm != null && row.periodType != null &&
+                (row.eligibility == Eligibility.AVAILABLE || row.eligibility == Eligibility.BLOCKED)
+            ) {
+                Text(
+                    stringResource(R.string.eligibility_offered_in, termOfYearLabel(row.periodType, row.offeredTerm)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = secondary,
+                )
+            }
 
             // Repetirla: la reprobada o retirada queda disponible o bloqueada, pero se indica su último resultado.
             row.ownStatus?.takeIf { row.eligibility == Eligibility.AVAILABLE || row.eligibility == Eligibility.BLOCKED }?.let { last ->

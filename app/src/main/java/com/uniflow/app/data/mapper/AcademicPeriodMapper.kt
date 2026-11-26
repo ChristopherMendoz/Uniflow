@@ -29,6 +29,7 @@ internal fun AcademicPeriodEntity.toDomain(): AcademicPeriod = AcademicPeriod(
     status = academicPeriodStatusFromDb(status),
     createdAt = Instant.ofEpochMilli(createdAt),
     updatedAt = Instant.ofEpochMilli(updatedAt),
+    termOfYear = termOfYear,
 )
 
 internal fun AcademicPeriod.toEntity(): AcademicPeriodEntity = AcademicPeriodEntity(
@@ -41,4 +42,5 @@ internal fun AcademicPeriod.toEntity(): AcademicPeriodEntity = AcademicPeriodEnt
     status = status.dbValue,
     createdAt = createdAt.toEpochMilli(),
     updatedAt = updatedAt.toEpochMilli(),
+    termOfYear = termOfYear,
 )

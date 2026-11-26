@@ -60,9 +60,11 @@ import com.uniflow.app.core.designsystem.component.SecondaryButton
 import com.uniflow.app.core.designsystem.component.StateAction
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 import com.uniflow.app.domain.model.AcademicPeriodStatus
+import com.uniflow.app.domain.model.OfferingRule
 import com.uniflow.app.domain.model.PeriodType
 import com.uniflow.app.feature.curriculum.editor.labelRes
 import com.uniflow.app.feature.periods.labelRes
+import com.uniflow.app.feature.periods.termOfYearLabel
 import java.time.LocalDate
 
 /** Callbacks del formulario, agrupados para no repetir parámetros. */
@@ -70,6 +72,7 @@ data class PeriodFormActions(
     val onNameChange: (String) -> Unit = {},
     val onPeriodTypeChange: (PeriodType) -> Unit = {},
     val onStatusChange: (AcademicPeriodStatus) -> Unit = {},
+    val onTermOfYearChange: (Int?) -> Unit = {},
     val onStartDateChange: (LocalDate?) -> Unit = {},
     val onEndDateChange: (LocalDate?) -> Unit = {},
     val onSave: () -> Unit = {},
@@ -95,6 +98,7 @@ fun AcademicPeriodFormScreen(
             onNameChange = viewModel::onNameChange,
             onPeriodTypeChange = viewModel::onPeriodTypeChange,
             onStatusChange = viewModel::onStatusChange,
+            onTermOfYearChange = viewModel::onTermOfYearChange,
             onStartDateChange = viewModel::onStartDateChange,
             onEndDateChange = viewModel::onEndDateChange,
             onSave = viewModel::onSave,
@@ -275,6 +279,25 @@ private fun FormFields(
                 onSelect = actions.onPeriodTypeChange,
                 enabled = enabled,
             )
+
+            // Parte del año (#92): decide qué asignaturas del plan se ofrecen en este período.
+            OfferingRule.termsPerYear(fields.periodType)?.let { terms ->
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                    OptionGroup(
+                        title = stringResource(R.string.period_form_term_label),
+                        options = listOf<Pair<Int?, String>>(null to stringResource(R.string.period_form_term_none)) +
+                            (1..terms).map { it to termOfYearLabel(fields.periodType, it) },
+                        selected = fields.termOfYear,
+                        onSelect = actions.onTermOfYearChange,
+                        enabled = enabled,
+                    )
+                    Text(
+                        stringResource(R.string.period_form_term_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
 
             Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                 SectionTitle(stringResource(R.string.program_form_dates_label))

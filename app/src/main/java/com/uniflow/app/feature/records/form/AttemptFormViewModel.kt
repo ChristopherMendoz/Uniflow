@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uniflow.app.domain.model.AcademicPeriodStatus
 import com.uniflow.app.domain.model.AttemptStatus
+import com.uniflow.app.domain.model.OfferingRule
 import com.uniflow.app.domain.usecase.record.AcademicRecordResult
 import com.uniflow.app.domain.usecase.record.AttemptContext
 import com.uniflow.app.domain.usecase.record.AttemptInput
@@ -32,7 +33,12 @@ data class AttemptFormFields(
 )
 
 /** Período elegible en el formulario. */
-data class PeriodOptionUi(val id: String, val name: String)
+data class PeriodOptionUi(
+    val id: String,
+    val name: String,
+    /** Según el plan, la asignatura no se ofrece en la parte del año de este período (#92). */
+    val notOffered: Boolean = false,
+)
 
 enum class AttemptFormLoad {
     LOADING,
@@ -200,7 +206,9 @@ class AttemptFormViewModel @Inject constructor(
 
         // Un período ya usado por otro intento de la asignatura no se ofrece.
         val usedByOthers = attempts.filter { it.id != editing?.id }.mapNotNull { it.academicPeriodId }.toSet()
-        val periodOptions = context.periods.filter { it.id !in usedByOthers }.map { PeriodOptionUi(it.id, it.name) }
+        val periodOptions = context.periods.filter { it.id !in usedByOthers }.map {
+            PeriodOptionUi(it.id, it.name, notOffered = OfferingRule.isOffered(context.curricularPeriod, it) == false)
+        }
 
         initialFields = if (editing != null) {
             AttemptFormFields(editing.status, editing.academicPeriodId, editing.notes.orEmpty())

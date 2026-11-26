@@ -21,6 +21,11 @@ data class AcademicPeriod(
     val status: AcademicPeriodStatus,
     val createdAt: Instant,
     val updatedAt: Instant,
+    /**
+     * Parte del año que ocupa (1 = 1.er semestre, 2 = 2.º...), según [periodType]. `null` = no
+     * aplica (verano, intensivos) o sin indicar: sin restricción de oferta (#92, [OfferingRule]).
+     */
+    val termOfYear: Int? = null,
 )
 
 /** Puede haber varios períodos en curso a la vez (p. ej. semestre regular y curso de verano). */

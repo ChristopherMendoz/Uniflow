@@ -225,6 +225,9 @@ private fun SelectionDialogs(selection: PlanSelectionState, actions: PlanSelecti
                     if (summary.skippedPeriodUsed.isNotEmpty()) {
                         Text(stringResource(R.string.plan_bulk_skipped_period, summary.skippedPeriodUsed.joinToString(", ")))
                     }
+                    if (summary.notOffered.isNotEmpty()) {
+                        Text(stringResource(R.string.plan_bulk_not_offered, summary.notOffered.joinToString(", ")))
+                    }
                     if (summary.skippedOther.isNotEmpty()) {
                         Text(stringResource(R.string.plan_bulk_skipped_other, summary.skippedOther.joinToString(", ")))
                     }
