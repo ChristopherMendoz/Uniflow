@@ -203,7 +203,7 @@ El sistema representará los requisitos académicos como relaciones estructurada
 
 Debe poder expresar condiciones AND/OR. Por ejemplo, una asignatura puede requerir aprobar dos materias específicas, o aprobar una entre varias alternativas.
 
-La evaluación de elegibilidad debe considerar el historial académico y las reglas del plan adoptado. Las excepciones autorizadas por la universidad deben poder representarse sin alterar la regla curricular original, dejando constancia de la excepción cuando corresponda.
+La evaluación de elegibilidad debe considerar el historial académico y las reglas del plan adoptado. No se registran excepciones (decisión del 2026-11-25, #34): prerrequisitos y correquisitos siempre deben cumplirse. Al planificar, se supone aprobado lo planificado en períodos anteriores.
 
 No se debe asumir que una asignatura está habilitada solo porque aparece antes en una lista o porque pertenece a un período anterior.
 

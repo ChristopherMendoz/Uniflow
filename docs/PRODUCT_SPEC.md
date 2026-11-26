@@ -105,7 +105,8 @@ Reglas de los intentos (decididas el 2026-11-25):
   - solo en períodos «planificados»;
   - una vez por asignatura;
   - nunca las aprobadas o en curso;
-  - las bloqueadas se permiten con una advertencia que indica qué requisito falta y si está planificado antes;
+  - **sin excepciones** (#34 descartado): una asignatura solo se planifica en un período si cada prerrequisito y correquisito ya se cumple o está planificado en un período **anterior**, que se supone aprobado (#35);
+  - una carga máxima de asignaturas por período, configurable por programa, avisa de la sobrecarga sin impedirla (#35);
   - planificar no registra intentos.
 - **Oferta según la parte del año (#92).** Cada período real indica qué parte del año ocupa (1.º o 2.º semestre, 1.º a 3.º cuatrimestre, 1.º a 4.º trimestre) o «No aplica» (verano, intensivos). Cada período del plan ocupa la parte que le toca por su orden: con semestres, los impares (I, III, V…) en el 1.º y los pares en el 2.º.
   - **Planificación:** solo se ofrecen en cada período las asignaturas de su parte del año.
@@ -114,7 +115,7 @@ Reglas de los intentos (decididas el 2026-11-25):
   - La regla no se aplica si el plan y el período usan tipos distintos, si el plan es por años, bloques u «otro», o si el período real no indica su parte del año.
   - Supuesto: el período I del plan cae en la 1.ª parte del año.
 - Detectar conflictos o reglas incumplidas y explicar su causa.
-- Permitir excepciones manuales documentadas.
+- ~~Permitir excepciones manuales documentadas.~~ Descartado (#34): no hay excepciones; siempre deben cumplirse prerrequisitos y correquisitos.
 - Simular cargas y escenarios de avance.
 - Estimar graduación solo cuando existan datos suficientes; mostrar supuestos y advertir que es una estimación.
 

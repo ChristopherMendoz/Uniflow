@@ -18,6 +18,7 @@ import com.uniflow.app.domain.usecase.planning.CountPlannedInPeriodUseCase
 import com.uniflow.app.domain.usecase.planning.ObservePlanningUseCase
 import com.uniflow.app.domain.usecase.planning.PlanSubjectsUseCase
 import com.uniflow.app.domain.usecase.planning.RemovePlannedCourseUseCase
+import com.uniflow.app.domain.usecase.planning.SetMaxLoadUseCase
 import com.uniflow.app.data.repository.LocalCurriculumRepository
 import com.uniflow.app.data.repository.LocalRequirementRepository
 import com.uniflow.app.data.repository.LocalStudentCurriculumRepository
@@ -150,11 +151,12 @@ internal class CurriculumTestEnvironment(
 
     // Planificación (#33)
     val planned = LocalPlannedCourseRepository(database.plannedCourseDao(), io)
-    val planSubjects = PlanSubjectsUseCase(periods, curricula, associations, records, planned, transfers, RoomTransactionRunner(database), ids, clock)
     val removePlanned = RemovePlannedCourseUseCase(planned)
     val countPlannedInPeriod = CountPlannedInPeriodUseCase(planned)
     val observeEligibility = ObserveEligibilityUseCase(observePlan, records, requirements)
     val observePlanning = ObservePlanningUseCase(observeEligibility, periods, planned)
+    val planSubjects = PlanSubjectsUseCase(observePlanning, planned, RoomTransactionRunner(database), ids, clock)
+    val setMaxLoad = SetMaxLoadUseCase(programs, clock)
 
     // Convalidaciones (#27)
     val registerTransfer = RegisterCreditTransferUseCase(programs, curricula, records, transfers, RoomTransactionRunner(database), ids, clock)

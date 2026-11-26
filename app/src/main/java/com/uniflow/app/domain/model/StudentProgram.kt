@@ -28,6 +28,8 @@ data class StudentProgram(
     val universityId: String? = null,
     val facultyId: String? = null,
     val academicProgramId: String? = null,
+    /** Carga máxima de asignaturas por período al planificar (#35); `null` = sin límite. */
+    val maxSubjectsPerPeriod: Int? = null,
 )
 
 /**

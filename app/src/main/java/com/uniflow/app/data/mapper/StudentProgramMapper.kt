@@ -63,6 +63,7 @@ internal fun StudentProgramEntity.toDomain(): StudentProgram = StudentProgram(
     universityId = universityId,
     facultyId = facultyId,
     academicProgramId = academicProgramId,
+    maxSubjectsPerPeriod = maxSubjectsPerPeriod,
 )
 
 internal fun StudentProgram.toEntity(): StudentProgramEntity = StudentProgramEntity(
@@ -79,4 +80,5 @@ internal fun StudentProgram.toEntity(): StudentProgramEntity = StudentProgramEnt
     universityId = universityId,
     facultyId = facultyId,
     academicProgramId = academicProgramId,
+    maxSubjectsPerPeriod = maxSubjectsPerPeriod,
 )

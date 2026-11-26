@@ -92,4 +92,7 @@ data class StudentProgramEntity(
     val facultyId: String? = null,
     @ColumnInfo(name = "academic_program_id")
     val academicProgramId: String? = null,
+    /** Carga máxima de asignaturas por período para planificar (v15, #35); `NULL` = sin límite. */
+    @ColumnInfo(name = "max_subjects_per_period")
+    val maxSubjectsPerPeriod: Int? = null,
 )

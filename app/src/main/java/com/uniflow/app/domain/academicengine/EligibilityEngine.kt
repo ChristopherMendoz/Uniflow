@@ -16,6 +16,8 @@ import com.uniflow.app.domain.model.RequirementKind
  *   reprobado). Un retiro no cuenta, ni un intento en curso: cursarla en el mismo período no basta.
  *   Repetirla después no invalida un intento anterior.
  * - Convalidación (#27): la asignatura cuenta como aprobada y cursada, sin intentos.
+ * - Supuestos de planificación (#35): las asignaturas de [assumedApproved] (planificadas en períodos
+ *   anteriores) cuentan como aprobadas y cursadas para evaluar las siguientes. No hay excepciones.
  * - Equivalencias: cursar o aprobar una asignatura equivalente cuenta como la original, tanto para
  *   la asignatura evaluada como para las requeridas.
  * - Evalúa la situación **actual**: todo intento terminado es anterior al próximo período. La
@@ -37,18 +39,21 @@ data class SubjectStanding(
     val takenViaEquivalence: Boolean = false,
     /** Convalidada (#27): aprobada sin intento. */
     val transferred: Boolean = false,
+    /** Se supone aprobada por estar planificada antes (#35); no es un dato real. */
+    val assumed: Boolean = false,
 ) {
     companion object {
         val NEVER_TAKEN = SubjectStanding()
 
-        fun of(history: AcademicHistory?, transferred: Boolean = false): SubjectStanding {
+        fun of(history: AcademicHistory?, transferred: Boolean = false, assumed: Boolean = false): SubjectStanding {
             val attempts = history?.attempts.orEmpty()
             return SubjectStanding(
                 ownStatus = history?.record?.currentStatus,
-                approved = transferred || attempts.any { it.status.isApproved },
-                taken = transferred || attempts.any { it.status.countsAsTaken },
+                approved = transferred || assumed || attempts.any { it.status.isApproved },
+                taken = transferred || assumed || attempts.any { it.status.countsAsTaken },
                 inProgress = attempts.any { it.status == AttemptStatus.IN_PROGRESS },
                 transferred = transferred,
+                assumed = assumed,
             )
         }
     }
@@ -121,13 +126,19 @@ object EligibilityEngine {
         equivalentSubjects: Map<String, List<String>>,
         histories: Map<String, AcademicHistory>,
         transferredSubjects: Set<String> = emptySet(),
+        assumedApproved: Set<String> = emptySet(),
     ): Map<String, SubjectEligibility> {
         val subjectByPlacement = entries.associate { it.curriculumSubjectId to it.subjectId }
 
         fun standing(curriculumSubjectId: String): SubjectStanding {
             val subjectId = subjectByPlacement[curriculumSubjectId]
-            val own = SubjectStanding.of(subjectId?.let(histories::get), subjectId != null && subjectId in transferredSubjects)
-            val equivalents = equivalentSubjects[curriculumSubjectId].orEmpty().map { SubjectStanding.of(histories[it], it in transferredSubjects) }
+            val own = SubjectStanding.of(
+                subjectId?.let(histories::get),
+                transferred = subjectId != null && subjectId in transferredSubjects,
+                assumed = subjectId != null && subjectId in assumedApproved,
+            )
+            val equivalents = equivalentSubjects[curriculumSubjectId].orEmpty()
+                .map { SubjectStanding.of(histories[it], transferred = it in transferredSubjects, assumed = it in assumedApproved) }
             val approvedByEquivalent = !own.approved && equivalents.any { it.approved }
             val takenByEquivalent = !own.taken && equivalents.any { it.taken }
             return own.copy(

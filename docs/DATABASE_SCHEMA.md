@@ -549,6 +549,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 12 | `planned_course` (issue #33) | `Migration11To12`: crea la tabla vacía y sus índices; no modifica las existentes |
 | 13 | `academic_period.term_of_year` (issue #92) | `Migration12To13`: `ALTER TABLE … ADD COLUMN`; los períodos existentes quedan con `NULL` (sin restricción) |
 | 14 | `credit_transfer` (issue #27) | `Migration13To14`: crea la tabla vacía y sus índices; no modifica las existentes |
+| 15 | `student_program.max_subjects_per_period` (issue #35) | `Migration14To15`: `ALTER TABLE … ADD COLUMN`; los programas existentes quedan sin límite (`NULL`) |
 
 ### Versión 1
 
@@ -834,3 +835,16 @@ Implementación:
   - una convalidación por asignatura;
   - no se convalida una asignatura aprobada o con un intento en curso;
   - se puede corregir o eliminar.
+
+### Versión 15
+
+Carga máxima de asignaturas por período en cada programa (#35).
+
+| Tabla | Columna nueva | Notas |
+|---|---|---|
+| `student_program` | `max_subjects_per_period` INTEGER, nulo | `NULL` = sin límite. Se configura desde Planificación (`SetMaxLoadUseCase`) |
+
+Implementación:
+
+- **Sobrecarga:** superar la carga máxima en un período planificado se permite, con aviso.
+- **Escenario sobre la planificación:** no se guarda nada. `ObservePlanningUseCase` evalúa cada período con el motor de #29, suponiendo aprobadas las asignaturas planificadas en períodos anteriores (`EligibilityEngine` con `assumedApproved`). Solo ofrece y acepta (`PlanSubjectsUseCase`) lo que cumple sus requisitos con ese supuesto. No hay excepciones (#34 descartado).

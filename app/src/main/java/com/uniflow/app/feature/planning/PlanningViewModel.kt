@@ -7,6 +7,7 @@ import com.uniflow.app.domain.usecase.planning.PlanSubjectsUseCase
 import com.uniflow.app.domain.usecase.planning.PlanningResult
 import com.uniflow.app.domain.usecase.planning.PlanningState
 import com.uniflow.app.domain.usecase.planning.RemovePlannedCourseUseCase
+import com.uniflow.app.domain.usecase.planning.SetMaxLoadUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,6 +45,8 @@ data class PlanningActionsState(
     val sheet: AddSheetState? = null,
     val isBusy: Boolean = false,
     val message: PlanningMessage? = null,
+    /** Diálogo de carga máxima abierto (#35). */
+    val editingMaxLoad: Boolean = false,
 )
 
 /** Planificación del programa actual: períodos futuros y las asignaturas planificadas en cada uno. */
@@ -53,6 +56,7 @@ class PlanningViewModel @Inject constructor(
     observePlanning: ObservePlanningUseCase,
     private val planSubjects: PlanSubjectsUseCase,
     private val removePlanned: RemovePlannedCourseUseCase,
+    private val setMaxLoad: SetMaxLoadUseCase,
 ) : ViewModel() {
 
     private val reloads = MutableStateFlow(0)
@@ -98,8 +102,7 @@ class PlanningViewModel @Inject constructor(
         perform {
             when (val result = planSubjects(programId, sheet.periodId, sheet.selected.toList())) {
                 is PlanningResult.Success -> {
-                    val skipped = sheet.selected.size - result.value.added.size
-                    _actions.update { it.copy(sheet = null, message = PlanningMessage.Added(result.value.added.size, skipped)) }
+                    _actions.update { it.copy(sheet = null, message = PlanningMessage.Added(result.value.added.size, result.value.skippedCount)) }
                 }
                 else -> _actions.update { it.copy(message = PlanningMessage.Failed) }
             }
@@ -111,6 +114,19 @@ class PlanningViewModel @Inject constructor(
     }
 
     fun dismissMessage() = _actions.update { it.copy(message = null) }
+
+    fun openMaxLoad() = _actions.update { it.copy(editingMaxLoad = true) }
+
+    fun dismissMaxLoad() = _actions.update { it.copy(editingMaxLoad = false) }
+
+    /** [value] `null` = sin límite. */
+    fun saveMaxLoad(value: Int?) {
+        val programId = planning?.programId ?: return
+        _actions.update { it.copy(editingMaxLoad = false) }
+        perform {
+            if (setMaxLoad(programId, value) !is PlanningResult.Success) _actions.update { it.copy(message = PlanningMessage.Failed) }
+        }
+    }
 
     private fun perform(block: suspend () -> Unit) {
         if (_actions.value.isBusy) return

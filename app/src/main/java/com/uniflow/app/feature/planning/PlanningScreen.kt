@@ -28,6 +28,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -66,6 +72,9 @@ data class PlanningActions(
     val onSave: () -> Unit = {},
     val onRemove: (plannedCourseId: String) -> Unit = {},
     val onDismissMessage: () -> Unit = {},
+    val onOpenMaxLoad: () -> Unit = {},
+    val onDismissMaxLoad: () -> Unit = {},
+    val onSaveMaxLoad: (Int?) -> Unit = {},
 )
 
 @Composable
@@ -89,6 +98,9 @@ fun PlanningScreen(
             onSave = viewModel::savePlan,
             onRemove = viewModel::remove,
             onDismissMessage = viewModel::dismissMessage,
+            onOpenMaxLoad = viewModel::openMaxLoad,
+            onDismissMaxLoad = viewModel::dismissMaxLoad,
+            onSaveMaxLoad = viewModel::saveMaxLoad,
         ),
     )
 }
@@ -143,7 +155,7 @@ fun PlanningContent(
                     modifier = contentModifier,
                 )
             } else {
-                PeriodList(state.planning.periods, actionsState.isBusy, actions, contentModifier)
+                PeriodList(state.planning.periods, state.planning.maxLoad, actionsState.isBusy, actions, contentModifier)
             }
         }
     }
@@ -152,6 +164,9 @@ fun PlanningContent(
         // Solo las que se ofrecen en la parte del año del período (#92).
         val period = (state as? PlanningUiState.Content)?.planning?.periods?.firstOrNull { it.period.id == sheet.periodId }
         AddSheet(sheet, period, actionsState.isBusy, actions)
+    }
+    if (actionsState.editingMaxLoad) {
+        MaxLoadDialog((state as? PlanningUiState.Content)?.planning?.maxLoad, actions)
     }
     actionsState.message?.let { message ->
         AlertDialog(
@@ -173,7 +188,7 @@ fun PlanningContent(
 }
 
 @Composable
-private fun PeriodList(periods: List<PlannedPeriod>, busy: Boolean, actions: PlanningActions, modifier: Modifier) {
+private fun PeriodList(periods: List<PlannedPeriod>, maxLoad: Int?, busy: Boolean, actions: PlanningActions, modifier: Modifier) {
     val spacing = UniFlowTheme.spacing
     val itemModifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()
     LazyColumn(
@@ -190,6 +205,16 @@ private fun PeriodList(periods: List<PlannedPeriod>, busy: Boolean, actions: Pla
                 modifier = itemModifier,
             )
         }
+        item {
+            Row(itemModifier, verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (maxLoad == null) stringResource(R.string.planning_max_load_none) else pluralStringResource(R.plurals.planning_max_load, maxLoad, maxLoad),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = actions.onOpenMaxLoad, enabled = !busy) { Text(stringResource(R.string.planning_max_load_change)) }
+            }
+        }
         items(periods, key = { it.period.id }) { period -> PeriodCard(period, busy, actions, itemModifier) }
     }
 }
@@ -201,10 +226,17 @@ private fun PeriodCard(period: PlannedPeriod, busy: Boolean, actions: PlanningAc
         Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             Text(period.period.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(
-                pluralStringResource(R.plurals.planning_count, period.entries.size, period.entries.size),
+                if (period.maxLoad == null) {
+                    pluralStringResource(R.plurals.planning_count, period.entries.size, period.entries.size)
+                } else {
+                    stringResource(R.string.planning_count_of_max, period.entries.size, period.maxLoad)
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (period.overloaded) {
+                Text("⚠ ${stringResource(R.string.planning_overloaded)}", style = MaterialTheme.typography.bodyMedium)
+            }
             if (!period.acceptsNew) {
                 Text(stringResource(R.string.planning_period_not_planned), style = MaterialTheme.typography.bodyMedium)
             }
@@ -232,7 +264,7 @@ private fun EntryRow(entry: PlannedEntry, busy: Boolean, actions: PlanningAction
             if (entry.notOffered) {
                 Text("⚠ ${stringResource(R.string.planning_not_offered)}", style = MaterialTheme.typography.bodySmall)
             }
-            if (entry.eligibility == Eligibility.APPROVED || entry.eligibility == Eligibility.IN_PROGRESS) {
+            if (entry.alreadyRegistered) {
                 Text(stringResource(R.string.planning_already_registered), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             entry.warnings.forEach { warning ->
@@ -260,9 +292,8 @@ private fun warningText(warning: PlanWarning): String {
         warning.requiredStatus == null -> stringResource(R.string.eligibility_required_never)
         else -> stringResource(warning.requiredStatus.labelRes).lowercase()
     }
-    val planned = warning.requiredPlannedIn?.let {
-        stringResource(if (warning.requiredPlannedEarlier) R.string.planning_warning_planned_earlier else R.string.planning_warning_planned_not_earlier, it)
-    }
+    // Si estuviera planificada en un período anterior, se cumpliría: aquí solo puede estar en el mismo o después.
+    val planned = warning.requiredPlannedIn?.let { stringResource(R.string.planning_warning_planned_not_earlier, it) }
     return listOfNotNull(stringResource(R.string.eligibility_need_with_status, action, status), planned).joinToString("; ")
 }
 
@@ -285,6 +316,11 @@ private fun AddSheet(sheet: AddSheetState, period: PlannedPeriod?, busy: Boolean
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
             )
+            Text(
+                stringResource(R.string.planning_sheet_rule),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             val term = period?.period?.termOfYear
             if (term != null) {
                 Text(
@@ -292,6 +328,10 @@ private fun AddSheet(sheet: AddSheetState, period: PlannedPeriod?, busy: Boolean
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            val max = period?.maxLoad
+            if (max != null && period.entries.size + sheet.selected.size > max) {
+                Text("⚠ ${stringResource(R.string.planning_sheet_over_max, max)}", style = MaterialTheme.typography.bodySmall)
             }
             if (candidates.isEmpty()) {
                 Text(stringResource(R.string.planning_no_candidates), style = MaterialTheme.typography.bodyMedium)
@@ -324,4 +364,31 @@ private fun AddSheet(sheet: AddSheetState, period: PlannedPeriod?, busy: Boolean
             )
         }
     }
+}
+
+/** Carga máxima de asignaturas por período (#35): número entero positivo o vacío para "sin límite". */
+@Composable
+private fun MaxLoadDialog(current: Int?, actions: PlanningActions) {
+    var text by rememberSaveable { mutableStateOf(current?.toString().orEmpty()) }
+    val value = text.trim().toIntOrNull()
+    val invalid = text.isNotBlank() && (value == null || value < 1)
+    AlertDialog(
+        onDismissRequest = actions.onDismissMaxLoad,
+        title = { Text(stringResource(R.string.planning_max_load_title)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.filter(Char::isDigit).take(2) },
+                label = { Text(stringResource(R.string.planning_max_load_label)) },
+                supportingText = { Text(stringResource(if (invalid) R.string.planning_max_load_invalid else R.string.planning_max_load_hint)) },
+                isError = invalid,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { actions.onSaveMaxLoad(value) }, enabled = !invalid) { Text(stringResource(R.string.program_form_save)) }
+        },
+        dismissButton = { TextButton(onClick = actions.onDismissMaxLoad) { Text(stringResource(R.string.dialog_cancel)) } },
+    )
 }

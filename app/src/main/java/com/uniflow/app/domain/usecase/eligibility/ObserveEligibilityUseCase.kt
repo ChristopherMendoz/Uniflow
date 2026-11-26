@@ -1,6 +1,7 @@
 package com.uniflow.app.domain.usecase.eligibility
 
 import com.uniflow.app.domain.academicengine.EligibilityEngine
+import com.uniflow.app.domain.model.AcademicHistory
 import com.uniflow.app.domain.academicengine.PlanEntry
 import com.uniflow.app.domain.academicengine.SubjectEligibility
 import com.uniflow.app.domain.repository.AcademicRecordRepository
@@ -20,8 +21,32 @@ sealed interface EligibilityState {
     data object NoActiveProgram : EligibilityState
     data object NoCurriculum : EligibilityState
 
-    /** [byCurriculumSubject]: elegibilidad de cada asignatura del plan, por ID de ubicación. */
-    data class Ready(val plan: CurriculumPlan, val byCurriculumSubject: Map<String, SubjectEligibility>) : EligibilityState
+    /**
+     * [byCurriculumSubject]: elegibilidad de cada asignatura del plan, por ID de ubicación.
+     * [inputs]: datos con que se evaluó, para reevaluar con supuestos (planificación, #35).
+     */
+    data class Ready(
+        val plan: CurriculumPlan,
+        val byCurriculumSubject: Map<String, SubjectEligibility>,
+        val inputs: EligibilityInputs? = null,
+    ) : EligibilityState
+}
+
+/** Entradas del motor, ya cargadas. [evaluate] admite supuestos sin consultar de nuevo la base. */
+data class EligibilityInputs(
+    val entries: List<PlanEntry>,
+    val equivalents: Map<String, List<String>>,
+    val histories: Map<String, AcademicHistory>,
+    val plan: CurriculumPlan,
+) {
+    fun evaluate(assumedApproved: Set<String> = emptySet()): Map<String, SubjectEligibility> = EligibilityEngine.evaluate(
+        entries = entries,
+        groups = plan.requirementsBySubject,
+        equivalentSubjects = equivalents,
+        histories = histories,
+        transferredSubjects = plan.transferredSubjects,
+        assumedApproved = assumedApproved,
+    )
 }
 
 /**
@@ -44,17 +69,13 @@ class ObserveEligibilityUseCase @Inject constructor(
                     recordRepository.observeHistories(plan.program.id),
                     requirementRepository.observeEquivalentSubjects(plan.version.id),
                 ) { histories, equivalents ->
-                    val entries = plan.sections.flatMap { it.subjects }.map { PlanEntry(it.placement.id, it.subject.id) }
-                    EligibilityState.Ready(
-                        plan,
-                        EligibilityEngine.evaluate(
-                            entries = entries,
-                            groups = plan.requirementsBySubject,
-                            equivalentSubjects = equivalents,
-                            histories = histories.associateBy { it.record.subjectId },
-                            transferredSubjects = plan.transferredSubjects,
-                        ),
+                    val inputs = EligibilityInputs(
+                        entries = plan.sections.flatMap { it.subjects }.map { PlanEntry(it.placement.id, it.subject.id) },
+                        equivalents = equivalents,
+                        histories = histories.associateBy { it.record.subjectId },
+                        plan = plan,
                     )
+                    EligibilityState.Ready(plan, inputs.evaluate(), inputs)
                 }
             }
         }
