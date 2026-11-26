@@ -84,6 +84,7 @@ class AttemptViewModelsTest {
             env.subjectDetail,
             env.observeAcademicHistory,
             env.observeProgramPeriods,
+            env.observeTransfer,
             SavedStateHandle(mapOf(CurriculumSubjectRoute.ARG_ID to placement)),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }

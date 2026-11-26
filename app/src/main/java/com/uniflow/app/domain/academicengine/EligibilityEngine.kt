@@ -15,6 +15,7 @@ import com.uniflow.app.domain.model.RequirementKind
  * - Correquisito (`taken`): la requerida tiene un intento **terminado** (aprobado, exonerado o
  *   reprobado). Un retiro no cuenta, ni un intento en curso: cursarla en el mismo período no basta.
  *   Repetirla después no invalida un intento anterior.
+ * - Convalidación (#27): la asignatura cuenta como aprobada y cursada, sin intentos.
  * - Equivalencias: cursar o aprobar una asignatura equivalente cuenta como la original, tanto para
  *   la asignatura evaluada como para las requeridas.
  * - Evalúa la situación **actual**: todo intento terminado es anterior al próximo período. La
@@ -34,17 +35,20 @@ data class SubjectStanding(
     val approvedViaEquivalence: Boolean = false,
     /** Cursada solo gracias a una equivalencia. */
     val takenViaEquivalence: Boolean = false,
+    /** Convalidada (#27): aprobada sin intento. */
+    val transferred: Boolean = false,
 ) {
     companion object {
         val NEVER_TAKEN = SubjectStanding()
 
-        fun of(history: AcademicHistory?): SubjectStanding {
+        fun of(history: AcademicHistory?, transferred: Boolean = false): SubjectStanding {
             val attempts = history?.attempts.orEmpty()
             return SubjectStanding(
                 ownStatus = history?.record?.currentStatus,
-                approved = attempts.any { it.status.isApproved },
-                taken = attempts.any { it.status.countsAsTaken },
+                approved = transferred || attempts.any { it.status.isApproved },
+                taken = transferred || attempts.any { it.status.countsAsTaken },
                 inProgress = attempts.any { it.status == AttemptStatus.IN_PROGRESS },
+                transferred = transferred,
             )
         }
     }
@@ -116,12 +120,14 @@ object EligibilityEngine {
         groups: Map<String, List<RequirementGroup>>,
         equivalentSubjects: Map<String, List<String>>,
         histories: Map<String, AcademicHistory>,
+        transferredSubjects: Set<String> = emptySet(),
     ): Map<String, SubjectEligibility> {
         val subjectByPlacement = entries.associate { it.curriculumSubjectId to it.subjectId }
 
         fun standing(curriculumSubjectId: String): SubjectStanding {
-            val own = SubjectStanding.of(subjectByPlacement[curriculumSubjectId]?.let(histories::get))
-            val equivalents = equivalentSubjects[curriculumSubjectId].orEmpty().map { SubjectStanding.of(histories[it]) }
+            val subjectId = subjectByPlacement[curriculumSubjectId]
+            val own = SubjectStanding.of(subjectId?.let(histories::get), subjectId != null && subjectId in transferredSubjects)
+            val equivalents = equivalentSubjects[curriculumSubjectId].orEmpty().map { SubjectStanding.of(histories[it], it in transferredSubjects) }
             val approvedByEquivalent = !own.approved && equivalents.any { it.approved }
             val takenByEquivalent = !own.taken && equivalents.any { it.taken }
             return own.copy(

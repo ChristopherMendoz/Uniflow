@@ -46,6 +46,7 @@ import com.uniflow.app.domain.model.AttemptStatus
 import com.uniflow.app.domain.model.RequirementKind
 import com.uniflow.app.feature.periods.termOfYearLabel
 import com.uniflow.app.feature.records.AttemptStatusLabel
+import com.uniflow.app.feature.records.TransferredLabel
 import com.uniflow.app.feature.records.labelRes
 
 /* Presentación de la elegibilidad (DESIGN_SYSTEM §3.2): texto e icono, nunca solo color. */
@@ -210,7 +211,7 @@ private fun EligibilityCard(row: EligibilityRowUi, onClick: () -> Unit, modifier
                 style = MaterialTheme.typography.bodySmall,
                 color = secondary,
             )
-            EligibilityLabel(row.eligibility)
+            if (row.transferred) TransferredLabel() else EligibilityLabel(row.eligibility)
             if (row.offeredTerm != null && row.periodType != null &&
                 (row.eligibility == Eligibility.AVAILABLE || row.eligibility == Eligibility.BLOCKED)
             ) {

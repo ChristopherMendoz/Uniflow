@@ -56,6 +56,7 @@ import com.uniflow.app.core.designsystem.component.PrimaryButton
 import com.uniflow.app.core.designsystem.component.StateAction
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 import com.uniflow.app.feature.records.AttemptStatusLabel
+import com.uniflow.app.feature.records.TransferredLabel
 
 @Composable
 fun CurriculumPlanScreen(
@@ -440,7 +441,7 @@ private fun SelectableSubjectCard(subject: SubjectRowUi, checked: Boolean, onTog
             Checkbox(checked = checked, onCheckedChange = null, enabled = subject.isSelectable)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
                 Text(subject.name, style = MaterialTheme.typography.titleSmall)
-                subject.status?.let { AttemptStatusLabel(it) }
+                if (subject.transferred) TransferredLabel() else subject.status?.let { AttemptStatusLabel(it) }
             }
         }
     }
@@ -453,7 +454,7 @@ private fun SubjectCard(subject: SubjectRowUi, onClick: () -> Unit, modifier: Mo
         Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(subject.name, style = MaterialTheme.typography.titleSmall)
             // Solo las cursadas muestran estado: marcar todas como "pendiente" sería ruido.
-            subject.status?.let { AttemptStatusLabel(it) }
+            if (subject.transferred) TransferredLabel() else subject.status?.let { AttemptStatusLabel(it) }
             subject.code?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

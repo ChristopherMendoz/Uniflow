@@ -7,6 +7,11 @@ import com.uniflow.app.core.database.AppDatabase
 import com.uniflow.app.data.local.RoomTransactionRunner
 import com.uniflow.app.data.repository.LocalAcademicPeriodRepository
 import com.uniflow.app.data.repository.LocalAcademicRecordRepository
+import com.uniflow.app.data.repository.LocalCreditTransferRepository
+import com.uniflow.app.domain.usecase.transfer.DeleteCreditTransferUseCase
+import com.uniflow.app.domain.usecase.transfer.ObserveCreditTransferUseCase
+import com.uniflow.app.domain.usecase.transfer.RegisterCreditTransferUseCase
+import com.uniflow.app.domain.usecase.transfer.UpdateCreditTransferUseCase
 import com.uniflow.app.data.repository.LocalPlannedCourseRepository
 import com.uniflow.app.domain.usecase.eligibility.ObserveEligibilityUseCase
 import com.uniflow.app.domain.usecase.planning.CountPlannedInPeriodUseCase
@@ -119,7 +124,8 @@ internal class CurriculumTestEnvironment(
     val addEquivalence = AddSubjectEquivalenceUseCase(curricula, requirements, ids)
     val removeEquivalence = RemoveSubjectEquivalenceUseCase(curricula, requirements)
     val records = LocalAcademicRecordRepository(database.academicRecordDao(), io)
-    val observePlan = ObserveCurriculumPlanUseCase(observeActiveProgram, associations, curricula, requirements, records)
+    val transfers = LocalCreditTransferRepository(database.creditTransferDao(), io)
+    val observePlan = ObserveCurriculumPlanUseCase(observeActiveProgram, associations, curricula, requirements, records, transfers)
     val observeSubjectRequirements by lazy { ObserveSubjectRequirementsUseCase(observePlan, requirements) }
     val subjectDetail = GetCurriculumSubjectDetailUseCase(observeActiveProgram, associations, curricula, requirements)
 
@@ -133,7 +139,7 @@ internal class CurriculumTestEnvironment(
     val observeAcademicPeriods = ObserveAcademicPeriodsUseCase(observeActiveProgram, periods)
 
     // Registro académico e intentos (#25)
-    val registerAttempt = RegisterAttemptUseCase(profiles, programs, curricula, periods, records, RoomTransactionRunner(database), ids, clock)
+    val registerAttempt = RegisterAttemptUseCase(profiles, programs, curricula, periods, records, transfers, RoomTransactionRunner(database), ids, clock)
     val updateAttempt = UpdateAttemptUseCase(periods, records, RoomTransactionRunner(database), clock)
     val deleteLastAttempt = DeleteLastAttemptUseCase(records, RoomTransactionRunner(database), clock)
     val observeAcademicHistory = ObserveAcademicHistoryUseCase(records)
@@ -144,11 +150,17 @@ internal class CurriculumTestEnvironment(
 
     // Planificación (#33)
     val planned = LocalPlannedCourseRepository(database.plannedCourseDao(), io)
-    val planSubjects = PlanSubjectsUseCase(periods, curricula, associations, records, planned, RoomTransactionRunner(database), ids, clock)
+    val planSubjects = PlanSubjectsUseCase(periods, curricula, associations, records, planned, transfers, RoomTransactionRunner(database), ids, clock)
     val removePlanned = RemovePlannedCourseUseCase(planned)
     val countPlannedInPeriod = CountPlannedInPeriodUseCase(planned)
     val observeEligibility = ObserveEligibilityUseCase(observePlan, records, requirements)
     val observePlanning = ObservePlanningUseCase(observeEligibility, periods, planned)
+
+    // Convalidaciones (#27)
+    val registerTransfer = RegisterCreditTransferUseCase(programs, curricula, records, transfers, RoomTransactionRunner(database), ids, clock)
+    val updateTransfer = UpdateCreditTransferUseCase(transfers, clock)
+    val deleteTransfer = DeleteCreditTransferUseCase(transfers)
+    val observeTransfer = ObserveCreditTransferUseCase(transfers)
 
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {
         if (profiles.getProfile() == null) profiles.createProfile(StudentProfile("perfil", "Ana", now, now))

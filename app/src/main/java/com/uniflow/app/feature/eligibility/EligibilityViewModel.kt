@@ -50,6 +50,8 @@ data class EligibilityRowUi(
     /** Parte del año en que se ofrece (#92) y tipo de período para nombrarla; `null` si no aplica. */
     val offeredTerm: Int? = null,
     val periodType: PeriodType? = null,
+    /** Convalidada (#27). */
+    val transferred: Boolean = false,
 )
 
 sealed interface EligibilityUiState {
@@ -81,6 +83,7 @@ internal fun EligibilityState.Ready.toRows(): List<EligibilityRowUi> {
             periodName = period?.name,
             offeredTerm = period?.let(OfferingRule::curricularTerm),
             periodType = period?.periodType,
+            transferred = result.standing.transferred,
             eligibility = result.eligibility,
             ownStatus = result.standing.ownStatus,
             missing = result.missing.map {

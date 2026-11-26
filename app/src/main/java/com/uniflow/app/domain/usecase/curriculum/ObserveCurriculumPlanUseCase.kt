@@ -9,6 +9,7 @@ import com.uniflow.app.domain.model.PlacedSubject
 import com.uniflow.app.domain.model.RequirementGroup
 import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.repository.AcademicRecordRepository
+import com.uniflow.app.domain.repository.CreditTransferRepository
 import com.uniflow.app.domain.repository.CurriculumRepository
 import com.uniflow.app.domain.repository.RequirementRepository
 import com.uniflow.app.domain.repository.StudentCurriculumRepository
@@ -41,6 +42,8 @@ data class CurriculumPlan(
      * (no de ubicación). Las que no aparecen están pendientes.
      */
     val recordStatusBySubject: Map<String, AttemptStatus> = emptyMap(),
+    /** Asignaturas convalidadas en el programa (#27), por ID de asignatura: cuentan como aprobadas. */
+    val transferredSubjects: Set<String> = emptySet(),
 ) {
     val subjectCount: Int get() = sections.sumOf { it.subjects.size }
 }
@@ -65,6 +68,7 @@ class ObserveCurriculumPlanUseCase @Inject constructor(
     private val curriculumRepository: CurriculumRepository,
     private val requirementRepository: RequirementRepository,
     private val recordRepository: AcademicRecordRepository,
+    private val transferRepository: CreditTransferRepository,
 ) {
     operator fun invoke(): Flow<CurriculumPlanState> =
         observeActiveProgram().flatMapLatest { active ->
@@ -90,7 +94,8 @@ class ObserveCurriculumPlanUseCase @Inject constructor(
             curriculumRepository.observePlacedSubjects(versionId),
             requirementRepository.observeGroups(versionId),
             recordRepository.observeRecords(program.id),
-        ) { periods, subjects, groups, records ->
+            transferRepository.observeTransfers(program.id),
+        ) { periods, subjects, groups, records, transfers ->
             CurriculumPlanState.Ready(
                 CurriculumPlan(
                     program = program,
@@ -99,6 +104,7 @@ class ObserveCurriculumPlanUseCase @Inject constructor(
                     sections = buildSections(periods, subjects),
                     requirementsBySubject = groups.groupBy { it.targetCurriculumSubjectId },
                     recordStatusBySubject = records.associate { it.subjectId to it.currentStatus },
+                    transferredSubjects = transfers.map { it.subjectId }.toSet(),
                 ),
             )
         }.collect { emit(it) }

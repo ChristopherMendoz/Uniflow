@@ -444,4 +444,27 @@
     <string name="attempt_form_period_not_offered">⚠ Según el plan, esta asignatura no se ofrece en esta parte del año. Puedes registrarlo igual si tu universidad lo permitió.</string>
     <string name="eligibility_offered_in">Se ofrece en el %1$s</string>
     <string name="plan_bulk_not_offered">Atención: según el plan, estas no se ofrecen en la parte del año del período elegido (se registraron igual): %1$s.</string>
+
+    <!-- Convalidaciones (#27) -->
+    <string name="transfer_label">Convalidada</string>
+    <string name="transfer_register">Registrar convalidación</string>
+    <string name="transfer_new_title">Registrar convalidación</string>
+    <string name="transfer_edit_title">Corregir convalidación</string>
+    <string name="transfer_intro">La asignatura contará como aprobada por estudios en otra institución, sin registrar un intento. Tus intentos anteriores se conservan.</string>
+    <string name="transfer_institution">Institución de origen</string>
+    <string name="transfer_institution_required">Escribe la institución de origen.</string>
+    <string name="transfer_source_subject">Materia de origen (opcional)</string>
+    <string name="transfer_resolution_date">Fecha de resolución</string>
+    <string name="transfer_save_failed">No se pudo guardar la convalidación. Lo que escribiste se conserva; inténtalo de nuevo.</string>
+    <string name="transfer_blocked">No se puede convalidar: la asignatura ya está aprobada, tiene un intento en curso o ya está convalidada.</string>
+    <string name="transfer_delete">Eliminar convalidación</string>
+    <string name="transfer_delete_title">¿Eliminar la convalidación?</string>
+    <string name="transfer_delete_message">La asignatura dejará de contar como aprobada. Tus intentos no se modifican.</string>
+    <string name="transfer_delete_failed">No se pudo eliminar la convalidación. Inténtalo de nuevo.</string>
+    <string name="transfer_load_error">No se pudo leer la convalidación.</string>
+    <string name="transfer_card_title">Convalidación</string>
+    <string name="transfer_card_institution">Institución: %1$s</string>
+    <string name="transfer_card_subject">Materia de origen: %1$s</string>
+    <string name="transfer_card_date">Resuelta el %1$s</string>
+    <string name="subject_history_blocked_transferred">Está convalidada, así que no hace falta registrar intentos. Puedes corregir o eliminar la convalidación.</string>
 </resources>
