@@ -150,14 +150,15 @@ Cada intento es independiente. No sobrescribir un intento reprobado con el resul
 
 No se modelan calificaciones: ni nota final por intento, ni escalas, ni nota mínima, ni promedio (`PRODUCT_SPEC.md` §5.3). El resultado de cada intento es su `status`, que marca el estudiante.
 
-`CreditTransfer`
+`CreditTransfer` (convalidación; implementada en la versión 14)
 - `id`
 - `studentProgramId`
-- `targetSubjectId?`
-- `sourceInstitution?`
+- `subjectId`
+- `sourceInstitution`
 - `sourceSubjectName?`
 - `resolutionDate?`
 - `notes?`
+- `createdAt`, `updatedAt`
 
 ### 3.7 Planificación
 `PlannedCourse`
@@ -547,6 +548,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 11 | `academic_record` y `course_attempt` (issue #25) | `Migration10To11`: crea las dos tablas vacías y sus índices; las asignaturas quedan pendientes |
 | 12 | `planned_course` (issue #33) | `Migration11To12`: crea la tabla vacía y sus índices; no modifica las existentes |
 | 13 | `academic_period.term_of_year` (issue #92) | `Migration12To13`: `ALTER TABLE … ADD COLUMN`; los períodos existentes quedan con `NULL` (sin restricción) |
+| 14 | `credit_transfer` (issue #27) | `Migration13To14`: crea la tabla vacía y sus índices; no modifica las existentes |
 
 ### Versión 1
 
@@ -809,3 +811,26 @@ Implementación:
 
 - **Regla:** `OfferingRule` (`domain/model`, pura) calcula la parte del año de un período del plan, `((sequence − 1) mod partes) + 1`, y la compara con la del período real. No se guarda nada en las tablas del pensum.
 - **Validación:** el dominio rechaza una parte del año fuera de rango para el tipo de período, y el formulario la quita al cambiar de tipo.
+
+### Versión 14
+
+Convalidaciones (§3.6, `CreditTransfer`).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `credit_transfer` | `id`, `student_program_id`, `subject_id`, `source_institution`, `source_subject_name?`, `resolution_date?` (día de época), `notes?`, `created_at`, `updated_at` | FK a programa y asignatura `RESTRICT`. `UNIQUE(student_program_id, subject_id)`; índice en `subject_id` |
+
+Implementación:
+
+- **Cuenta como aprobada sin crear un intento.** El historial de intentos no cambia: un reprobado anterior se conserva.
+- **Dónde se aplica:**
+  - el plan expone `transferredSubjects`;
+  - el avance cuenta la convalidada como aprobada;
+  - el motor de requisitos la trata como aprobada y cursada, también a través de equivalencias;
+  - la planificación no la ofrece;
+  - `RegisterAttemptUseCase` no admite intentos nuevos.
+- **Reglas** (`domain/usecase/transfer`):
+  - la institución de origen es obligatoria;
+  - una convalidación por asignatura;
+  - no se convalida una asignatura aprobada o con un intento en curso;
+  - se puede corregir o eliminar.

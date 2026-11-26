@@ -40,7 +40,10 @@ data class ProgramProgress(
 /** Cálculo puro a partir del plan y los estados consolidados (por ID de asignatura). */
 object ProgressCalculator {
     fun calculate(plan: CurriculumPlan): ProgramProgress {
-        val statuses = plan.sections.flatMap { it.subjects }.map { plan.recordStatusBySubject[it.subject.id] }
+        // Una convalidada (#27) cuenta como aprobada, tenga o no intentos previos.
+        val statuses = plan.sections.flatMap { it.subjects }.map {
+            if (it.subject.id in plan.transferredSubjects) AttemptStatus.PASSED else plan.recordStatusBySubject[it.subject.id]
+        }
         return ProgramProgress(
             totalSubjects = statuses.size,
             approved = statuses.count { it?.isApproved == true },

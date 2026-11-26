@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.uniflow.app.domain.model.AcademicHistory
 import com.uniflow.app.domain.model.AcademicPeriod
 import com.uniflow.app.domain.model.AttemptStatus
+import com.uniflow.app.domain.model.CreditTransfer
+import com.uniflow.app.domain.usecase.transfer.ObserveCreditTransferUseCase
 import com.uniflow.app.domain.usecase.curriculum.CurriculumSubjectDetail
 import com.uniflow.app.domain.usecase.curriculum.GetCurriculumSubjectDetailUseCase
 import com.uniflow.app.domain.usecase.period.ObserveProgramAcademicPeriodsUseCase
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
 import javax.inject.Inject
 
 /** Un intento listo para mostrar. */
@@ -42,7 +45,13 @@ enum class RegisterBlock {
 
     /** Ya está aprobada o exonerada. */
     APPROVED,
+
+    /** Está convalidada (#27). */
+    TRANSFERRED,
 }
+
+/** Convalidación lista para mostrar. */
+data class TransferUi(val institution: String, val sourceSubjectName: String?, val resolutionDate: LocalDate?)
 
 /**
  * Historial de la asignatura en el programa actual. [currentStatus] `null` = pendiente (sin intentos).
@@ -52,16 +61,23 @@ data class SubjectHistoryUi(
     val currentStatus: AttemptStatus? = null,
     val attempts: List<AttemptRowUi> = emptyList(),
     val registerBlock: RegisterBlock? = null,
-)
+    val transfer: TransferUi? = null,
+) {
+    /** Se puede convalidar si no está aprobada, ni en curso, ni ya convalidada. */
+    val canTransfer: Boolean get() = transfer == null && registerBlock == null
+}
 
-internal fun AcademicHistory?.toUi(periods: List<AcademicPeriod>): SubjectHistoryUi {
-    if (this == null) return SubjectHistoryUi()
+internal fun AcademicHistory?.toUi(periods: List<AcademicPeriod>, transfer: CreditTransfer? = null): SubjectHistoryUi {
+    val transferUi = transfer?.let { TransferUi(it.sourceInstitution, it.sourceSubjectName, it.resolutionDate) }
+    if (this == null) return SubjectHistoryUi(registerBlock = RegisterBlock.TRANSFERRED.takeIf { transfer != null }, transfer = transferUi)
     val periodNames = periods.associate { it.id to it.name }
     val last = attempts.lastOrNull()
     return SubjectHistoryUi(
         currentStatus = record.currentStatus,
         attempts = attempts.map { AttemptRowUi(it.id, it.attemptNumber, it.status, it.academicPeriodId?.let(periodNames::get), it.notes) },
+        transfer = transferUi,
         registerBlock = when {
+            transfer != null -> RegisterBlock.TRANSFERRED
             last?.status == AttemptStatus.IN_PROGRESS -> RegisterBlock.IN_PROGRESS
             last?.status?.isApproved == true -> RegisterBlock.APPROVED
             else -> null
@@ -88,6 +104,7 @@ class SubjectDetailViewModel @Inject constructor(
     private val getDetail: GetCurriculumSubjectDetailUseCase,
     private val observeHistory: ObserveAcademicHistoryUseCase,
     private val observePeriods: ObserveProgramAcademicPeriodsUseCase,
+    private val observeTransfer: ObserveCreditTransferUseCase,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -106,7 +123,8 @@ class SubjectDetailViewModel @Inject constructor(
                 combine(
                     observeHistory(detail.programId, detail.subject.subject.id),
                     observePeriods(detail.programId),
-                ) { history, periods -> SubjectDetailUiState.Content(detail, history.toUi(periods)) },
+                    observeTransfer(detail.programId, detail.subject.subject.id),
+                ) { history, periods, transfer -> SubjectDetailUiState.Content(detail, history.toUi(periods, transfer)) },
             )
         }
             .onStart<SubjectDetailUiState> { emit(SubjectDetailUiState.Loading) }

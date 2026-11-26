@@ -17,9 +17,13 @@ data class SubjectRowUi(
     val status: AttemptStatus? = null,
     /** ID de la asignatura (no de su ubicación): el historial académico se registra con él. */
     val subjectId: String = "",
+    /** Convalidada (#27): cuenta como aprobada sin intento. */
+    val transferred: Boolean = false,
 ) {
-    /** En el modo de selección, las ya aprobadas o exoneradas no se pueden marcar. */
-    val isSelectable: Boolean get() = status?.isApproved != true
+    val isApproved: Boolean get() = transferred || status?.isApproved == true
+
+    /** En el modo de selección, las ya aprobadas, exoneradas o convalidadas no se pueden marcar. */
+    val isSelectable: Boolean get() = !isApproved
 }
 
 data class PlanSectionUi(
@@ -32,7 +36,7 @@ data class PlanSectionUi(
     val curricularTerm: Int? = null,
 ) {
     /** Asignaturas aprobadas o exoneradas de la sección. */
-    val approvedCount: Int get() = subjects.count { it.status?.isApproved == true }
+    val approvedCount: Int get() = subjects.count { it.isApproved }
 }
 
 data class CurriculumPlanUi(
@@ -70,6 +74,7 @@ fun CurriculumPlan.toUi(): CurriculumPlanUi = CurriculumPlanUi(
                     requirementAlternatives = requirementsBySubject[placed.placement.id].orEmpty().size,
                     status = recordStatusBySubject[placed.subject.id],
                     subjectId = placed.subject.id,
+                    transferred = placed.subject.id in transferredSubjects,
                 )
             },
         )

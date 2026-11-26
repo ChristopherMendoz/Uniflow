@@ -545,6 +545,35 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion13A14_creaLasConvalidacionesSinTocarElHistorial() {
+        helper.createDatabase(TEST_DB, 13).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
+                    "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Programa', 'saturday', 'active', NULL, NULL, 3000, 3000, NULL, NULL, NULL, NULL)",
+            )
+            execSQL(
+                "INSERT INTO subject (id, origin, owner_program_id, code, name, description, default_credits) " +
+                    "VALUES ('mat', 'custom', 'prog-1', NULL, 'Matemática', NULL, NULL)",
+            )
+            execSQL("INSERT INTO academic_record (id, student_program_id, subject_id, current_status, created_at, updated_at) VALUES ('r1', 'prog-1', 'mat', 'failed', 1, 1)")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 14, true, Migration13To14)
+
+        db.query("SELECT current_status FROM academic_record").use { it.moveToFirst(); assertEquals("failed", it.getString(0)) }
+        db.execSQL("PRAGMA foreign_keys = ON")
+        val insert = "INSERT INTO credit_transfer (id, student_program_id, subject_id, source_institution, source_subject_name, " +
+            "resolution_date, notes, created_at, updated_at) VALUES "
+        db.execSQL(insert + "('t1', 'prog-1', 'mat', 'Otra universidad', NULL, 20000, NULL, 1, 1)")
+        assertThrows(SQLiteConstraintException::class.java) { db.execSQL(insert + "('t2', 'prog-1', 'mat', 'Otra', NULL, NULL, NULL, 1, 1)") }
+        assertThrows(SQLiteConstraintException::class.java) { db.execSQL("DELETE FROM subject WHERE id = 'mat'") }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(

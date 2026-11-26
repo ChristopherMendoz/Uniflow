@@ -52,6 +52,7 @@ class ObserveEligibilityUseCase @Inject constructor(
                             groups = plan.requirementsBySubject,
                             equivalentSubjects = equivalents,
                             histories = histories.associateBy { it.record.subjectId },
+                            transferredSubjects = plan.transferredSubjects,
                         ),
                     )
                 }

@@ -77,3 +77,18 @@ fun AttemptStatusLabel(
         Text(label, style = style, color = color)
     }
 }
+
+/** "Convalidada" (#27): aprobada sin intento. Mismo color que una aprobada, icono propio de doble marca. */
+@Composable
+fun TransferredLabel(modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.labelLarge) {
+    val label = stringResource(R.string.transfer_label)
+    val color = MaterialTheme.colorScheme.tertiary
+    Row(
+        modifier = modifier.clearAndSetSemantics { contentDescription = label },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(UniFlowTheme.spacing.xxs),
+    ) {
+        Icon(painterResource(R.drawable.ic_done_all), contentDescription = null, tint = color, modifier = Modifier.size(UniFlowTheme.spacing.lg))
+        Text(label, style = style, color = color)
+    }
+}

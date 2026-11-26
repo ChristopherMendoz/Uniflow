@@ -13,6 +13,7 @@ import com.uniflow.app.domain.model.PlannedCourse
 import com.uniflow.app.domain.model.RequirementKind
 import com.uniflow.app.domain.repository.AcademicPeriodRepository
 import com.uniflow.app.domain.repository.AcademicRecordRepository
+import com.uniflow.app.domain.repository.CreditTransferRepository
 import com.uniflow.app.domain.repository.CurriculumRepository
 import com.uniflow.app.domain.repository.PlannedCourseRepository
 import com.uniflow.app.domain.repository.StudentCurriculumRepository
@@ -66,6 +67,7 @@ class PlanSubjectsUseCase @Inject constructor(
     private val studentCurriculumRepository: StudentCurriculumRepository,
     private val recordRepository: AcademicRecordRepository,
     private val plannedRepository: PlannedCourseRepository,
+    private val transferRepository: CreditTransferRepository,
     private val transactionRunner: TransactionRunner,
     private val idGenerator: IdGenerator,
     private val clock: Clock,
@@ -99,7 +101,7 @@ class PlanSubjectsUseCase @Inject constructor(
                 val attempts = recordRepository.getHistory(programId, subjectId)?.attempts.orEmpty()
                 when {
                     subjectId in planned -> alreadyPlanned += subjectId
-                    attempts.any { it.status.isApproved } -> approved += subjectId
+                    attempts.any { it.status.isApproved } || transferRepository.getTransfer(programId, subjectId) != null -> approved += subjectId
                     attempts.any { it.status == AttemptStatus.IN_PROGRESS } -> inProgress += subjectId
                     OfferingRule.isOffered(curricularPeriod(subjectId), period) == false -> notOffered += subjectId
                     else -> added += subjectId

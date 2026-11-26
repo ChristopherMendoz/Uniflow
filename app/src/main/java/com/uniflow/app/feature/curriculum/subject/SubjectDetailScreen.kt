@@ -37,6 +37,10 @@ import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 import com.uniflow.app.domain.model.RequirementKind
 import com.uniflow.app.domain.usecase.curriculum.CurriculumSubjectDetail
 import com.uniflow.app.feature.records.AttemptStatusLabel
+import com.uniflow.app.feature.records.TransferredLabel
+import com.uniflow.app.core.designsystem.component.SecondaryButton
+import com.uniflow.app.core.designsystem.component.formatDate
+import com.uniflow.app.core.designsystem.component.rememberDateFormatter
 
 /** Navegación a los intentos de la asignatura ([attemptId] nulo = intento nuevo). */
 typealias OpenAttempt = (programId: String, subjectId: String, attemptId: String?) -> Unit
@@ -45,10 +49,11 @@ typealias OpenAttempt = (programId: String, subjectId: String, attemptId: String
 fun SubjectDetailScreen(
     onBack: () -> Unit,
     onOpenAttempt: OpenAttempt,
+    onOpenTransfer: (programId: String, subjectId: String) -> Unit,
     viewModel: SubjectDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SubjectDetailContent(state = state, onBack = onBack, onRetry = viewModel::retry, onOpenAttempt = onOpenAttempt)
+    SubjectDetailContent(state = state, onBack = onBack, onRetry = viewModel::retry, onOpenAttempt = onOpenAttempt, onOpenTransfer = onOpenTransfer)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,6 +64,7 @@ fun SubjectDetailContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenAttempt: OpenAttempt = { _, _, _ -> },
+    onOpenTransfer: (programId: String, subjectId: String) -> Unit = { _, _ -> },
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -88,13 +94,19 @@ fun SubjectDetailContent(
                 action = StateAction(stringResource(R.string.action_back), onBack),
                 modifier = contentModifier,
             )
-            is SubjectDetailUiState.Content -> Detail(state.detail, state.history, onOpenAttempt, contentModifier)
+            is SubjectDetailUiState.Content -> Detail(state.detail, state.history, onOpenAttempt, onOpenTransfer, contentModifier)
         }
     }
 }
 
 @Composable
-private fun Detail(detail: CurriculumSubjectDetail, history: SubjectHistoryUi, onOpenAttempt: OpenAttempt, modifier: Modifier) {
+private fun Detail(
+    detail: CurriculumSubjectDetail,
+    history: SubjectHistoryUi,
+    onOpenAttempt: OpenAttempt,
+    onOpenTransfer: (programId: String, subjectId: String) -> Unit,
+    modifier: Modifier,
+) {
     val spacing = UniFlowTheme.spacing
     val subject = detail.subject.subject
     Column(
@@ -111,7 +123,7 @@ private fun Detail(detail: CurriculumSubjectDetail, history: SubjectHistoryUi, o
             subject.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             detail.subject.placement.notes?.let { Secondary(stringResource(R.string.subject_notes, it)) }
 
-            HistorySection(history) { attemptId -> onOpenAttempt(detail.programId, subject.id, attemptId) }
+            HistorySection(history, { attemptId -> onOpenAttempt(detail.programId, subject.id, attemptId) }) { onOpenTransfer(detail.programId, subject.id) }
 
             SectionTitle(stringResource(R.string.subject_requirements_title))
             if (detail.requirementAlternatives.isEmpty()) {
@@ -153,11 +165,16 @@ private fun Detail(detail: CurriculumSubjectDetail, history: SubjectHistoryUi, o
 
 /** Estado consolidado, acción de registrar y los intentos del primero al último. */
 @Composable
-private fun HistorySection(history: SubjectHistoryUi, onOpenAttempt: (attemptId: String?) -> Unit) {
+private fun HistorySection(history: SubjectHistoryUi, onOpenAttempt: (attemptId: String?) -> Unit, onOpenTransfer: () -> Unit) {
     val spacing = UniFlowTheme.spacing
     SectionTitle(stringResource(R.string.subject_history_title))
     val status = history.currentStatus
-    if (status == null) {
+    if (history.transfer != null) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Text(stringResource(R.string.subject_history_current), style = MaterialTheme.typography.bodyMedium)
+            TransferredLabel()
+        }
+    } else if (status == null) {
         Text(stringResource(R.string.subject_history_pending), style = MaterialTheme.typography.bodyMedium)
     } else {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
@@ -180,9 +197,25 @@ private fun HistorySection(history: SubjectHistoryUi, onOpenAttempt: (attemptId:
                 when (it) {
                     RegisterBlock.IN_PROGRESS -> R.string.subject_history_blocked_in_progress
                     RegisterBlock.APPROVED -> R.string.subject_history_blocked_approved
+                    RegisterBlock.TRANSFERRED -> R.string.subject_history_blocked_transferred
                 },
             ),
         )
+    }
+
+    if (history.canTransfer) {
+        SecondaryButton(text = stringResource(R.string.transfer_register), onClick = onOpenTransfer, modifier = Modifier.fillMaxWidth())
+    }
+    history.transfer?.let { transfer ->
+        val formatter = rememberDateFormatter()
+        Card(onClick = onOpenTransfer, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                Text(stringResource(R.string.transfer_card_title), style = MaterialTheme.typography.titleSmall)
+                Secondary(stringResource(R.string.transfer_card_institution, transfer.institution))
+                transfer.sourceSubjectName?.let { Secondary(stringResource(R.string.transfer_card_subject, it)) }
+                transfer.resolutionDate?.let { Secondary(stringResource(R.string.transfer_card_date, formatter.formatDate(it))) }
+            }
+        }
     }
 
     history.attempts.forEach { attempt ->

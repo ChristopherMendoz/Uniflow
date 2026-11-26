@@ -11,6 +11,7 @@ import com.uniflow.app.domain.model.CurriculumOrigin
 import com.uniflow.app.domain.model.CurriculumPeriod
 import com.uniflow.app.domain.repository.AcademicPeriodRepository
 import com.uniflow.app.domain.repository.AcademicRecordRepository
+import com.uniflow.app.domain.repository.CreditTransferRepository
 import com.uniflow.app.domain.repository.CurriculumRepository
 import com.uniflow.app.domain.repository.StudentProfileRepository
 import com.uniflow.app.domain.repository.StudentProgramRepository
@@ -77,6 +78,7 @@ class RegisterAttemptUseCase @Inject constructor(
     private val curriculumRepository: CurriculumRepository,
     private val periodRepository: AcademicPeriodRepository,
     private val recordRepository: AcademicRecordRepository,
+    private val transferRepository: CreditTransferRepository,
     private val transactionRunner: TransactionRunner,
     private val idGenerator: IdGenerator,
     private val clock: Clock,
@@ -96,7 +98,10 @@ class RegisterAttemptUseCase @Inject constructor(
                 }
                 periodRepository.periodError(input.academicPeriodId, programId)?.let(::add)
                 if (last?.status == AttemptStatus.IN_PROGRESS) add(AttemptValidationError.ATTEMPT_IN_PROGRESS)
-                if (last?.status?.isApproved == true) add(AttemptValidationError.ALREADY_APPROVED)
+                // Convalidada (#27) cuenta como aprobada.
+                if (last?.status?.isApproved == true || transferRepository.getTransfer(programId, subjectId) != null) {
+                    add(AttemptValidationError.ALREADY_APPROVED)
+                }
                 if (input.academicPeriodId != null && history?.attempts?.any { it.academicPeriodId == input.academicPeriodId } == true) {
                     add(AttemptValidationError.PERIOD_ALREADY_USED)
                 }

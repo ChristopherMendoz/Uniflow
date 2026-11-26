@@ -27,6 +27,7 @@ import com.uniflow.app.feature.programs.navigation.navigateToProgramForm
 import com.uniflow.app.feature.programs.navigation.navigateToProgramList
 import com.uniflow.app.feature.programs.navigation.programsScreens
 import com.uniflow.app.feature.records.navigation.navigateToAttemptForm
+import com.uniflow.app.feature.records.navigation.navigateToTransferForm
 import com.uniflow.app.feature.records.navigation.recordsScreens
 
 /**
@@ -87,6 +88,7 @@ fun UniFlowNavHost(
             onEditSubject = { versionId, id -> navController.navigateToSubjectForm(versionId, curriculumSubjectId = id) },
             onEditRequirements = navController::navigateToSubjectRequirements,
             onOpenAttempt = { programId, subjectId, attemptId -> navController.navigateToAttemptForm(programId, subjectId, attemptId) },
+            onOpenTransfer = { programId, subjectId -> navController.navigateToTransferForm(programId, subjectId) },
         )
         recordsScreens(onBack = { navController.popBackStack() })
         programsScreens(
