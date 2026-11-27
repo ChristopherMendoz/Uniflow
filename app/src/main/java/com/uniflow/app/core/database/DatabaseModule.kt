@@ -13,6 +13,7 @@ import com.uniflow.app.data.local.profile.StudentProfileDao
 import com.uniflow.app.data.local.transfer.CreditTransferDao
 import com.uniflow.app.data.local.record.AcademicRecordDao
 import com.uniflow.app.data.local.program.StudentProgramDao
+import com.uniflow.app.data.local.schedule.ScheduleDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -65,4 +66,7 @@ internal object DatabaseModule {
 
     @Provides
     fun provideCreditTransferDao(database: AppDatabase): CreditTransferDao = database.creditTransferDao()
+
+    @Provides
+    fun provideScheduleDao(database: AppDatabase): ScheduleDao = database.scheduleDao()
 }

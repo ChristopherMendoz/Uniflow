@@ -424,6 +424,11 @@
     <string name="planning_no_periods_message">Crea un período con estado «Planificado» (por ejemplo «2027 – I semestre») para planificar qué asignaturas cursarás.</string>
     <string name="planning_no_plan">Crea o adopta un plan de estudios para planificar asignaturas.</string>
     <string name="planning_error">No se pudo leer tu planificación.</string>
+    <plurals name="period_form_delete_schedule">
+        <item quantity="one">También se quitará su horario, con %1$d bloque.</item>
+        <item quantity="many">También se quitará su horario, con %1$d bloques.</item>
+        <item quantity="other">También se quitará su horario, con %1$d bloques.</item>
+    </plurals>
     <plurals name="period_form_delete_planned">
         <item quantity="one">También se quitará %1$d asignatura planificada en él.</item>
         <item quantity="many">También se quitarán %1$d asignaturas planificadas en él.</item>
@@ -589,4 +594,64 @@
     <string name="restore_outcome_undone">Volviste a los datos que tenías antes de la última restauración.</string>
     <string name="restore_outcome_failed_title">No se pudo restaurar</string>
     <string name="restore_outcome_failed">La restauración falló y tus datos siguen como estaban.</string>
+
+    <!-- Horario (#37, #38) -->
+    <string name="home_open_schedule">Horario</string>
+    <string name="schedule_title">Horario</string>
+    <string name="schedule_error">No se pudo cargar el horario.</string>
+    <string name="schedule_no_periods_title">Aún no hay períodos</string>
+    <string name="schedule_no_periods_message">El horario se arma para un período académico. Crea uno (por ejemplo, el semestre en curso) para empezar.</string>
+    <string name="schedule_add_block">Añadir bloque</string>
+    <string name="schedule_period">Período: %1$s (%2$s)</string>
+    <string name="schedule_period_option">%1$s (%2$s)</string>
+    <string name="schedule_period_selected">Seleccionado</string>
+    <string name="schedule_status_label">Estado del horario</string>
+    <string name="schedule_status_provisional">Provisional</string>
+    <string name="schedule_status_confirmed">Confirmado</string>
+    <string name="schedule_status_provisional_hint">Todavía lo estás armando: puede cambiar.</string>
+    <string name="schedule_status_confirmed_hint">Coincide con tu inscripción.</string>
+    <string name="schedule_status_failed">No se pudo cambiar el estado del horario.</string>
+    <string name="schedule_view_week">Semana</string>
+    <string name="schedule_view_day">Día</string>
+    <string name="schedule_empty">Aún no hay bloques en este horario. Usa «Añadir bloque» para registrar tus clases o actividades.</string>
+    <string name="schedule_day_empty">Sin bloques</string>
+    <string name="schedule_time_range">%1$s – %2$s</string>
+    <string name="schedule_subject_missing">Asignatura que ya no está en el plan</string>
+    <string name="schedule_activity">Actividad</string>
+    <string name="schedule_group">Grupo %1$s</string>
+    <string name="schedule_conflict_with">Se solapa con: %1$s</string>
+    <plurals name="schedule_conflicts_summary">
+        <item quantity="one">%d bloque se solapa con otro. Está marcado abajo.</item>
+        <item quantity="other">%d bloques se solapan con otros. Están marcados abajo.</item>
+    </plurals>
+    <string name="schedule_block_new_title">Nuevo bloque</string>
+    <string name="schedule_block_edit_title">Editar bloque</string>
+    <string name="schedule_block_load_error">No se pudo cargar el bloque.</string>
+    <string name="schedule_block_period">Horario de %1$s</string>
+    <string name="schedule_kind_subject">Asignatura</string>
+    <string name="schedule_kind_activity">Actividad</string>
+    <string name="schedule_no_subjects">Tu plan no tiene asignaturas: puedes añadir actividades.</string>
+    <string name="schedule_choose_subject">Elegir asignatura</string>
+    <string name="schedule_subject_with_code">%1$s (%2$s)</string>
+    <string name="schedule_subject_required">Elige una asignatura.</string>
+    <string name="schedule_subject_not_in_plan">Esa asignatura no está en el plan del programa.</string>
+    <string name="schedule_hint_in_progress">En curso en este período</string>
+    <string name="schedule_hint_planned">Planificada en este período</string>
+    <string name="schedule_activity_name">Nombre de la actividad</string>
+    <string name="schedule_activity_name_hint">Por ejemplo: Laboratorio, Trabajo, Tutoría.</string>
+    <string name="schedule_activity_name_required">Escribe el nombre de la actividad.</string>
+    <string name="schedule_day">Día</string>
+    <string name="schedule_start">Inicio</string>
+    <string name="schedule_end">Fin</string>
+    <string name="schedule_time_description">%1$s: %2$s. Cambiar</string>
+    <string name="schedule_invalid_time">La hora de fin debe ser posterior a la de inicio.</string>
+    <string name="schedule_form_conflict">Se solapa con %1$s. Puedes guardarlo igual.</string>
+    <string name="schedule_location">Aula o lugar</string>
+    <string name="schedule_instructor">Docente</string>
+    <string name="schedule_group_label">Grupo</string>
+    <string name="schedule_block_save_failed">No se pudo guardar el bloque. Inténtalo de nuevo.</string>
+    <string name="schedule_block_delete">Eliminar bloque</string>
+    <string name="schedule_block_delete_title">¿Eliminar este bloque?</string>
+    <string name="schedule_block_delete_message">Se quitará del horario. Tu historial y tu planificación no cambian.</string>
+    <string name="schedule_block_delete_failed">No se pudo eliminar el bloque.</string>
 </resources>

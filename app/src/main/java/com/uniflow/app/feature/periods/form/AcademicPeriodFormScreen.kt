@@ -204,7 +204,12 @@ fun AcademicPeriodFormContent(
                 } else {
                     ""
                 }
-                Text(base + planned)
+                val blocks = if (state.scheduleBlockCount > 0) {
+                    " " + pluralStringResource(R.plurals.period_form_delete_schedule, state.scheduleBlockCount, state.scheduleBlockCount)
+                } else {
+                    ""
+                }
+                Text(base + planned + blocks)
             },
             confirmButton = {
                 TextButton(onClick = { showDeleteDialog = false; actions.onDelete() }) {

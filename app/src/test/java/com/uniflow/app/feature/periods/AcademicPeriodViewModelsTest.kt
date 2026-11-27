@@ -128,6 +128,7 @@ class AcademicPeriodViewModelsTest {
         env.updateAcademicPeriod,
         env.deleteAcademicPeriod,
         env.countPlannedInPeriod,
+        env.countScheduleBlocks,
         SavedStateHandle(mapOf(AcademicPeriodFormRoute.ARG_PROGRAM_ID to program, AcademicPeriodFormRoute.ARG_PERIOD_ID to periodId)),
     ))
 
@@ -205,7 +206,7 @@ class AcademicPeriodViewModelsTest {
             blocking.createProfileAndProgram("prog")
             val period = (blocking.createAcademicPeriod("prog", AcademicPeriodInput("2026 – I", PeriodType.SEMESTER)) as AcademicPeriodResult.Success).value
             val vm = mainDispatcherRule.track(AcademicPeriodFormViewModel(
-                blocking.getAcademicPeriod, blocking.createAcademicPeriod, blocking.updateAcademicPeriod, blocking.deleteAcademicPeriod, blocking.countPlannedInPeriod,
+                blocking.getAcademicPeriod, blocking.createAcademicPeriod, blocking.updateAcademicPeriod, blocking.deleteAcademicPeriod, blocking.countPlannedInPeriod, blocking.countScheduleBlocks,
                 SavedStateHandle(mapOf(AcademicPeriodFormRoute.ARG_PROGRAM_ID to "prog", AcademicPeriodFormRoute.ARG_PERIOD_ID to period.id)),
             ))
             vm.uiState.await { it.load == PeriodFormLoad.READY }
@@ -225,11 +226,11 @@ class AcademicPeriodViewModelsTest {
     @Test
     fun formulario_restauraLoEscritoTrasRecrearElProceso() = runTest {
         val handle = SavedStateHandle(mapOf(AcademicPeriodFormRoute.ARG_PROGRAM_ID to "prog"))
-        val first = mainDispatcherRule.track(AcademicPeriodFormViewModel(env.getAcademicPeriod, env.createAcademicPeriod, env.updateAcademicPeriod, env.deleteAcademicPeriod, env.countPlannedInPeriod, handle))
+        val first = mainDispatcherRule.track(AcademicPeriodFormViewModel(env.getAcademicPeriod, env.createAcademicPeriod, env.updateAcademicPeriod, env.deleteAcademicPeriod, env.countPlannedInPeriod, env.countScheduleBlocks, handle))
         first.onNameChange("Borrador")
         first.onStatusChange(AcademicPeriodStatus.CLOSED)
 
-        val restored = mainDispatcherRule.track(AcademicPeriodFormViewModel(env.getAcademicPeriod, env.createAcademicPeriod, env.updateAcademicPeriod, env.deleteAcademicPeriod, env.countPlannedInPeriod, handle))
+        val restored = mainDispatcherRule.track(AcademicPeriodFormViewModel(env.getAcademicPeriod, env.createAcademicPeriod, env.updateAcademicPeriod, env.deleteAcademicPeriod, env.countPlannedInPeriod, env.countScheduleBlocks, handle))
         assertEquals("Borrador", restored.uiState.value.fields.name)
         assertEquals(AcademicPeriodStatus.CLOSED, restored.uiState.value.fields.status)
         assertTrue(restored.uiState.value.hasUnsavedChanges)
