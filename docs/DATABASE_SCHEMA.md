@@ -187,25 +187,26 @@ La planificación no representa una inscripción oficial. No convertirla automá
 `Schedule`
 - `id`
 - `studentProgramId`
-- `academicPeriodId?`
-- `name`
-- `isActive`
+- `academicPeriodId` (obligatorio: un horario por período)
+- `status` (`provisional` o `confirmed`)
 - `createdAt`
 - `updatedAt`
 
 `ScheduleBlock`
 - `id`
 - `scheduleId`
-- `subjectId?`
-- `plannedCourseId?`
+- `subjectId?` (asignatura del programa; `NULL` = actividad)
+- `title?` (nombre de la actividad; obligatorio si no hay asignatura)
 - `dayOfWeek`
 - `startMinute`
 - `endMinute`
 - `location?`
 - `instructor?`
 - `groupLabel?`
+- `createdAt`
+- `updatedAt`
 
-Validar `startMinute < endMinute` y detectar solapamientos. Permitir bloques sin materia para actividades generales si el producto lo requiere.
+Validar `startMinute < endMinute` y detectar solapamientos. Se admiten bloques sin asignatura para actividades generales (decisión del usuario). Implementado en la versión 16 (§8), con estos cambios respecto al borrador: un único horario por período con estado provisional/confirmado en lugar de `name` e `isActive`, y sin `plannedCourseId` (el bloque apunta a la asignatura, como la planificación).
 
 ### 3.9 Organización
 `Task`
@@ -550,6 +551,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 13 | `academic_period.term_of_year` (issue #92) | `Migration12To13`: `ALTER TABLE … ADD COLUMN`; los períodos existentes quedan con `NULL` (sin restricción) |
 | 14 | `credit_transfer` (issue #27) | `Migration13To14`: crea la tabla vacía y sus índices; no modifica las existentes |
 | 15 | `student_program.max_subjects_per_period` (issue #35) | `Migration14To15`: `ALTER TABLE … ADD COLUMN`; los programas existentes quedan sin límite (`NULL`) |
+| 16 | `schedule` y `schedule_block` (issue #37) | `Migration15To16`: crea las dos tablas vacías y sus índices; no modifica las existentes |
 
 ### Versión 1
 
@@ -848,3 +850,24 @@ Implementación:
 
 - **Sobrecarga:** superar la carga máxima en un período planificado se permite, con aviso.
 - **Escenario sobre la planificación:** no se guarda nada. `ObservePlanningUseCase` evalúa cada período con el motor de #29, suponiendo aprobadas las asignaturas planificadas en períodos anteriores (`EligibilityEngine` con `assumedApproved`). Solo ofrece y acepta (`PlanSubjectsUseCase`) lo que cumple sus requisitos con ese supuesto. No hay excepciones (#34 descartado).
+
+### Versión 16
+
+Horarios por período académico real (§3.8, #37 y #38).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `schedule` | `id`, `student_program_id`, `academic_period_id`, `status`, `created_at`, `updated_at` | FK programa `RESTRICT`; período `CASCADE`. `UNIQUE(academic_period_id)`; índice en `student_program_id` |
+| `schedule_block` | `id`, `schedule_id`, `subject_id?`, `title?`, `day_of_week`, `start_minute`, `end_minute`, `location?`, `instructor?`, `group_label?`, `created_at`, `updated_at` | FK horario y asignatura `CASCADE`. Índices en `schedule_id` y `subject_id` |
+
+Implementación:
+
+- **Un horario por período** (decisión del usuario), `provisional` o `confirmed`. Se crea provisional al añadir el primer bloque, o con el estado elegido al marcarlo (`SetScheduleStatusUseCase`).
+- **Bloques:** una asignatura del plan del programa o una actividad con nombre. `day_of_week` va de 1 (lunes) a 7 (domingo), según ISO-8601. Las horas son minutos desde las 00:00, con `0 ≤ inicio < fin ≤ 1440`. SQLite no lleva `CHECK`: lo valida `ScheduleBlockValidator` en el dominio.
+- **Solapamientos:** `ScheduleConflicts` (`domain/model`, pura). Dos bloques chocan si son del mismo día y sus intervalos se cruzan; si solo se tocan (uno termina cuando empieza el otro), no chocan. Se permite guardar con aviso (decisión del usuario), y el aviso se muestra con texto, no solo con color.
+- **Pertenencia:** el período debe ser del programa, y un bloque solo se edita desde el período de su horario. La asignatura debe estar en el plan del programa; al editar se conserva la del bloque aunque haya salido del plan.
+- **Borrados:**
+  - Borrar el período borra su horario y sus bloques (`CASCADE`). El formulario del período avisa cuántos bloques se quitarán.
+  - Borrar una asignatura personal borra sus bloques, como su planificación.
+- **Sin efectos sobre el historial:** un horario nunca crea intentos ni planificación.
+
