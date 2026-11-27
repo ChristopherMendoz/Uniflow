@@ -52,13 +52,16 @@ class EligibilityTest {
     }
 
     @After
-    fun tearDown() = env.close()
+    fun tearDown() {
+        mainDispatcherRule.cancelViewModels()
+        env.close()
+    }
 
     private suspend fun <T> Flow<T>.await(predicate: (T) -> Boolean): T =
         withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }
 
     private fun TestScope.vm(handle: SavedStateHandle = SavedStateHandle()): EligibilityViewModel {
-        val vm = EligibilityViewModel(ObserveEligibilityUseCase(env.observePlan, env.records, env.requirements), handle)
+        val vm = mainDispatcherRule.track(EligibilityViewModel(ObserveEligibilityUseCase(env.observePlan, env.records, env.requirements), handle))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }

@@ -53,7 +53,10 @@ class AcademicPeriodViewModelsTest {
     }
 
     @After
-    fun tearDown() = env.close()
+    fun tearDown() {
+        mainDispatcherRule.cancelViewModels()
+        env.close()
+    }
 
     /** Room emite desde sus hilos: se espera con límite al primer valor que cumpla [predicate]. */
     private suspend fun <T> StateFlow<T>.await(predicate: (T) -> Boolean): T =
@@ -65,7 +68,7 @@ class AcademicPeriodViewModelsTest {
     // ---- Lista ----
 
     private fun TestScope.list(): AcademicPeriodListViewModel {
-        val vm = AcademicPeriodListViewModel(env.observeAcademicPeriods, env.setAcademicPeriodStatus)
+        val vm = mainDispatcherRule.track(AcademicPeriodListViewModel(env.observeAcademicPeriods, env.setAcademicPeriodStatus))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }
@@ -119,14 +122,14 @@ class AcademicPeriodViewModelsTest {
 
     // ---- Formulario ----
 
-    private fun form(periodId: String? = null, program: String = "prog") = AcademicPeriodFormViewModel(
+    private fun form(periodId: String? = null, program: String = "prog") = mainDispatcherRule.track(AcademicPeriodFormViewModel(
         env.getAcademicPeriod,
         env.createAcademicPeriod,
         env.updateAcademicPeriod,
         env.deleteAcademicPeriod,
         env.countPlannedInPeriod,
         SavedStateHandle(mapOf(AcademicPeriodFormRoute.ARG_PROGRAM_ID to program, AcademicPeriodFormRoute.ARG_PERIOD_ID to periodId)),
-    )
+    ))
 
     @Test
     fun formulario_nuevo_muestraErrores_yLuegoGuarda() = runTest {
@@ -201,10 +204,10 @@ class AcademicPeriodViewModelsTest {
         try {
             blocking.createProfileAndProgram("prog")
             val period = (blocking.createAcademicPeriod("prog", AcademicPeriodInput("2026 – I", PeriodType.SEMESTER)) as AcademicPeriodResult.Success).value
-            val vm = AcademicPeriodFormViewModel(
+            val vm = mainDispatcherRule.track(AcademicPeriodFormViewModel(
                 blocking.getAcademicPeriod, blocking.createAcademicPeriod, blocking.updateAcademicPeriod, blocking.deleteAcademicPeriod, blocking.countPlannedInPeriod,
                 SavedStateHandle(mapOf(AcademicPeriodFormRoute.ARG_PROGRAM_ID to "prog", AcademicPeriodFormRoute.ARG_PERIOD_ID to period.id)),
-            )
+            ))
             vm.uiState.await { it.load == PeriodFormLoad.READY }
 
             vm.onDelete()
@@ -214,6 +217,7 @@ class AcademicPeriodViewModelsTest {
             vm.dismissFailure()
             assertEquals(null, vm.uiState.value.failure)
         } finally {
+            mainDispatcherRule.cancelViewModels()
             blocking.close()
         }
     }
@@ -221,11 +225,11 @@ class AcademicPeriodViewModelsTest {
     @Test
     fun formulario_restauraLoEscritoTrasRecrearElProceso() = runTest {
         val handle = SavedStateHandle(mapOf(AcademicPeriodFormRoute.ARG_PROGRAM_ID to "prog"))
-        val first = AcademicPeriodFormViewModel(env.getAcademicPeriod, env.createAcademicPeriod, env.updateAcademicPeriod, env.deleteAcademicPeriod, env.countPlannedInPeriod, handle)
+        val first = mainDispatcherRule.track(AcademicPeriodFormViewModel(env.getAcademicPeriod, env.createAcademicPeriod, env.updateAcademicPeriod, env.deleteAcademicPeriod, env.countPlannedInPeriod, handle))
         first.onNameChange("Borrador")
         first.onStatusChange(AcademicPeriodStatus.CLOSED)
 
-        val restored = AcademicPeriodFormViewModel(env.getAcademicPeriod, env.createAcademicPeriod, env.updateAcademicPeriod, env.deleteAcademicPeriod, env.countPlannedInPeriod, handle)
+        val restored = mainDispatcherRule.track(AcademicPeriodFormViewModel(env.getAcademicPeriod, env.createAcademicPeriod, env.updateAcademicPeriod, env.deleteAcademicPeriod, env.countPlannedInPeriod, handle))
         assertEquals("Borrador", restored.uiState.value.fields.name)
         assertEquals(AcademicPeriodStatus.CLOSED, restored.uiState.value.fields.status)
         assertTrue(restored.uiState.value.hasUnsavedChanges)

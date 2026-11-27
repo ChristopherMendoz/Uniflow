@@ -71,17 +71,20 @@ class RequirementsEditorTest {
     }
 
     @After
-    fun tearDown() = env.close()
+    fun tearDown() {
+        mainDispatcherRule.cancelViewModels()
+        env.close()
+    }
 
     private suspend fun <T> StateFlow<T>.await(predicate: (T) -> Boolean): T =
         withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }
 
     private fun TestScope.viewModel(target: String): SubjectRequirementsViewModel {
-        val vm = SubjectRequirementsViewModel(
+        val vm = mainDispatcherRule.track(SubjectRequirementsViewModel(
             env.observeSubjectRequirements, env.addRequirement, env.updateRequirement, env.deleteRequirement,
             env.addEquivalence, env.removeEquivalence,
             SavedStateHandle(mapOf(SubjectRequirementsRoute.ARG_ID to ids.getValue(target))),
-        )
+        ))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }

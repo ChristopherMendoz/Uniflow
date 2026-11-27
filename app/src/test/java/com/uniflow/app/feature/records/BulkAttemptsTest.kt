@@ -66,7 +66,10 @@ class BulkAttemptsTest {
     }
 
     @After
-    fun tearDown() = env.close()
+    fun tearDown() {
+        mainDispatcherRule.cancelViewModels()
+        env.close()
+    }
 
     private suspend fun <T> Flow<T>.await(predicate: (T) -> Boolean): T =
         withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }
@@ -135,7 +138,7 @@ class BulkAttemptsTest {
     // ---- Modo de selección del plan ----
 
     private fun TestScope.planVm(): CurriculumPlanViewModel {
-        val vm = CurriculumPlanViewModel(env.observePlan, env.createAndAdopt, env.observeProgramPeriods, env.registerAttemptsInBulk)
+        val vm = mainDispatcherRule.track(CurriculumPlanViewModel(env.observePlan, env.createAndAdopt, env.observeProgramPeriods, env.registerAttemptsInBulk))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }

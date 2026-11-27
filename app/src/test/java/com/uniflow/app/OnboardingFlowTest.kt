@@ -100,10 +100,13 @@ class OnboardingFlowTest {
         }
 
         ActivityScenario.launch(MainActivity::class.java).use {
-            waitForText(string(R.string.home_open_programs))
+            // Se espera a que el inicio cargue el programa actual antes de pulsar: si se pulsa
+            // mientras aún carga, la recomposición puede perder el clic.
+            waitForText("Ingeniería en Sistemas")
+            waitForText(string(R.string.home_change_program))
             composeRule.onNodeWithText(string(R.string.home_open_programs)).performScrollTo().performClick()
-            // El inicio ya muestra "Ingeniería en Sistemas" como programa actual: se espera al otro,
-            // que solo aparece en la lista.
+            waitForText(string(R.string.programs_title))
+            // "Ingeniería en Sistemas" ya aparece en el inicio: se espera al otro, que solo está en la lista.
             waitForText("Administración")
             composeRule.onNodeWithText(string(R.string.programs_title)).assertExists()
         }

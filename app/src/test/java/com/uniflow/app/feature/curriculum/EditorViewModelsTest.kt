@@ -52,14 +52,17 @@ class EditorViewModelsTest {
     }
 
     @After
-    fun tearDown() = env.close()
+    fun tearDown() {
+        mainDispatcherRule.cancelViewModels()
+        env.close()
+    }
 
     /** Room emite desde sus hilos: se espera con límite al primer valor que cumpla [predicate]. */
     private suspend fun <T> StateFlow<T>.await(predicate: (T) -> Boolean): T =
         withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }
 
     private fun TestScope.editor(): CurriculumEditorViewModel {
-        val vm = CurriculumEditorViewModel(env.observePlan, env.addPeriod, env.updatePeriod, env.reorderPeriods, env.deletePeriod, env.reorderSubjects, env.deleteSubject)
+        val vm = mainDispatcherRule.track(CurriculumEditorViewModel(env.observePlan, env.addPeriod, env.updatePeriod, env.reorderPeriods, env.deletePeriod, env.reorderSubjects, env.deleteSubject))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }
@@ -142,7 +145,7 @@ class EditorViewModelsTest {
     // ---- Formulario de asignatura ----
 
     private fun TestScope.form(periodId: String? = null, subjectId: String? = null, handle: SavedStateHandle? = null): SubjectFormViewModel =
-        SubjectFormViewModel(
+        mainDispatcherRule.track(SubjectFormViewModel(
             env.observePlan, env.subjectDetail, env.addSubject, env.saveSubjectEdit,
             handle ?: SavedStateHandle(
                 buildMap {
@@ -151,7 +154,7 @@ class EditorViewModelsTest {
                     subjectId?.let { put(SubjectFormRoute.ARG_SUBJECT_ID, it) }
                 },
             ),
-        )
+        ))
 
     private suspend fun SubjectFormViewModel.ready(): SubjectFormUiState = uiState.await { it.load != SubjectFormLoad.LOADING }
     private suspend fun SubjectFormViewModel.settled(): SubjectFormUiState = uiState.await { !it.isSaving }

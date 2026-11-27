@@ -66,7 +66,10 @@ class AttemptViewModelsTest {
     }
 
     @After
-    fun tearDown() = env.close()
+    fun tearDown() {
+        mainDispatcherRule.cancelViewModels()
+        env.close()
+    }
 
     private suspend fun <T> Flow<T>.await(predicate: (T) -> Boolean): T =
         withContext(Dispatchers.Default) { withTimeout(5_000) { first(predicate) } }
@@ -80,13 +83,13 @@ class AttemptViewModelsTest {
     // ---- Detalle con historial ----
 
     private fun TestScope.detail(): SubjectDetailViewModel {
-        val vm = SubjectDetailViewModel(
+        val vm = mainDispatcherRule.track(SubjectDetailViewModel(
             env.subjectDetail,
             env.observeAcademicHistory,
             env.observeProgramPeriods,
             env.observeTransfer,
             SavedStateHandle(mapOf(CurriculumSubjectRoute.ARG_ID to placement)),
-        )
+        ))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }
@@ -131,7 +134,7 @@ class AttemptViewModelsTest {
 
     // ---- Formulario ----
 
-    private fun form(attemptId: String? = null, program: String = "prog", subjectId: String = subject) = AttemptFormViewModel(
+    private fun form(attemptId: String? = null, program: String = "prog", subjectId: String = subject) = mainDispatcherRule.track(AttemptFormViewModel(
         env.getAttemptContext,
         env.registerAttempt,
         env.updateAttempt,
@@ -143,7 +146,7 @@ class AttemptViewModelsTest {
                 AttemptFormRoute.ARG_ATTEMPT_ID to attemptId,
             ),
         ),
-    )
+    ))
 
     private suspend fun AttemptFormViewModel.ready() = uiState.await { it.load != AttemptFormLoad.LOADING }
 
@@ -227,12 +230,12 @@ class AttemptViewModelsTest {
     @Test
     fun formulario_restauraLoElegidoTrasRecrearElProceso() = runTest {
         val handle = SavedStateHandle(mapOf(AttemptFormRoute.ARG_PROGRAM_ID to "prog", AttemptFormRoute.ARG_SUBJECT_ID to subject))
-        val first = AttemptFormViewModel(env.getAttemptContext, env.registerAttempt, env.updateAttempt, env.deleteLastAttempt, handle)
+        val first = mainDispatcherRule.track(AttemptFormViewModel(env.getAttemptContext, env.registerAttempt, env.updateAttempt, env.deleteLastAttempt, handle))
         first.ready()
         first.onStatusChange(WITHDRAWN)
         first.onNotesChange("Viaje")
 
-        val restored = AttemptFormViewModel(env.getAttemptContext, env.registerAttempt, env.updateAttempt, env.deleteLastAttempt, handle)
+        val restored = mainDispatcherRule.track(AttemptFormViewModel(env.getAttemptContext, env.registerAttempt, env.updateAttempt, env.deleteLastAttempt, handle))
         val state = restored.ready()
         assertEquals(WITHDRAWN, state.fields.status)
         assertEquals("Viaje", state.fields.notes)
