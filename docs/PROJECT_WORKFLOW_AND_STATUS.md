@@ -253,6 +253,7 @@ Por tanto:
 - **Esquema Room actual:** v15. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
 - **Validación:**
   - Cada PR se valida con `testDebugUnitTest`, `assembleDebug` y `lintDebug` desde un clon limpio y sin caché.
+  - #7: GitHub Actions ejecuta esas mismas tareas en cada PR hacia `main` (`GITHUB_WORKFLOW.md` §8.1).
   - La app se instaló y abrió en un dispositivo físico (Android 16) con el onboarding de #8. La revisión manual completa en dispositivo y con TalkBack sigue pendiente.
 - **GitHub:**
   - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.

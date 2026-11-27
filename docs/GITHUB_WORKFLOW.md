@@ -214,7 +214,16 @@ Las validaciones deben ajustarse a las herramientas y tareas realmente presentes
 
 No asumir que todas las tareas existen ni instalar herramientas pesadas para resolver una validación menor. Revisar `./gradlew tasks` cuando sea necesario. Registrar versión de JDK, Gradle, Android Gradle Plugin y SDK si afectan el resultado.
 
-GitHub Actions puede ejecutar comprobaciones reproducibles en cada pull request. Configurarlo después de confirmar que el proyecto compila en un entorno limpio y que las tareas seleccionadas son compatibles con CI. No añadir workflows que reporten éxito sin ejecutar validaciones reales.
+### 8.1 Integración continua
+
+`.github/workflows/ci.yml` valida cada pull request hacia `main`, cada push a `main` y se puede lanzar a mano (`workflow_dispatch`):
+
+- Entorno: `ubuntu-latest`, JDK 17 (Temurin) y `gradle/actions/setup-gradle`, que valida el wrapper y guarda la caché de Gradle (solo `main` la escribe).
+- Tareas, en orden: `assembleDebug`, `testDebugUnitTest` y `lintDebug`. Si una falla, el job falla y no se ejecutan las siguientes.
+- Los informes de pruebas y lint se suben como artefacto `informes` (14 días), también cuando algo falla.
+- No usa secretos ni firma, publica o despliega. Las pruebas instrumentadas (`connectedAndroidTest`) quedan fuera; las de Room, migraciones y respaldo corren en la JVM con Robolectric.
+
+El resultado aparece como comprobación «CI» en el PR. Un PR no se fusiona con la comprobación en rojo sin explicar el motivo. No añadir workflows que reporten éxito sin ejecutar validaciones reales.
 
 ## 9. Instrucciones para Claude Code
 
