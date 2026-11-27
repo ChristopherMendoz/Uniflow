@@ -48,6 +48,7 @@ data class HomeActions(
     val onOpenPeriods: () -> Unit = {},
     val onOpenEligibility: () -> Unit = {},
     val onOpenPlanning: () -> Unit = {},
+    val onOpenSchedule: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onRetry: () -> Unit = {},
 )
@@ -65,6 +66,7 @@ fun HomeScreen(
     onOpenPeriods: () -> Unit,
     onOpenEligibility: () -> Unit,
     onOpenPlanning: () -> Unit,
+    onOpenSchedule: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -79,6 +81,7 @@ fun HomeScreen(
             onOpenPeriods = onOpenPeriods,
             onOpenEligibility = onOpenEligibility,
             onOpenPlanning = onOpenPlanning,
+            onOpenSchedule = onOpenSchedule,
             onOpenSettings = onOpenSettings,
             onRetry = viewModel::retry,
         ),
@@ -153,6 +156,7 @@ private fun CurrentProgramSection(content: HomeProgramContent, progress: Progres
                         PrimaryButton(text = stringResource(R.string.home_open_plan), onClick = actions.onOpenPlan)
                         SecondaryButton(text = stringResource(R.string.home_open_eligibility), onClick = actions.onOpenEligibility)
                         SecondaryButton(text = stringResource(R.string.home_open_planning), onClick = actions.onOpenPlanning)
+                        SecondaryButton(text = stringResource(R.string.home_open_schedule), onClick = actions.onOpenSchedule)
                         SecondaryButton(text = stringResource(R.string.home_open_periods), onClick = actions.onOpenPeriods)
                         SecondaryButton(text = stringResource(R.string.home_change_program), onClick = actions.onChooseProgram)
                     }
