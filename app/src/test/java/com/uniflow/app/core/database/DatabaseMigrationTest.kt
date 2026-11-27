@@ -597,6 +597,52 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion15A16_creaLosHorariosSinTocarLosPeriodos() {
+        helper.createDatabase(TEST_DB, 15).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
+                    "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id, max_subjects_per_period) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Programa', 'saturday', 'active', NULL, NULL, 3000, 3000, NULL, NULL, NULL, NULL, 5)",
+            )
+            execSQL(
+                "INSERT INTO academic_period (id, student_program_id, name, period_type, start_date, end_date, status, created_at, updated_at, term_of_year) " +
+                    "VALUES ('p1', 'prog-1', '2026 – I', 'semester', NULL, NULL, 'in_progress', 1, 1, 1)",
+            )
+            execSQL(
+                "INSERT INTO subject (id, origin, owner_program_id, code, name, description, default_credits) " +
+                    "VALUES ('mat', 'custom', 'prog-1', NULL, 'Matemática', NULL, NULL)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 16, true, Migration15To16)
+
+        db.query("SELECT name, status, term_of_year FROM academic_period").use {
+            it.moveToFirst()
+            assertEquals("2026 – I", it.getString(0))
+            assertEquals("in_progress", it.getString(1))
+            assertEquals(1, it.getInt(2))
+        }
+        db.query("SELECT max_subjects_per_period FROM student_program").use { it.moveToFirst(); assertEquals(5, it.getInt(0)) }
+        db.execSQL("PRAGMA foreign_keys = ON")
+        db.execSQL("INSERT INTO schedule (id, student_program_id, academic_period_id, status, created_at, updated_at) VALUES ('h1', 'prog-1', 'p1', 'provisional', 1, 1)")
+        assertThrows("Un horario por período", SQLiteConstraintException::class.java) {
+            db.execSQL("INSERT INTO schedule (id, student_program_id, academic_period_id, status, created_at, updated_at) VALUES ('h2', 'prog-1', 'p1', 'confirmed', 1, 1)")
+        }
+        val block = "INSERT INTO schedule_block (id, schedule_id, subject_id, title, day_of_week, start_minute, end_minute, location, instructor, group_label, created_at, updated_at) VALUES "
+        db.execSQL(block + "('b1', 'h1', 'mat', NULL, 1, 480, 600, 'Aula 3', NULL, 'A', 1, 1)")
+        db.execSQL(block + "('b2', 'h1', NULL, 'Trabajo', 2, 840, 1080, NULL, NULL, NULL, 1, 1)")
+        assertThrows(SQLiteConstraintException::class.java) { db.execSQL(block + "('b3', 'nadie', NULL, 'X', 1, 0, 60, NULL, NULL, NULL, 1, 1)") }
+
+        // Borrar el período borra su horario y sus bloques.
+        db.execSQL("DELETE FROM academic_period WHERE id = 'p1'")
+        db.query("SELECT COUNT(*) FROM schedule_block").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        db.query("SELECT COUNT(*) FROM schedule").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(

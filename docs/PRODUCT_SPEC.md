@@ -128,6 +128,12 @@ Reglas de los intentos (decididas el 2026-11-25):
 - Bloques con día, hora inicial/final, aula, docente y grupo cuando aplique.
 - Detección de solapamientos.
 - Diferenciar horario confirmado y provisional.
+- Implementado (#37, #38), desde **Inicio → Horario**:
+  - un horario por período académico real; por defecto se abre el del período en curso, y se puede elegir otro;
+  - cada bloque es una asignatura del plan o una actividad con nombre (laboratorio, trabajo…), con día, inicio, fin, aula, docente y grupo;
+  - al elegir la asignatura se sugieren primero las que están en curso o planificadas en ese período, y se omiten las aprobadas;
+  - los solapamientos se permiten: se avisan con texto en el formulario y en el horario;
+  - vista semanal (lunes a sábado; el domingo, si tiene bloques) y vista diaria por día; en tabletas, los días se muestran lado a lado.
 - Edición sencilla y, cuando sea viable, interacción de arrastrar y soltar.
 - Importación/exportación en formatos que se definan en fases posteriores.
 

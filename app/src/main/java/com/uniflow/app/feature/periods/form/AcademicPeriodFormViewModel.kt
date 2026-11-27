@@ -15,6 +15,7 @@ import com.uniflow.app.domain.usecase.period.DeleteAcademicPeriodUseCase
 import com.uniflow.app.domain.usecase.period.GetAcademicPeriodUseCase
 import com.uniflow.app.domain.usecase.period.UpdateAcademicPeriodUseCase
 import com.uniflow.app.domain.usecase.planning.CountPlannedInPeriodUseCase
+import com.uniflow.app.domain.usecase.schedule.CountScheduleBlocksInPeriodUseCase
 import com.uniflow.app.feature.periods.navigation.AcademicPeriodFormRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -59,6 +60,8 @@ data class PeriodFormUiState(
     val hasUnsavedChanges: Boolean = false,
     /** Asignaturas planificadas en el período: se quitan si se elimina (#33). */
     val plannedCount: Int = 0,
+    /** Bloques del horario del período: se quitan si se elimina (#37). */
+    val scheduleBlockCount: Int = 0,
     /** Guardado o eliminado: la pantalla debe cerrarse. */
     val finished: Boolean = false,
 )
@@ -74,6 +77,7 @@ class AcademicPeriodFormViewModel @Inject constructor(
     private val updatePeriod: UpdateAcademicPeriodUseCase,
     private val deletePeriod: DeleteAcademicPeriodUseCase,
     private val countPlanned: CountPlannedInPeriodUseCase,
+    private val countScheduleBlocks: CountScheduleBlocksInPeriodUseCase,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -198,15 +202,10 @@ class AcademicPeriodFormViewModel @Inject constructor(
             initialFields = period.toFields()
             val fields = restoreEditedFields() ?: initialFields
             // Si no se puede contar, el aviso simplemente no se muestra: no impide editar.
-            val planned = try {
-                countPlanned(id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                0
-            }
+            val planned = countOrZero { countPlanned(id) }
+            val blocks = countOrZero { countScheduleBlocks(id) }
             _uiState.update {
-                it.copy(load = PeriodFormLoad.READY, fields = fields, hasUnsavedChanges = fields != initialFields, plannedCount = planned)
+                it.copy(load = PeriodFormLoad.READY, fields = fields, hasUnsavedChanges = fields != initialFields, plannedCount = planned, scheduleBlockCount = blocks)
             }
         }
     }
@@ -254,5 +253,13 @@ class AcademicPeriodFormViewModel @Inject constructor(
         const val KEY_END = "period_form_end"
         const val KEY_STATUS = "period_form_status"
         const val KEY_TERM = "period_form_term"
+    }
+
+    private suspend fun countOrZero(count: suspend () -> Int): Int = try {
+        count()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        0
     }
 }

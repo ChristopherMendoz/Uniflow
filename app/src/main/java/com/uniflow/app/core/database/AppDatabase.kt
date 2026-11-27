@@ -34,6 +34,9 @@ import com.uniflow.app.data.local.record.CourseAttemptEntity
 import com.uniflow.app.data.local.profile.StudentProfileEntity
 import com.uniflow.app.data.local.program.StudentProgramDao
 import com.uniflow.app.data.local.program.StudentProgramEntity
+import com.uniflow.app.data.local.schedule.ScheduleBlockEntity
+import com.uniflow.app.data.local.schedule.ScheduleDao
+import com.uniflow.app.data.local.schedule.ScheduleEntity
 
 /**
  * Base de datos local de UniFlow: fuente de verdad de los datos personales.
@@ -67,6 +70,8 @@ import com.uniflow.app.data.local.program.StudentProgramEntity
         CourseAttemptEntity::class,
         PlannedCourseEntity::class,
         CreditTransferEntity::class,
+        ScheduleEntity::class,
+        ScheduleBlockEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -95,8 +100,10 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun creditTransferDao(): CreditTransferDao
 
+    abstract fun scheduleDao(): ScheduleDao
+
     companion object {
-        const val VERSION = 15
+        const val VERSION = 16
         const val NAME = "uniflow.db"
     }
 }

@@ -149,7 +149,7 @@ UniFlow/
 │   ├── eligibility/        # «¿Qué puedo cursar?» con el motor de requisitos (#32)
 │   ├── import/
 │   ├── planning/           # planificación en períodos futuros (#33) y estimación de graduación (#36)
-│   ├── timetable/
+│   ├── schedule/           # horario por período: vistas semanal y diaria y bloques (#37, #38)
 │   ├── tasks/
 │   └── settings/           # Ajustes: respaldo y restauración (#52, #53)
 └── importengine/

@@ -13,6 +13,13 @@ import com.uniflow.app.domain.usecase.transfer.ObserveCreditTransferUseCase
 import com.uniflow.app.domain.usecase.transfer.RegisterCreditTransferUseCase
 import com.uniflow.app.domain.usecase.transfer.UpdateCreditTransferUseCase
 import com.uniflow.app.data.repository.LocalPlannedCourseRepository
+import com.uniflow.app.data.repository.LocalScheduleRepository
+import com.uniflow.app.domain.usecase.schedule.CountScheduleBlocksInPeriodUseCase
+import com.uniflow.app.domain.usecase.schedule.DeleteScheduleBlockUseCase
+import com.uniflow.app.domain.usecase.schedule.GetScheduleBlockFormUseCase
+import com.uniflow.app.domain.usecase.schedule.ObserveScheduleUseCase
+import com.uniflow.app.domain.usecase.schedule.SaveScheduleBlockUseCase
+import com.uniflow.app.domain.usecase.schedule.SetScheduleStatusUseCase
 import com.uniflow.app.domain.usecase.eligibility.ObserveEligibilityUseCase
 import com.uniflow.app.domain.usecase.planning.CountPlannedInPeriodUseCase
 import com.uniflow.app.domain.usecase.planning.ObservePlanningUseCase
@@ -169,6 +176,15 @@ internal class CurriculumTestEnvironment(
     val updateTransfer = UpdateCreditTransferUseCase(transfers, clock)
     val deleteTransfer = DeleteCreditTransferUseCase(transfers)
     val observeTransfer = ObserveCreditTransferUseCase(transfers)
+
+    // Horarios (#37, #38)
+    val schedules = LocalScheduleRepository(database.scheduleDao(), io)
+    val observeSchedule = ObserveScheduleUseCase(observePlan, periods, schedules)
+    val getScheduleBlockForm = GetScheduleBlockFormUseCase(observePlan, periods, schedules, records, planned)
+    val saveScheduleBlock = SaveScheduleBlockUseCase(observePlan, periods, schedules, RoomTransactionRunner(database), ids, clock)
+    val deleteScheduleBlock = DeleteScheduleBlockUseCase(schedules)
+    val setScheduleStatus = SetScheduleStatusUseCase(periods, schedules, RoomTransactionRunner(database), ids, clock)
+    val countScheduleBlocks = CountScheduleBlocksInPeriodUseCase(schedules)
 
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {
         if (profiles.getProfile() == null) profiles.createProfile(StudentProfile("perfil", "Ana", now, now))

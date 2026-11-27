@@ -142,6 +142,8 @@ Aceptación:
 - Horarios de programas diferentes no se mezclan.
 - Se puede distinguir horario provisional de confirmado.
 
+Estado: modelo, solapamientos, vistas semanal y diaria y edición de bloques implementados (#37, #38, esquema v16). Arrastrar y soltar y la importación/exportación de horarios quedan pendientes.
+
 ## Fase 7 — Organización personal
 
 Implementar:
