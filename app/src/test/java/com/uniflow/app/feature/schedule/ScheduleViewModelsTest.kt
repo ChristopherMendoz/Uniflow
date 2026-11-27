@@ -59,7 +59,10 @@ class ScheduleViewModelsTest {
     }
 
     @After
-    fun tearDown() = env.close()
+    fun tearDown() {
+        mainDispatcherRule.cancelViewModels()
+        env.close()
+    }
 
     private suspend fun period(name: String, status: AcademicPeriodStatus) =
         (env.createAcademicPeriod("prog", AcademicPeriodInput(name, PeriodType.SEMESTER, status = status)) as AcademicPeriodResult.Success).value.id
@@ -76,7 +79,7 @@ class ScheduleViewModelsTest {
     // ---- Horario ----
 
     private fun TestScope.schedule(handle: SavedStateHandle = SavedStateHandle()): ScheduleViewModel {
-        val vm = ScheduleViewModel(env.observeSchedule, env.setScheduleStatus, handle)
+        val vm = mainDispatcherRule.track(ScheduleViewModel(env.observeSchedule, env.setScheduleStatus, handle))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }
@@ -105,7 +108,7 @@ class ScheduleViewModelsTest {
 
         vm.selectView(ScheduleView.DAY)
         vm.selectDay(DayOfWeek.THURSDAY)
-        val restored = ScheduleViewModel(env.observeSchedule, env.setScheduleStatus, handle)
+        val restored = mainDispatcherRule.track(ScheduleViewModel(env.observeSchedule, env.setScheduleStatus, handle))
         assertEquals(ScheduleView.DAY, restored.viewState.value.view)
         assertEquals(DayOfWeek.THURSDAY, restored.viewState.value.day)
     }
@@ -125,16 +128,18 @@ class ScheduleViewModelsTest {
 
     // ---- Formulario ----
 
-    private fun form(blockId: String? = null, day: Int? = null, periodId: String = current) = ScheduleBlockFormViewModel(
-        env.getScheduleBlockForm,
-        env.saveScheduleBlock,
-        env.deleteScheduleBlock,
-        SavedStateHandle(
-            mapOf(
-                ScheduleBlockFormRoute.ARG_PROGRAM_ID to "prog",
-                ScheduleBlockFormRoute.ARG_PERIOD_ID to periodId,
-                ScheduleBlockFormRoute.ARG_BLOCK_ID to blockId,
-                ScheduleBlockFormRoute.ARG_DAY to day,
+    private fun form(blockId: String? = null, day: Int? = null, periodId: String = current) = mainDispatcherRule.track(
+        ScheduleBlockFormViewModel(
+            env.getScheduleBlockForm,
+            env.saveScheduleBlock,
+            env.deleteScheduleBlock,
+            SavedStateHandle(
+                mapOf(
+                    ScheduleBlockFormRoute.ARG_PROGRAM_ID to "prog",
+                    ScheduleBlockFormRoute.ARG_PERIOD_ID to periodId,
+                    ScheduleBlockFormRoute.ARG_BLOCK_ID to blockId,
+                    ScheduleBlockFormRoute.ARG_DAY to day,
+                ),
             ),
         ),
     )
