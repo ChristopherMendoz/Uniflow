@@ -643,6 +643,54 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion16A17_creaTareasYExamenesSinTocarLosHorarios() {
+        helper.createDatabase(TEST_DB, 16).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
+                    "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id, max_subjects_per_period) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Programa', 'saturday', 'active', NULL, NULL, 3000, 3000, NULL, NULL, NULL, NULL, NULL)",
+            )
+            execSQL(
+                "INSERT INTO academic_period (id, student_program_id, name, period_type, start_date, end_date, status, created_at, updated_at, term_of_year) " +
+                    "VALUES ('p1', 'prog-1', '2026 – I', 'semester', NULL, NULL, 'in_progress', 1, 1, 1)",
+            )
+            execSQL("INSERT INTO schedule (id, student_program_id, academic_period_id, status, created_at, updated_at) VALUES ('h1', 'prog-1', 'p1', 'confirmed', 1, 1)")
+            execSQL(
+                "INSERT INTO subject (id, origin, owner_program_id, code, name, description, default_credits) " +
+                    "VALUES ('mat', 'custom', 'prog-1', NULL, 'Matemática', NULL, NULL)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 17, true, Migration16To17)
+
+        db.query("SELECT status FROM schedule").use { it.moveToFirst(); assertEquals("confirmed", it.getString(0)) }
+        db.execSQL("PRAGMA foreign_keys = ON")
+        db.execSQL(
+            "INSERT INTO task (id, student_program_id, subject_id, title, description, due_date, due_minute, priority, status, completed_at, created_at, updated_at) " +
+                "VALUES ('t1', 'prog-1', 'mat', 'Informe', NULL, 20500, 1439, 'high', 'pending', NULL, 1, 1)",
+        )
+        db.execSQL(
+            "INSERT INTO exam (id, student_program_id, subject_id, title, exam_date, start_minute, location, notes, created_at, updated_at) " +
+                "VALUES ('e1', 'prog-1', 'mat', 'Parcial', 20510, 480, 'Aula 2', NULL, 1, 1)",
+        )
+        assertThrows(SQLiteConstraintException::class.java) {
+            db.execSQL(
+                "INSERT INTO task (id, student_program_id, subject_id, title, description, due_date, due_minute, priority, status, completed_at, created_at, updated_at) " +
+                    "VALUES ('t2', 'nadie', NULL, 'X', NULL, NULL, NULL, 'low', 'pending', NULL, 1, 1)",
+            )
+        }
+        assertThrows("El programa no se borra con tareas", SQLiteConstraintException::class.java) { db.execSQL("DELETE FROM student_program WHERE id = 'prog-1'") }
+
+        // Borrar la asignatura conserva la tarea y el examen, sin asignatura.
+        db.execSQL("DELETE FROM subject WHERE id = 'mat'")
+        db.query("SELECT subject_id, title FROM task").use { it.moveToFirst(); assertTrue(it.isNull(0)); assertEquals("Informe", it.getString(1)) }
+        db.query("SELECT subject_id FROM exam").use { it.moveToFirst(); assertTrue(it.isNull(0)) }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(

@@ -14,6 +14,16 @@ import com.uniflow.app.domain.usecase.transfer.RegisterCreditTransferUseCase
 import com.uniflow.app.domain.usecase.transfer.UpdateCreditTransferUseCase
 import com.uniflow.app.data.repository.LocalPlannedCourseRepository
 import com.uniflow.app.data.repository.LocalScheduleRepository
+import com.uniflow.app.data.repository.LocalOrganizationRepository
+import com.uniflow.app.domain.usecase.organization.DeleteExamUseCase
+import com.uniflow.app.domain.usecase.organization.DeleteTaskUseCase
+import com.uniflow.app.domain.usecase.organization.GetExamUseCase
+import com.uniflow.app.domain.usecase.organization.GetOrganizationSubjectsUseCase
+import com.uniflow.app.domain.usecase.organization.GetTaskUseCase
+import com.uniflow.app.domain.usecase.organization.ObserveOrganizationUseCase
+import com.uniflow.app.domain.usecase.organization.SaveExamUseCase
+import com.uniflow.app.domain.usecase.organization.SaveTaskUseCase
+import com.uniflow.app.domain.usecase.organization.SetTaskDoneUseCase
 import com.uniflow.app.domain.usecase.schedule.CountScheduleBlocksInPeriodUseCase
 import com.uniflow.app.domain.usecase.schedule.DeleteScheduleBlockUseCase
 import com.uniflow.app.domain.usecase.schedule.GetScheduleBlockFormUseCase
@@ -185,6 +195,18 @@ internal class CurriculumTestEnvironment(
     val deleteScheduleBlock = DeleteScheduleBlockUseCase(schedules)
     val setScheduleStatus = SetScheduleStatusUseCase(periods, schedules, RoomTransactionRunner(database), ids, clock)
     val countScheduleBlocks = CountScheduleBlocksInPeriodUseCase(schedules)
+
+    // Tareas y exámenes (#39, #40). Hoy = 2026-11-24, 12:00 (UTC).
+    val organization = LocalOrganizationRepository(database.organizationDao(), io)
+    val observeOrganization = ObserveOrganizationUseCase(observePlan, organization, clock, ZoneOffset.UTC)
+    val getOrganizationSubjects = GetOrganizationSubjectsUseCase(observePlan)
+    val getTask = GetTaskUseCase(organization)
+    val getExam = GetExamUseCase(organization)
+    val saveTask = SaveTaskUseCase(observePlan, organization, ids, clock)
+    val setTaskDone = SetTaskDoneUseCase(organization, clock)
+    val deleteTask = DeleteTaskUseCase(organization)
+    val saveExam = SaveExamUseCase(observePlan, organization, ids, clock)
+    val deleteExam = DeleteExamUseCase(organization)
 
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {
         if (profiles.getProfile() == null) profiles.createProfile(StudentProfile("perfil", "Ana", now, now))
