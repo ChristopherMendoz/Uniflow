@@ -29,6 +29,9 @@ import com.uniflow.app.feature.programs.navigation.programsScreens
 import com.uniflow.app.feature.records.navigation.navigateToAttemptForm
 import com.uniflow.app.feature.records.navigation.navigateToTransferForm
 import com.uniflow.app.feature.records.navigation.recordsScreens
+import com.uniflow.app.feature.organization.navigation.navigateToOrganization
+import com.uniflow.app.feature.organization.navigation.navigateToOrganizationForm
+import com.uniflow.app.feature.organization.navigation.organizationScreens
 import com.uniflow.app.feature.schedule.navigation.navigateToSchedule
 import com.uniflow.app.feature.schedule.navigation.navigateToScheduleBlockForm
 import com.uniflow.app.feature.schedule.navigation.scheduleScreens
@@ -73,7 +76,12 @@ fun UniFlowNavHost(
             onOpenEligibility = navController::navigateToEligibility,
             onOpenPlanning = navController::navigateToPlanning,
             onOpenSchedule = navController::navigateToSchedule,
+            onOpenOrganization = navController::navigateToOrganization,
             onOpenSettings = navController::navigateToSettings,
+        )
+        organizationScreens(
+            onBack = { navController.popBackStack() },
+            onOpenForm = { programId, kind, itemId -> navController.navigateToOrganizationForm(programId, kind, itemId) },
         )
         scheduleScreens(
             onBack = { navController.popBackStack() },
