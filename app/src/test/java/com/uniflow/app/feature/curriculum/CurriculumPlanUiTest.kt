@@ -67,6 +67,7 @@ class CurriculumPlanUiTest {
                 ),
                 periodId = "p1",
                 periodType = PeriodType.SEMESTER,
+                curricularTerm = 1,
             ),
             ui.sections[0],
         )
