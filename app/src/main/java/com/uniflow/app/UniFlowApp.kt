@@ -12,6 +12,7 @@ import com.uniflow.app.core.designsystem.component.LoadingState
 import com.uniflow.app.core.navigation.UniFlowNavHost
 import com.uniflow.app.feature.home.navigation.HomeRoute
 import com.uniflow.app.feature.onboarding.navigation.OnboardingRoute
+import com.uniflow.app.feature.settings.RestoreOutcomeDialog
 
 /** Raíz de la interfaz: espera a conocer el destino inicial y monta el grafo de navegación. */
 @Composable
@@ -28,12 +29,16 @@ fun UniFlowApp(
                 message = stringResource(R.string.startup_error_message),
                 onRetry = viewModel::retry,
             )
-            is AppStartState.Ready -> UniFlowNavHost(
-                startDestination = when (current.startDestination) {
-                    StartDestination.ONBOARDING -> OnboardingRoute
-                    StartDestination.HOME -> HomeRoute
-                },
-            )
+            is AppStartState.Ready -> {
+                UniFlowNavHost(
+                    startDestination = when (current.startDestination) {
+                        StartDestination.ONBOARDING -> OnboardingRoute
+                        StartDestination.HOME -> HomeRoute
+                    },
+                )
+                // Resultado de una restauración aplicada al arrancar (#53).
+                RestoreOutcomeDialog()
+            }
         }
     }
 }

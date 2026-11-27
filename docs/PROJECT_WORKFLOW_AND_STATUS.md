@@ -247,6 +247,7 @@ Por tanto:
   - #27: convalidaciones, que cuentan como aprobadas sin crear intentos (esquema v14).
   - #35: carga máxima por período y planificación que supone aprobado lo planificado antes; #34 (excepciones) descartado (esquema v15).
   - #36: estimación de graduación en Planificación, con supuestos visibles y sin estimar cuando faltan datos.
+  - #51–#53: respaldo local en ZIP (formato 1, sin cifrar) y restauración segura que reemplaza todo, con vuelta atrás, desde la nueva pantalla de Ajustes.
   - Validación de IDs de período únicos en todo el catálogo, para admitir varios planes de una misma carrera.
 - **Decisión de producto (2026-11-25):** UniFlow no registra calificaciones ni calcula promedios; cada intento guarda solo su resultado. Se descartan #23 y #30.
 - **Esquema Room actual:** v15. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
@@ -256,7 +257,7 @@ Por tanto:
 - **GitHub:**
   - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.
   - Las issues con `status: needs-decision` requieren una decisión del usuario.
-- **Siguiente:** M5: horarios (#37, #38). Respaldo (#51–#53) por su prioridad alta. #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
+- **Siguiente:** M5: horarios (#37, #38). Cifrado opcional del respaldo (#54) cuando se priorice. #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
 
 ### 3.3 Próximo paso de referencia
 

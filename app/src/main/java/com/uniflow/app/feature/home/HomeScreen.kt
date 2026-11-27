@@ -48,6 +48,7 @@ data class HomeActions(
     val onOpenPeriods: () -> Unit = {},
     val onOpenEligibility: () -> Unit = {},
     val onOpenPlanning: () -> Unit = {},
+    val onOpenSettings: () -> Unit = {},
     val onRetry: () -> Unit = {},
 )
 
@@ -64,6 +65,7 @@ fun HomeScreen(
     onOpenPeriods: () -> Unit,
     onOpenEligibility: () -> Unit,
     onOpenPlanning: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -77,6 +79,7 @@ fun HomeScreen(
             onOpenPeriods = onOpenPeriods,
             onOpenEligibility = onOpenEligibility,
             onOpenPlanning = onOpenPlanning,
+            onOpenSettings = onOpenSettings,
             onRetry = viewModel::retry,
         ),
     )
@@ -109,6 +112,11 @@ fun HomeContent(state: HomeUiState, actions: HomeActions, modifier: Modifier = M
                 SecondaryButton(
                     text = stringResource(R.string.home_open_programs),
                     onClick = actions.onOpenPrograms,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SecondaryButton(
+                    text = stringResource(R.string.home_open_settings),
+                    onClick = actions.onOpenSettings,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
