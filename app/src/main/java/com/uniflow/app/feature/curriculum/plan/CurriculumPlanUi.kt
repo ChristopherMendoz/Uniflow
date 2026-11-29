@@ -37,7 +37,19 @@ data class PlanSectionUi(
 ) {
     /** Asignaturas aprobadas o exoneradas de la sección. */
     val approvedCount: Int get() = subjects.count { it.isApproved }
+
+    /** Estado del período en la línea de tiempo del pensum (#4); siempre se muestra con texto. */
+    val progress: PeriodProgress
+        get() = when {
+            subjects.isEmpty() -> PeriodProgress.EMPTY
+            approvedCount == subjects.size -> PeriodProgress.COMPLETE
+            subjects.any { !it.isApproved && it.status == AttemptStatus.IN_PROGRESS } -> PeriodProgress.IN_PROGRESS
+            approvedCount > 0 -> PeriodProgress.PARTIAL
+            else -> PeriodProgress.PENDING
+        }
 }
+
+enum class PeriodProgress { COMPLETE, IN_PROGRESS, PARTIAL, PENDING, EMPTY }
 
 data class CurriculumPlanUi(
     val programName: String?,
@@ -50,6 +62,14 @@ data class CurriculumPlanUi(
     val programId: String = "",
 ) {
     val isEmpty: Boolean get() = sections.all { it.subjects.isEmpty() }
+
+    private val allSubjects get() = sections.flatMap { it.subjects }
+    val totalSubjects: Int get() = allSubjects.size
+    val approvedCount: Int get() = allSubjects.count { it.isApproved }
+    val inProgressCount: Int get() = allSubjects.count { !it.isApproved && it.status == AttemptStatus.IN_PROGRESS }
+
+    /** Fracción aprobada del plan (0..1), con el mismo criterio que el avance de Inicio. */
+    val approvedFraction: Float get() = if (totalSubjects == 0) 0f else approvedCount.toFloat() / totalSubjects
 }
 
 /** Mapeo puro del plan de dominio al modelo de la pantalla. */

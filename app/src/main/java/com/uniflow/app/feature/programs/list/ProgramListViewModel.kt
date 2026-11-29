@@ -3,8 +3,10 @@ package com.uniflow.app.feature.programs.list
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.uniflow.app.domain.model.ActiveProgramState
 import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProgram
+import com.uniflow.app.domain.usecase.program.ObserveActiveProgramUseCase
 import com.uniflow.app.domain.usecase.program.ObserveStudentProgramsUseCase
 import com.uniflow.app.domain.usecase.program.ProgramResult
 import com.uniflow.app.domain.usecase.program.SetStudentProgramStatusUseCase
@@ -35,6 +37,8 @@ sealed interface ProgramListContent {
 data class ProgramListUiState(
     val filter: ProgramStatus = ProgramStatus.ACTIVE,
     val content: ProgramListContent = ProgramListContent.Loading,
+    /** Programa actual, para marcarlo en la lista (#4); `null` si no hay uno válido. */
+    val currentProgramId: String? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,12 +46,18 @@ data class ProgramListUiState(
 class ProgramListViewModel @Inject constructor(
     private val observePrograms: ObserveStudentProgramsUseCase,
     private val setProgramStatus: SetStudentProgramStatusUseCase,
+    observeActiveProgram: ObserveActiveProgramUseCase,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     // La pestaña elegida se conserva al rotar y tras la muerte del proceso.
     private val filter = savedStateHandle.getStateFlow(KEY_FILTER, ProgramStatus.ACTIVE.name)
     private val reloads = MutableStateFlow(0)
+
+    // Si no se puede leer el programa actual, la lista se muestra igual, sin marca.
+    private val currentProgramId = observeActiveProgram()
+        .map { (it as? ActiveProgramState.Selected)?.program?.id }
+        .catch { emit(null) }
 
     val uiState: StateFlow<ProgramListUiState> = combine(filter, reloads) { name, _ -> ProgramStatus.valueOf(name) }
         .flatMapLatest { status ->
@@ -58,6 +68,7 @@ class ProgramListViewModel @Inject constructor(
                 .catch { emit(ProgramListContent.Error) }
                 .map { ProgramListUiState(filter = status, content = it) }
         }
+        .combine(currentProgramId.onStart { emit(null) }) { state, current -> state.copy(currentProgramId = current) }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),

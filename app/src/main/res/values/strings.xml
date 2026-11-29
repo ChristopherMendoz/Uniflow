@@ -825,4 +825,14 @@
     <string name="appearance_dark">Oscuro</string>
     <string name="appearance_hint">«Sistema» sigue el tema claro u oscuro del teléfono.</string>
     <string name="appearance_failed">No se pudo cambiar el tema. Inténtalo de nuevo.</string>
+
+    <!-- Pensum como línea de tiempo (#4, parte 2) -->
+    <string name="plan_timeline_title">Por períodos</string>
+    <string name="plan_overall_progress">Avance total</string>
+    <string name="plan_period_complete">Completado</string>
+    <string name="plan_period_in_progress">En curso</string>
+    <string name="plan_period_partial">Parcial</string>
+    <string name="plan_period_pending">Pendiente</string>
+    <string name="plan_period_expand">Mostrar asignaturas</string>
+    <string name="plan_period_collapse">Ocultar asignaturas</string>
 </resources>
