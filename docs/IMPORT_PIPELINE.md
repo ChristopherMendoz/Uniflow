@@ -107,7 +107,16 @@ data class ExtractedSubject(
 )
 ```
 
-El contrato real debe adaptarse al dominio final y versionarse. No utilizar `confidence` como probabilidad calibrada si el proveedor no ofrece una medida fiable. Se puede usar una clasificación de confianza heurística claramente etiquetada.
+**Implementado (#44):** el contrato real es `domain/model/Import.kt` (`ExtractionResult`, `ExtractedCurriculum`, `ExtractedPeriod`, `ExtractedSubject`, `ExtractedRequirement`, `ExtractedField`). Respecto al borrador anterior:
+- cada período y asignatura lleva una `key` estable dentro del borrador;
+- los requisitos se agrupan en alternativas AND/OR (`group`) y pueden resolverse a otra asignatura del borrador;
+- las asignaturas sin período van aparte y se pueden omitir (`skipped`);
+- `isPartial` marca una extracción parcial;
+- la confianza es `FieldConfidence` (alta, media o baja), heurística.
+
+Se guarda como JSON versionado (formato `uniflow-import-draft` 1, DATABASE_SCHEMA §8 v19).
+
+El contrato debe versionarse al cambiar. No utilizar `confidence` como probabilidad calibrada si el proveedor no ofrece una medida fiable. Se puede usar una clasificación de confianza heurística claramente etiquetada.
 
 ## 6. Validaciones
 
@@ -159,3 +168,5 @@ Cada fallo debe tener código y mensaje comprensible:
 - Error de validación.
 
 Una extracción parcial debe poder revisarse; nunca presentarse como completa sin advertencia.
+
+Implementado (#44): `ImportErrorCode` (`FILE_NOT_ACCESSIBLE`, `UNSUPPORTED_FORMAT`, `PROTECTED_DOCUMENT`, `CORRUPT_DOCUMENT`, `NO_EXTRACTABLE_TEXT`, `OCR_UNAVAILABLE`, `OUT_OF_MEMORY`, `VALIDATION_ERROR`). La extracción parcial no es un error: es la advertencia `PARTIAL_EXTRACTION` junto con `isPartial`, y el resultado se puede revisar. Las advertencias de §6 son `ExtractionWarningCode`.

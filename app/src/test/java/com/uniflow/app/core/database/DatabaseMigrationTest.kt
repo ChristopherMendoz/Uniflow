@@ -727,6 +727,37 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion18A19_creaLasTablasDeImportacionSinTocarLoExistente() {
+        helper.createDatabase(TEST_DB, 18).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
+                    "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id, max_subjects_per_period) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Programa', 'saturday', 'active', NULL, NULL, 3000, 3000, NULL, NULL, NULL, NULL, NULL)",
+            )
+            execSQL(
+                "INSERT INTO task (id, student_program_id, subject_id, title, description, due_date, due_minute, priority, status, completed_at, created_at, updated_at, reminder_minutes) " +
+                    "VALUES ('t1', 'prog-1', NULL, 'Informe', NULL, 20500, NULL, 'medium', 'pending', NULL, 1, 1, 1440)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 19, true, Migration18To19)
+
+        db.query("SELECT reminder_minutes FROM task").use { it.moveToFirst(); assertEquals(1440, it.getInt(0)) }
+        db.execSQL("PRAGMA foreign_keys = ON")
+        db.execSQL("INSERT INTO imported_document (id, student_program_id, display_name, mime_type, size_bytes, source_uri, retained_locally, created_at) VALUES ('d1', 'prog-1', 'pensum.pdf', 'application/pdf', 10, NULL, 0, 1)")
+        db.execSQL("INSERT INTO import_job (id, imported_document_id, status, started_at, finished_at, error_code) VALUES ('j1', 'd1', 'succeeded', 1, 2, NULL)")
+        db.execSQL("INSERT INTO import_review (id, import_job_id, status, draft_format_version, draft_json, created_at, updated_at, confirmed_at) VALUES ('r1', 'j1', 'in_review', 1, '{}', 1, 1, NULL)")
+        assertThrows("Una revisión por ejecución", SQLiteConstraintException::class.java) {
+            db.execSQL("INSERT INTO import_review (id, import_job_id, status, draft_format_version, draft_json, created_at, updated_at, confirmed_at) VALUES ('r2', 'j1', 'in_review', 1, '{}', 1, 1, NULL)")
+        }
+        db.execSQL("DELETE FROM imported_document WHERE id = 'd1'")
+        db.query("SELECT (SELECT COUNT(*) FROM import_job) + (SELECT COUNT(*) FROM import_review)").use { it.moveToFirst(); assertEquals("En cascada", 0, it.getInt(0)) }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(
