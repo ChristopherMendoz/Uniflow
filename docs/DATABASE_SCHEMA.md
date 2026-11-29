@@ -215,9 +215,10 @@ Validar `startMinute < endMinute` y detectar solapamientos. Se admiten bloques s
 - `subjectId?`
 - `title`
 - `description?`
-- `dueAt?`
-- `priority`
-- `status`
+- `dueDate?` (día) y `dueMinute?` (hora, solo con fecha)
+- `priority` (`low`, `medium`, `high`)
+- `status` (`pending`, `done`)
+- `completedAt?`
 - `createdAt`
 - `updatedAt`
 
@@ -226,9 +227,13 @@ Validar `startMinute < endMinute` y detectar solapamientos. Se admiten bloques s
 - `studentProgramId`
 - `subjectId?`
 - `title`
-- `startsAt?`
+- `date?` y `startMinute?` (hora, solo con fecha)
 - `location?`
 - `notes?`
+- `createdAt`
+- `updatedAt`
+
+`Task` y `Exam` están implementados en la versión 17 (§8). `dueAt` y `startsAt` se dividieron en fecha y hora locales: ambas son opcionales y la hora solo existe con fecha (decisión del usuario).
 
 `Reminder`
 - `id`
@@ -338,7 +343,7 @@ StudentProgram 1 ── N Curriculum / Subject personales (origin = custom)
 - `CurriculumSubject.curriculumVersionId`.
 - `CurriculumSubject.subjectId`.
 - `ScheduleBlock.scheduleId`.
-- `Task.studentProgramId` y `Task.dueAt`.
+- `Task.studentProgramId` y `Task.dueDate` (índice compuesto en la v17; también `Exam`).
 
 Restricciones:
 - Unicidad de `attemptNumber` dentro de un `AcademicRecord`.
@@ -552,6 +557,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 14 | `credit_transfer` (issue #27) | `Migration13To14`: crea la tabla vacía y sus índices; no modifica las existentes |
 | 15 | `student_program.max_subjects_per_period` (issue #35) | `Migration14To15`: `ALTER TABLE … ADD COLUMN`; los programas existentes quedan sin límite (`NULL`) |
 | 16 | `schedule` y `schedule_block` (issue #37) | `Migration15To16`: crea las dos tablas vacías y sus índices; no modifica las existentes |
+| 17 | `task` y `exam` (issues #39 y #40) | `Migration16To17`: crea las dos tablas vacías y sus índices; no modifica las existentes |
 
 ### Versión 1
 
@@ -870,4 +876,28 @@ Implementación:
   - Borrar el período borra su horario y sus bloques (`CASCADE`). El formulario del período avisa cuántos bloques se quitarán.
   - Borrar una asignatura personal borra sus bloques, como su planificación.
 - **Sin efectos sobre el historial:** un horario nunca crea intentos ni planificación.
+
+### Versión 17
+
+Tareas, entregas y exámenes por programa (§3.9, #39 y #40).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `task` | `id`, `student_program_id`, `subject_id?`, `title`, `description?`, `due_date?` (día de época), `due_minute?`, `priority`, `status`, `completed_at?`, `created_at`, `updated_at` | FK programa `RESTRICT`; asignatura `SET NULL`. Índices en `(student_program_id, due_date)` y `subject_id` |
+| `exam` | `id`, `student_program_id`, `subject_id?`, `title`, `exam_date?` (día de época), `start_minute?`, `location?`, `notes?`, `created_at`, `updated_at` | FK programa `RESTRICT`; asignatura `SET NULL`. Índices en `(student_program_id, exam_date)` y `subject_id` |
+
+Implementación:
+
+- **Fecha y hora locales, opcionales** (decisión del usuario). La hora se guarda en minutos desde las 00:00 y solo existe si hay fecha, así que una entrega «el viernes a las 23:59» no se desplaza si cambia la zona horaria. «Hoy» se calcula con la zona del dispositivo (`ZoneId`, inyectable).
+- **Tarea:**
+  - está pendiente o completada, con prioridad baja, media (por defecto) o alta;
+  - completar guarda `completed_at`, y reabrir lo quita;
+  - corregirla no cambia su estado.
+- **Vencimiento** (`Task.isOverdue`): una tarea pendiente vence si su fecha ya pasó o si es hoy y su hora ya pasó. Sin hora, vence al terminar el día.
+- **Agrupación** (`buildOrganizationOverview`, pura):
+  - tareas: vencidas, próximas, sin fecha y completadas;
+  - exámenes: próximos (incluidos los de hoy), sin fecha y pasados.
+- **Asignatura opcional:** si se indica, debe estar en el plan del programa; al editar se conserva la que ya tenía. Borrar la asignatura deja la tarea o el examen sin asignatura (`SET NULL`), porque siguen teniendo sentido sin ella.
+- **Pertenencia:** todas las consultas y operaciones se limitan al programa; una tarea o un examen de otro programa se trata como inexistente.
+- **Sin efectos sobre el historial académico.** Los recordatorios quedan para #41.
 

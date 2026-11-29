@@ -142,6 +142,11 @@ Reglas de los intentos (decididas el 2026-11-25):
 - Fecha, hora, descripción, asignatura relacionada, prioridad y estado.
 - Dashboard con próximos eventos, resumen académico y accesos a programas.
 - Notificaciones locales configurables.
+- Implementado (#39, #40), desde **Inicio → Tareas y exámenes**:
+  - tareas y entregas: nombre, asignatura opcional, fecha y hora opcionales, prioridad (baja, media o alta) y descripción. Se marcan como completadas desde la lista y se agrupan en vencidas, próximas, sin fecha y completadas. Las vencidas se indican con texto;
+  - exámenes: nombre, asignatura opcional, fecha y hora opcionales, lugar y notas. Se agrupan en próximos, sin fecha y pasados;
+  - las fechas de hoy y de mañana se muestran como «Hoy» y «Mañana».
+  Recordatorios (#41) y panel principal (#42) siguen pendientes.
 
 ### 5.7 Catálogo
 - Catálogo inicial incluido en la aplicación.

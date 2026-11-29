@@ -150,7 +150,7 @@ UniFlow/
 │   ├── import/
 │   ├── planning/           # planificación en períodos futuros (#33) y estimación de graduación (#36)
 │   ├── schedule/           # horario por período: vistas semanal y diaria y bloques (#37, #38)
-│   ├── tasks/
+│   ├── organization/       # tareas, entregas y exámenes (#39, #40)
 │   └── settings/           # Ajustes: respaldo y restauración (#52, #53)
 └── importengine/
     ├── documentreader/
