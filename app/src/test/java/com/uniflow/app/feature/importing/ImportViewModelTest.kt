@@ -4,7 +4,12 @@ import com.uniflow.app.domain.usecase.importing.CheckImportDocumentUseCase
 import com.uniflow.app.domain.usecase.importing.DocumentCheck
 import com.uniflow.app.domain.usecase.importing.DocumentInfo
 import com.uniflow.app.domain.usecase.importing.DocumentKind
+import com.uniflow.app.domain.usecase.importing.DocumentText
+import com.uniflow.app.domain.usecase.importing.PageText
+import com.uniflow.app.domain.usecase.importing.ReadDocumentTextUseCase
 import com.uniflow.app.domain.usecase.importing.RejectReason
+import com.uniflow.app.domain.usecase.importing.TextExtraction
+import com.uniflow.app.domain.model.ImportErrorCode
 import com.uniflow.app.testing.MainDispatcherRule
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -23,8 +28,12 @@ class ImportViewModelTest {
         "content://doc" to DocumentInfo("pensum.doc", "application/msword", 2_000, byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte())),
     )
 
-    private fun viewModel(inspect: suspend (String) -> DocumentInfo? = { files[it] }) =
-        mainDispatcherRule.track(ImportViewModel(CheckImportDocumentUseCase { inspect(it) }))
+    private val pages = DocumentText(2, listOf(PageText(1, "Semestre I\nMAT-101 Cálculo I", true), PageText(2, "", false)))
+
+    private fun viewModel(
+        inspect: suspend (String) -> DocumentInfo? = { files[it] },
+        extract: suspend (String) -> TextExtraction = { TextExtraction.Success(pages) },
+    ) = mainDispatcherRule.track(ImportViewModel(CheckImportDocumentUseCase { inspect(it) }, ReadDocumentTextUseCase { extract(it) }))
 
     @Test
     fun documentoValido_seMuestraConSuTipo() = runTest {
@@ -53,5 +62,38 @@ class ImportViewModelTest {
         val failing = viewModel { throw IllegalStateException("proveedor roto") }
         failing.onDocumentPicked("content://pdf")
         assertEquals(RejectReason.NOT_ACCESSIBLE, (failing.uiState.value.check as DocumentCheck.Rejected).reason)
+    }
+
+    @Test
+    fun leerPdf_muestraElTexto_yLosFallosTipados() = runTest {
+        val vm = viewModel()
+        vm.onRead()
+        assertNull("Sin documento elegido no lee", vm.uiState.value.reading)
+        vm.onDocumentPicked("content://pdf")
+        vm.onRead()
+        val read = vm.uiState.value.reading as TextExtraction.Success
+        assertEquals(listOf(2), read.text.pagesNeedingOcr)
+        assertFalse(vm.uiState.value.isReading)
+
+        val protectedPdf = viewModel(extract = { TextExtraction.Failure(ImportErrorCode.PROTECTED_DOCUMENT) })
+        protectedPdf.onDocumentPicked("content://pdf")
+        protectedPdf.onRead()
+        assertEquals(TextExtraction.Failure(ImportErrorCode.PROTECTED_DOCUMENT), protectedPdf.uiState.value.reading)
+
+        val crashing = viewModel(extract = { throw IllegalStateException("roto") })
+        crashing.onDocumentPicked("content://pdf")
+        crashing.onRead()
+        assertEquals(TextExtraction.Failure(ImportErrorCode.CORRUPT_DOCUMENT), crashing.uiState.value.reading)
+    }
+
+    @Test
+    fun elegirOtroDocumento_borraLoLeido() = runTest {
+        val vm = viewModel()
+        vm.onDocumentPicked("content://pdf")
+        vm.onRead()
+        vm.onDocumentPicked("content://doc")
+        assertNull(vm.uiState.value.reading)
+        vm.onRead()
+        assertNull("Un documento rechazado no se lee", vm.uiState.value.reading)
     }
 }
