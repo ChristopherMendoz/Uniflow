@@ -5,7 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.uniflow.app.domain.model.ImportErrorCode
 import com.uniflow.app.domain.usecase.importing.CheckImportDocumentUseCase
 import com.uniflow.app.domain.usecase.importing.DocumentCheck
+import com.uniflow.app.domain.model.ExtractionResult
+import com.uniflow.app.domain.usecase.importing.InterpretCurriculumUseCase
 import com.uniflow.app.domain.usecase.importing.ReadDocumentTextUseCase
+import com.uniflow.app.core.common.dispatcher.DefaultDispatcher
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import com.uniflow.app.domain.usecase.importing.RejectReason
 import com.uniflow.app.domain.usecase.importing.TextExtraction
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,6 +29,8 @@ data class ImportUiState(
     val isReading: Boolean = false,
     /** Texto leído del documento válido (#46); `null` si aún no se leyó. */
     val reading: TextExtraction? = null,
+    /** Pensum interpretado a partir del texto (#49); borrador para revisar en #50. */
+    val interpretation: ExtractionResult? = null,
 )
 
 /** Elegir y validar el documento del pensum (#45) y leer su texto (#46). La interpretación llega en #49. */
@@ -31,6 +38,8 @@ data class ImportUiState(
 class ImportViewModel @Inject constructor(
     private val checkDocument: CheckImportDocumentUseCase,
     private val readText: ReadDocumentTextUseCase,
+    private val interpret: InterpretCurriculumUseCase,
+    @param:DefaultDispatcher private val computation: CoroutineDispatcher,
 ) : ViewModel() {
 
     /** URI del documento válido; se usa mientras la pantalla siga abierta (permiso temporal de SAF). */
@@ -42,7 +51,7 @@ class ImportViewModel @Inject constructor(
     /** [uri]: archivo elegido con SAF; `null` si el usuario canceló (no cambia nada). */
     fun onDocumentPicked(uri: String?) {
         if (uri == null || _uiState.value.isChecking || _uiState.value.isReading) return
-        _uiState.update { it.copy(isChecking = true, reading = null) }
+        _uiState.update { it.copy(isChecking = true, reading = null, interpretation = null) }
         viewModelScope.launch {
             val result = try {
                 checkDocument(uri)
@@ -61,7 +70,7 @@ class ImportViewModel @Inject constructor(
         val check = _uiState.value.check as? DocumentCheck.Valid ?: return
         val uri = pickedUri ?: return
         if (_uiState.value.isReading) return
-        _uiState.update { it.copy(isReading = true, reading = null) }
+        _uiState.update { it.copy(isReading = true, reading = null, interpretation = null) }
         viewModelScope.launch {
             val result = try {
                 readText(check.kind, uri)
@@ -70,7 +79,17 @@ class ImportViewModel @Inject constructor(
             } catch (e: Exception) {
                 TextExtraction.Failure(ImportErrorCode.CORRUPT_DOCUMENT)
             }
-            _uiState.update { it.copy(isReading = false, reading = result) }
+            // La interpretación es pura y rápida, pero se hace fuera del hilo principal.
+            val interpretation = (result as? TextExtraction.Success)?.let { success ->
+                try {
+                    withContext(computation) { interpret(check.displayName, success.text) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            _uiState.update { it.copy(isReading = false, reading = result, interpretation = interpretation) }
         }
     }
 

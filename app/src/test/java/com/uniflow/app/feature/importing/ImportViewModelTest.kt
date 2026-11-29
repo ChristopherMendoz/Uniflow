@@ -5,6 +5,7 @@ import com.uniflow.app.domain.usecase.importing.DocumentCheck
 import com.uniflow.app.domain.usecase.importing.DocumentInfo
 import com.uniflow.app.domain.usecase.importing.DocumentKind
 import com.uniflow.app.domain.usecase.importing.DocumentText
+import com.uniflow.app.domain.usecase.importing.InterpretCurriculumUseCase
 import com.uniflow.app.domain.usecase.importing.PageText
 import com.uniflow.app.domain.usecase.importing.ReadDocumentTextUseCase
 import com.uniflow.app.domain.usecase.importing.RejectReason
@@ -33,7 +34,7 @@ class ImportViewModelTest {
     private fun viewModel(
         inspect: suspend (String) -> DocumentInfo? = { files[it] },
         extract: suspend (String) -> TextExtraction = { TextExtraction.Success(pages) },
-    ) = mainDispatcherRule.track(ImportViewModel(CheckImportDocumentUseCase { inspect(it) }, ReadDocumentTextUseCase({ extract(it) }, { extract(it) })))
+    ) = mainDispatcherRule.track(ImportViewModel(CheckImportDocumentUseCase { inspect(it) }, ReadDocumentTextUseCase({ extract(it) }, { extract(it) }), InterpretCurriculumUseCase(), mainDispatcherRule.dispatcher))
 
     @Test
     fun documentoValido_seMuestraConSuTipo() = runTest {
@@ -95,5 +96,15 @@ class ImportViewModelTest {
         assertNull(vm.uiState.value.reading)
         vm.onRead()
         assertNull("Un documento rechazado no se lee", vm.uiState.value.reading)
+    }
+
+    @Test
+    fun leer_interpretaElPensum() = runTest {
+        val vm = viewModel()
+        vm.onDocumentPicked("content://pdf")
+        vm.onRead()
+        val interpretation = checkNotNull(vm.uiState.value.interpretation)
+        assertEquals(listOf("Semestre I"), interpretation.curriculum.periods.map { it.name.value })
+        assertEquals(listOf("Cálculo I"), interpretation.curriculum.allSubjects.map { it.name.value })
     }
 }

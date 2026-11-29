@@ -9,6 +9,7 @@ import com.uniflow.app.domain.model.ExtractionResult
 import com.uniflow.app.domain.model.ExtractionWarning
 import com.uniflow.app.domain.model.ExtractionWarningCode
 import com.uniflow.app.domain.model.FieldConfidence
+import com.uniflow.app.domain.model.PeriodType
 import com.uniflow.app.domain.model.RequirementKind
 import com.uniflow.app.domain.model.SourceRef
 import com.uniflow.app.domain.usecase.importing.ExtractionResultValidator
@@ -86,7 +87,14 @@ internal data class CurriculumJson(
 )
 
 @Serializable
-internal data class PeriodJson(val key: String, val name: FieldJson<String>, val sequence: FieldJson<Int>, val subjects: List<SubjectJson> = emptyList())
+internal data class PeriodJson(
+    val key: String,
+    val name: FieldJson<String>,
+    val sequence: FieldJson<Int>,
+    val subjects: List<SubjectJson> = emptyList(),
+    /** Opcional y añadido en #49: los borradores anteriores lo leen como `null`. Claves de la base (`semester`…). */
+    val periodType: String? = null,
+)
 
 @Serializable
 internal data class SubjectJson(
@@ -144,7 +152,7 @@ private fun ExtractionResult.toJson() = DraftJson(
     isPartial = isPartial,
     curriculum = CurriculumJson(
         name = curriculum.name.toJson(),
-        periods = curriculum.periods.map { PeriodJson(it.key, it.name.toJson(), it.sequence.toJson(), it.subjects.map { s -> s.toJson() }) },
+        periods = curriculum.periods.map { PeriodJson(it.key, it.name.toJson(), it.sequence.toJson(), it.subjects.map { s -> s.toJson() }, it.periodType?.name?.lowercase()) },
         unassigned = curriculum.unassigned.map { it.toJson() },
     ),
     warnings = warnings.map { WarningJson(it.code.key, it.page, it.periodKey, it.subjectKey) },
@@ -156,7 +164,9 @@ private fun DraftJson.toDomain() = ExtractionResult(
     pageCount = pageCount,
     curriculum = ExtractedCurriculum(
         name = curriculum.name.toDomain(),
-        periods = curriculum.periods.map { ExtractedPeriod(it.key, it.name.toDomain(), it.sequence.toDomain(), it.subjects.map { s -> s.toDomain() }) },
+        periods = curriculum.periods.map {
+            ExtractedPeriod(it.key, it.name.toDomain(), it.sequence.toDomain(), it.subjects.map { s -> s.toDomain() }, it.periodType?.let { t -> enumOf<PeriodType>(t, "Tipo de período") })
+        },
         unassigned = curriculum.unassigned.map { it.toDomain() },
     ),
     warnings = warnings.map { ExtractionWarning(enumOf(it.code, "Advertencia"), it.page, it.periodKey, it.subjectKey) },

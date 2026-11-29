@@ -759,7 +759,7 @@
     <string name="import_kind_docx">Documento de Word</string>
     <string name="import_kind_image">Imagen</string>
     <string name="import_kind_size">%1$s · %2$s</string>
-    <string name="import_next_step_pending">Interpretar el pensum (períodos, asignaturas y requisitos) todavía no está disponible en esta versión de UniFlow.</string>
+    <string name="import_next_step_pending">Revisar, corregir y guardar el pensum todavía no está disponible en esta versión de UniFlow.</string>
     <string name="import_kind_pending">Leer el texto de imágenes todavía no está disponible en esta versión de UniFlow. Por ahora puedes usar un PDF o un documento de Word.</string>
     <string name="import_read">Leer documento</string>
     <string name="import_reading">Leyendo el documento</string>
@@ -771,7 +771,6 @@
     <string name="import_read_scanned">No tiene texto: parece un documento escaneado. Hará falta reconocer el texto de las imágenes (OCR), que llega en una próxima versión.</string>
     <string name="import_read_some_without_text">Las páginas %1$s no tienen texto; puede que sean imágenes escaneadas.</string>
     <string name="import_read_truncated">El documento es muy largo: solo se leyeron las primeras 100 páginas.</string>
-    <string name="import_read_preview">Comienzo de la página %1$d:</string>
     <string name="import_error_protected">El PDF está protegido con contraseña. Ábrelo, quita la protección o expórtalo de nuevo sin contraseña, y vuelve a intentarlo.</string>
     <string name="import_error_corrupt">No se pudo leer el documento: parece dañado. Prueba a descargarlo o exportarlo de nuevo.</string>
     <string name="import_error_memory">El documento es demasiado pesado para leerlo en este teléfono. Prueba con un PDF más pequeño.</string>
@@ -835,4 +834,57 @@
     <string name="plan_period_pending">Pendiente</string>
     <string name="plan_period_expand">Mostrar asignaturas</string>
     <string name="plan_period_collapse">Ocultar asignaturas</string>
+
+    <!-- Interpretación del pensum (#49) -->
+    <string name="import_interpretation_title">Pensum encontrado</string>
+    <string name="import_interpretation_nothing">No se reconocieron períodos ni asignaturas en el texto. Puede que el documento no sea un plan de estudios o que tenga un formato poco común.</string>
+    <plurals name="import_interpretation_periods">
+        <item quantity="one">%d período</item>
+        <item quantity="other">%d períodos</item>
+    </plurals>
+    <plurals name="import_interpretation_subjects">
+        <item quantity="one">%d asignatura</item>
+        <item quantity="other">%d asignaturas</item>
+    </plurals>
+    <plurals name="import_interpretation_requirements">
+        <item quantity="one">%d requisito</item>
+        <item quantity="other">%d requisitos</item>
+    </plurals>
+    <string name="import_interpretation_period">%1$s: %2$d asignaturas</string>
+    <string name="import_interpretation_more_periods">y %1$d períodos más</string>
+    <plurals name="import_interpretation_unassigned">
+        <item quantity="one">%d asignatura sin período.</item>
+        <item quantity="other">%d asignaturas sin período.</item>
+    </plurals>
+    <plurals name="import_interpretation_doubtful">
+        <item quantity="one">%d asignatura tiene datos dudosos que habrá que revisar.</item>
+        <item quantity="other">%d asignaturas tienen datos dudosos que habrá que revisar.</item>
+    </plurals>
+    <plurals name="import_warning_without_name">
+        <item quantity="one">%d asignatura sin nombre.</item>
+        <item quantity="other">%d asignaturas sin nombre.</item>
+    </plurals>
+    <plurals name="import_warning_duplicate_code">
+        <item quantity="one">%d código repetido.</item>
+        <item quantity="other">%d códigos repetidos.</item>
+    </plurals>
+    <plurals name="import_warning_duplicate_name">
+        <item quantity="one">%d asignatura posiblemente duplicada.</item>
+        <item quantity="other">%d asignaturas posiblemente duplicadas.</item>
+    </plurals>
+    <plurals name="import_warning_period_sequence">
+        <item quantity="one">%d período sin número.</item>
+        <item quantity="other">%d períodos sin número.</item>
+    </plurals>
+    <plurals name="import_warning_unknown_requirement">
+        <item quantity="one">%d asignatura tiene un requisito que no está en el documento.</item>
+        <item quantity="other">%d asignaturas tienen requisitos que no están en el documento.</item>
+    </plurals>
+    <plurals name="import_warning_cycle">
+        <item quantity="one">%d asignatura está en un ciclo de requisitos.</item>
+        <item quantity="other">%d asignaturas están en un ciclo de requisitos.</item>
+    </plurals>
+    <string name="import_warning_low_quality">Gran parte del texto no se pudo interpretar: revisa el resultado con cuidado.</string>
+    <string name="import_warning_misaligned">Algunas filas de tabla no tienen las mismas columnas que sus títulos.</string>
+    <string name="import_warning_partial">La lectura fue parcial: hay páginas sin texto o el documento es muy largo.</string>
 </resources>

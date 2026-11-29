@@ -117,6 +117,8 @@ data class ExtractedPeriod(
     val name: ExtractedField<String>,
     val sequence: ExtractedField<Int>,
     val subjects: List<ExtractedSubject>,
+    /** Tipo detectado (semestre, trimestre…), para crear el pensum (#50); `null` si no se reconoció (#49). */
+    val periodType: PeriodType? = null,
 )
 
 data class ExtractedSubject(
