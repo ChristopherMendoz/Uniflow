@@ -39,8 +39,11 @@ object TextQuality {
         return letters >= MIN_LETTERS && letters * 2 >= visible
     }
 
-    /** Une saltos de línea de Windows y quita espacios finales, sin tocar el contenido. */
-    fun normalize(text: String): String = text.replace("\r\n", "\n").replace('\r', '\n').lines().joinToString("\n") { it.trimEnd() }.trim('\n')
+    /**
+     * Une saltos de línea de Windows y quita espacios finales, sin tocar el contenido. Los
+     * tabuladores se conservan: separan columnas de tabla, también las vacías del final (#48).
+     */
+    fun normalize(text: String): String = text.replace("\r\n", "\n").replace('\r', '\n').lines().joinToString("\n") { it.trimEnd(' ') }.trim('\n')
 }
 
 /** Páginas de un PDF abierto. Cada página se abre, se lee y se cierra antes de la siguiente. */
@@ -69,12 +72,22 @@ fun interface PdfTextExtractor {
     suspend fun extract(uri: String): TextExtraction
 }
 
-/** Lee el texto del documento validado (#45). Por ahora solo PDF; DOCX llega en #48 y el OCR en #47. */
+/**
+ * Extrae el texto de un DOCX (#48), en orden de lectura: párrafos y filas de tabla, con las páginas
+ * separadas por los saltos de página explícitos del documento.
+ */
+fun interface DocxTextExtractor {
+    suspend fun extract(uri: String): TextExtraction
+}
+
+/** Lee el texto del documento validado (#45): PDF (#46) y DOCX (#48). El OCR de imágenes llega en #47. */
 class ReadDocumentTextUseCase @Inject constructor(
     private val pdf: PdfTextExtractor,
+    private val docx: DocxTextExtractor,
 ) {
     suspend operator fun invoke(kind: DocumentKind, uri: String): TextExtraction = when (kind) {
         DocumentKind.PDF -> pdf.extract(uri)
-        DocumentKind.DOCX, DocumentKind.IMAGE -> TextExtraction.Failure(ImportErrorCode.UNSUPPORTED_FORMAT)
+        DocumentKind.DOCX -> docx.extract(uri)
+        DocumentKind.IMAGE -> TextExtraction.Failure(ImportErrorCode.UNSUPPORTED_FORMAT)
     }
 }

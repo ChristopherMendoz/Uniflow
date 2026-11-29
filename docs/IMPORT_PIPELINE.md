@@ -47,6 +47,7 @@ La importación es un asistente de captura, no una autoridad académica. Ningún
 - Procesar por páginas para limitar memoria.
 - **Implementado (#46):** `PdfiumTextExtractor` (data) abre el PDF por SAF y `PdfTextReader` (dominio) lo recorre página por página. Cada página se abre, se lee y se cierra antes de la siguiente, con un máximo de 100 páginas; si hay más, la extracción se marca como parcial (`truncated`).
   - El texto se normaliza (saltos de línea y espacios finales) sin cambiar el contenido.
+  - La normalización conserva los tabuladores, que separan columnas (#48).
   - Una página tiene texto útil si contiene al menos 20 letras y estas son la mitad o más de los caracteres visibles. Las páginas sin texto útil se marcan para OCR (#47), y si ninguna tiene texto el documento «parece escaneado».
   - Errores tipados: contraseña (`PROTECTED_DOCUMENT`), dañado (`CORRUPT_DOCUMENT`), inaccesible (`FILE_NOT_ACCESSIBLE`), sin memoria (`OUT_OF_MEMORY`) y demasiado grande si el tamaño no se conocía al elegirlo.
   - El texto no se guarda ni se registra en logs: pasa a la interpretación (#49). Hasta entonces, la pantalla muestra cuántas páginas tienen texto y el comienzo de la primera.
@@ -63,6 +64,13 @@ La importación es un asistente de captura, no una autoridad académica. Ningún
 - Se descartan Apache POI y docx4j: son bibliotecas de escritorio, pesadas, con dependencias de `java.awt` y de XML que Android no trae.
 - Aplicar los mismos límites que al respaldo: tamaño, número de entradas y rutas seguras.
 - Preservar orden de lectura y estructura de tablas cuando sea posible.
+- **Implementado (#48):** `DocxParser` (data) lee `word/document.xml` en el orden del cuerpo.
+  - **Tablas:** cada fila es una línea con sus celdas separadas por tabulador, conservando las columnas vacías. Las tablas anidadas se aplanan en su celda y las filas vacías se omiten.
+  - **Páginas:** solo los saltos explícitos (`w:br w:type="page"`) y los cambios de sección, que se aplican al terminar el párrafo que los declara. Word no guarda la paginación real.
+  - **Se omiten** el texto borrado con control de cambios (`w:delText`), los códigos de campo (`w:instrText`), y los encabezados, pies y notas.
+  - **Seguridad:** el analizador no procesa DTD ni entidades externas. Hay un máximo de 2.000 entradas en el ZIP y 30 MB descomprimidos para `word/document.xml`, contados al leer.
+  - **Errores tipados:** no es un ZIP, falta `word/document.xml` o el XML no es válido (`CORRUPT_DOCUMENT`); demasiado grande (`UNSUPPORTED_FORMAT`); inaccesible (`FILE_NOT_ACCESSIBLE`).
+  - Probado con Robolectric y un `.docx` de muestra ficticio (`src/test/resources/import/pensum-prueba.docx`).
 
 ### 3.1 Comparativa y decisión (#43, 2026-11-28)
 

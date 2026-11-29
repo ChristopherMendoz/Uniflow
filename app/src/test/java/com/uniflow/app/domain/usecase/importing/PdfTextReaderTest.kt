@@ -55,10 +55,13 @@ class PdfTextReaderTest {
     }
 
     @Test
-    fun soloPdf_porAhora() = runTest {
-        val useCase = ReadDocumentTextUseCase { TextExtraction.Success(DocumentText(1, emptyList())) }
+    fun pdfYDocx_seLeen_lasImagenesAunNo() = runTest {
+        val useCase = ReadDocumentTextUseCase(
+            { TextExtraction.Success(DocumentText(1, emptyList())) },
+            { TextExtraction.Failure(ImportErrorCode.CORRUPT_DOCUMENT) },
+        )
         assertTrue(useCase(DocumentKind.PDF, "content://x") is TextExtraction.Success)
-        assertEquals(TextExtraction.Failure(ImportErrorCode.UNSUPPORTED_FORMAT), useCase(DocumentKind.DOCX, "content://x"))
+        assertEquals("DOCX va a su lector", TextExtraction.Failure(ImportErrorCode.CORRUPT_DOCUMENT), useCase(DocumentKind.DOCX, "content://x"))
         assertEquals(TextExtraction.Failure(ImportErrorCode.UNSUPPORTED_FORMAT), useCase(DocumentKind.IMAGE, "content://x"))
     }
 }
