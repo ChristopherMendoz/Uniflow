@@ -3,6 +3,8 @@ package com.uniflow.app.feature.organization.form
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.uniflow.app.domain.model.ReminderOffset
+import com.uniflow.app.domain.model.ReminderRule
 import com.uniflow.app.domain.model.TaskPriority
 import com.uniflow.app.domain.usecase.organization.DeleteExamUseCase
 import com.uniflow.app.domain.usecase.organization.DeleteTaskUseCase
@@ -10,6 +12,7 @@ import com.uniflow.app.domain.usecase.organization.ExamInput
 import com.uniflow.app.domain.usecase.organization.GetExamUseCase
 import com.uniflow.app.domain.usecase.organization.GetOrganizationSubjectsUseCase
 import com.uniflow.app.domain.usecase.organization.GetTaskUseCase
+import com.uniflow.app.domain.usecase.organization.ObserveRemindersEnabledUseCase
 import com.uniflow.app.domain.usecase.organization.OrganizationError
 import com.uniflow.app.domain.usecase.organization.OrganizationResult
 import com.uniflow.app.domain.usecase.organization.OrganizationSubject
@@ -22,9 +25,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 import javax.inject.Inject
 
 /** Qué se edita: una tarea o entrega, o un examen. */
@@ -40,7 +47,12 @@ data class OrganizationFormFields(
     val minute: Int? = null,
     val priority: TaskPriority = TaskPriority.MEDIUM,
     val location: String = "",
-)
+    /** Recordatorio (#41); solo con [date]. */
+    val reminder: ReminderOffset? = null,
+) {
+    /** Cuándo se avisará, en hora local; `null` sin recordatorio. */
+    val reminderAt: LocalDateTime? get() = date?.let { d -> reminder?.let { ReminderRule.triggerAt(d, minute, it) } }
+}
 
 enum class OrganizationFormLoad { LOADING, READY, ERROR }
 
@@ -58,6 +70,10 @@ data class OrganizationFormUiState(
     val failure: OrganizationFormFailure? = null,
     val hasUnsavedChanges: Boolean = false,
     val finished: Boolean = false,
+    /** Ajuste global de recordatorios (#41). */
+    val remindersEnabled: Boolean = true,
+    /** El aviso elegido ya pasó: no se enviará. */
+    val reminderInPast: Boolean = false,
 ) {
     val selectedSubject: OrganizationSubject? get() = subjects.firstOrNull { it.subjectId == fields.subjectId }
 }
@@ -72,6 +88,9 @@ class OrganizationFormViewModel @Inject constructor(
     private val saveExam: SaveExamUseCase,
     private val deleteTask: DeleteTaskUseCase,
     private val deleteExam: DeleteExamUseCase,
+    observeRemindersEnabled: ObserveRemindersEnabledUseCase,
+    private val clock: Clock,
+    private val zone: ZoneId,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -86,6 +105,10 @@ class OrganizationFormViewModel @Inject constructor(
 
     init {
         load()
+        viewModelScope.launch {
+            // Si no se puede leer el ajuste, se supone activado: solo afecta a un aviso informativo.
+            observeRemindersEnabled().catch { }.collect { enabled -> _uiState.update { it.copy(remindersEnabled = enabled) } }
+        }
     }
 
     fun retryLoad() {
@@ -97,7 +120,8 @@ class OrganizationFormViewModel @Inject constructor(
     fun onSubjectChange(subjectId: String?) = edit { it.copy(subjectId = subjectId) }
 
     /** Sin fecha no hay hora. */
-    fun onDateChange(date: LocalDate?) = edit { it.copy(date = date, minute = it.minute.takeIf { date != null }) }
+    fun onDateChange(date: LocalDate?) = edit { it.copy(date = date, minute = it.minute.takeIf { date != null }, reminder = it.reminder.takeIf { date != null }) }
+    fun onReminderChange(reminder: ReminderOffset?) = edit { it.copy(reminder = reminder.takeIf { _ -> it.date != null }) }
     fun onTimeChange(minute: Int?) = edit { it.copy(minute = minute.takeIf { _ -> it.date != null }) }
     fun onPriorityChange(priority: TaskPriority) = edit { it.copy(priority = priority) }
     fun onLocationChange(value: String) = edit { it.copy(location = value) }
@@ -106,8 +130,8 @@ class OrganizationFormViewModel @Inject constructor(
         val f = _uiState.value.fields
         run(OrganizationFormFailure.SAVE) {
             val result = when (kind) {
-                OrganizationKind.TASK -> saveTask(programId, itemId, TaskInput(f.title, f.details, f.subjectId, f.date, f.minute, f.priority))
-                OrganizationKind.EXAM -> saveExam(programId, itemId, ExamInput(f.title, f.subjectId, f.date, f.minute, f.location, f.details))
+                OrganizationKind.TASK -> saveTask(programId, itemId, TaskInput(f.title, f.details, f.subjectId, f.date, f.minute, f.priority, f.reminder))
+                OrganizationKind.EXAM -> saveExam(programId, itemId, ExamInput(f.title, f.subjectId, f.date, f.minute, f.location, f.details, f.reminder))
             }
             when (result) {
                 is OrganizationResult.Success -> finish()
@@ -167,10 +191,10 @@ class OrganizationFormViewModel @Inject constructor(
                 val fields = when {
                     itemId == null -> OrganizationFormFields()
                     kind == OrganizationKind.TASK -> getTask(programId, itemId)?.let {
-                        OrganizationFormFields(it.title, it.description.orEmpty(), it.subjectId, it.dueDate, it.dueMinute, it.priority)
+                        OrganizationFormFields(it.title, it.description.orEmpty(), it.subjectId, it.dueDate, it.dueMinute, it.priority, reminder = it.reminder)
                     }
                     else -> getExam(programId, itemId)?.let {
-                        OrganizationFormFields(it.title, it.notes.orEmpty(), it.subjectId, it.date, it.startMinute, location = it.location.orEmpty())
+                        OrganizationFormFields(it.title, it.notes.orEmpty(), it.subjectId, it.date, it.startMinute, location = it.location.orEmpty(), reminder = it.reminder)
                     }
                 }
                 fields?.let { subjects to it }
@@ -184,7 +208,9 @@ class OrganizationFormViewModel @Inject constructor(
                 return@launch
             }
             initialFields = loaded.second
-            _uiState.update { it.copy(load = OrganizationFormLoad.READY, isEdit = itemId != null, subjects = loaded.first, fields = initialFields) }
+            _uiState.update {
+                it.copy(load = OrganizationFormLoad.READY, isEdit = itemId != null, subjects = loaded.first, fields = initialFields, reminderInPast = inPast(initialFields))
+            }
         }
     }
 
@@ -192,7 +218,17 @@ class OrganizationFormViewModel @Inject constructor(
         if (_uiState.value.load != OrganizationFormLoad.READY) return
         val fields = transform(_uiState.value.fields)
         _uiState.update {
-            it.copy(fields = fields, hasUnsavedChanges = fields != initialFields, titleRequired = false, subjectNotInPlan = false, failure = null)
+            it.copy(
+                fields = fields,
+                hasUnsavedChanges = fields != initialFields,
+                titleRequired = false,
+                subjectNotInPlan = false,
+                failure = null,
+                reminderInPast = inPast(fields),
+            )
         }
     }
+
+    private fun inPast(fields: OrganizationFormFields): Boolean =
+        fields.reminderAt?.let { !it.isAfter(LocalDateTime.ofInstant(clock.instant(), zone)) } ?: false
 }

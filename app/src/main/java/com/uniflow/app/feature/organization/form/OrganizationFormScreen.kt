@@ -63,7 +63,12 @@ import com.uniflow.app.core.designsystem.component.PrimaryButton
 import com.uniflow.app.core.designsystem.component.SecondaryButton
 import com.uniflow.app.core.designsystem.component.formatMinute
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
+import com.uniflow.app.core.notification.rememberNotificationPermission
+import com.uniflow.app.core.designsystem.component.rememberDateFormatter
+import com.uniflow.app.domain.model.ReminderOffset
 import com.uniflow.app.domain.model.TaskPriority
+import com.uniflow.app.feature.organization.labelRes
+import androidx.compose.material3.FilterChip
 import com.uniflow.app.domain.usecase.organization.OrganizationSubject
 import com.uniflow.app.feature.organization.shortLabelRes
 import java.time.LocalDate
@@ -76,6 +81,9 @@ data class OrganizationFormActions(
     val onTimeChange: (Int?) -> Unit = {},
     val onPriorityChange: (TaskPriority) -> Unit = {},
     val onLocationChange: (String) -> Unit = {},
+    val onReminderChange: (ReminderOffset?) -> Unit = {},
+    /** Pide el permiso de notificaciones o abre sus ajustes. */
+    val onRequestNotifications: () -> Unit = {},
     val onSave: () -> Unit = {},
     val onDelete: () -> Unit = {},
     val onRetryLoad: () -> Unit = {},
@@ -86,8 +94,10 @@ fun OrganizationFormScreen(onClose: () -> Unit, viewModel: OrganizationFormViewM
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnClose by rememberUpdatedState(onClose)
     LaunchedEffect(state.finished) { if (state.finished) currentOnClose() }
+    val permission = rememberNotificationPermission()
     OrganizationFormContent(
         state = state,
+        notificationsAllowed = permission.allowed,
         onClose = onClose,
         actions = OrganizationFormActions(
             onTitleChange = viewModel::onTitleChange,
@@ -97,6 +107,12 @@ fun OrganizationFormScreen(onClose: () -> Unit, viewModel: OrganizationFormViewM
             onTimeChange = viewModel::onTimeChange,
             onPriorityChange = viewModel::onPriorityChange,
             onLocationChange = viewModel::onLocationChange,
+            onReminderChange = { reminder ->
+                viewModel.onReminderChange(reminder)
+                // Se pide al elegir un recordatorio, no antes: así se entiende para qué sirve.
+                if (reminder != null && !permission.allowed) permission.request()
+            },
+            onRequestNotifications = permission.request,
             onSave = viewModel::onSave,
             onDelete = viewModel::onDelete,
             onRetryLoad = viewModel::retryLoad,
@@ -106,7 +122,13 @@ fun OrganizationFormScreen(onClose: () -> Unit, viewModel: OrganizationFormViewM
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OrganizationFormContent(state: OrganizationFormUiState, onClose: () -> Unit, actions: OrganizationFormActions, modifier: Modifier = Modifier) {
+fun OrganizationFormContent(
+    state: OrganizationFormUiState,
+    onClose: () -> Unit,
+    actions: OrganizationFormActions,
+    modifier: Modifier = Modifier,
+    notificationsAllowed: Boolean = true,
+) {
     var showDiscard by rememberSaveable { mutableStateOf(false) }
     var showDelete by rememberSaveable { mutableStateOf(false) }
     var pickingSubject by rememberSaveable { mutableStateOf(false) }
@@ -152,6 +174,7 @@ fun OrganizationFormContent(state: OrganizationFormUiState, onClose: () -> Unit,
             )
             OrganizationFormLoad.READY -> Fields(
                 state = state,
+                notificationsAllowed = notificationsAllowed,
                 actions = actions,
                 onPickSubject = { pickingSubject = true },
                 onPickDate = { pickingDate = true },
@@ -217,6 +240,7 @@ private const val DEFAULT_MINUTE = 23 * 60 + 59
 @Composable
 private fun Fields(
     state: OrganizationFormUiState,
+    notificationsAllowed: Boolean,
     actions: OrganizationFormActions,
     onPickSubject: () -> Unit,
     onPickDate: () -> Unit,
@@ -292,6 +316,7 @@ private fun Fields(
                         TextButton(onClick = { actions.onTimeChange(null) }, enabled = enabled) { Text(stringResource(R.string.date_field_clear)) }
                     }
                 }
+                ReminderField(state, notificationsAllowed, enabled, actions)
             }
 
             if (isTask) {
@@ -395,5 +420,58 @@ private fun SubjectOptionRow(label: String, selected: Boolean, onClick: () -> Un
     ) {
         RadioButton(selected = selected, onClick = null)
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = UniFlowTheme.spacing.xs))
+    }
+}
+
+/** Un recordatorio por elemento (#41): sin recordatorio o una antelación fija. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReminderField(state: OrganizationFormUiState, notificationsAllowed: Boolean, enabled: Boolean, actions: OrganizationFormActions) {
+    val spacing = UniFlowTheme.spacing
+    val fields = state.fields
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+        Text(stringResource(R.string.reminder_label), style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            FilterChip(
+                selected = fields.reminder == null,
+                onClick = { actions.onReminderChange(null) },
+                enabled = enabled,
+                label = { Text(stringResource(R.string.reminder_none)) },
+            )
+            ReminderOffset.entries.forEach { offset ->
+                FilterChip(
+                    selected = fields.reminder == offset,
+                    onClick = { actions.onReminderChange(offset) },
+                    enabled = enabled,
+                    label = { Text(stringResource(offset.labelRes)) },
+                )
+            }
+        }
+        val at = fields.reminderAt
+        if (at != null) {
+            val formatter = rememberDateFormatter()
+            val whenText = stringResource(R.string.organization_date_time, formatter.format(at.toLocalDate()), formatMinute(at.hour * 60 + at.minute))
+            Text(
+                stringResource(if (fields.minute == null) R.string.reminder_preview_default_time else R.string.reminder_preview, whenText),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val warning = when {
+                state.reminderInPast -> stringResource(R.string.reminder_in_past)
+                !state.remindersEnabled -> stringResource(R.string.reminder_disabled_in_settings)
+                !notificationsAllowed -> stringResource(R.string.reminder_notifications_off)
+                else -> null
+            }
+            warning?.let {
+                Text(
+                    "⚠ $it",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            if (!state.reminderInPast && state.remindersEnabled && !notificationsAllowed) {
+                TextButton(onClick = actions.onRequestNotifications, enabled = enabled) { Text(stringResource(R.string.reminder_enable_notifications)) }
+            }
+        }
     }
 }
