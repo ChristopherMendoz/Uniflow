@@ -142,6 +142,7 @@ UniFlow/
 ├── feature/
 │   ├── onboarding/
 │   ├── home/               # inicio y panel del programa actual (#42)
+│   ├── more/               # pestaña «Más» de la barra inferior (#4)
 │   ├── programs/
 │   ├── catalog/
 │   ├── curriculum/

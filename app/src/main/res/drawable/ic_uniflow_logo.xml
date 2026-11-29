@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo de UniFlow (#4): birrete con degradado cian, azul y violeta. Diseño propio. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="120dp"
+    android:height="100dp"
+    android:viewportWidth="120"
+    android:viewportHeight="100">
+    <!-- Copa del birrete -->
+    <path android:pathData="M28,46 L60,61 L92,46 L92,70 C92,83 77,92 60,92 C43,92 28,83 28,70 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="28" android:startY="50"
+                android:endX="92" android:endY="92"
+                android:startColor="#FF7C3AED"
+                android:centerColor="#FF4F46E5"
+                android:endColor="#FF2563EB" />
+        </aapt:attr>
+    </path>
+    <!-- Tabla del birrete -->
+    <path android:pathData="M60,6 L114,30 L60,54 L6,30 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="6" android:startY="40"
+                android:endX="114" android:endY="18"
+                android:startColor="#FF7C3AED"
+                android:centerColor="#FF2563EB"
+                android:endColor="#FF22D3EE" />
+        </aapt:attr>
+    </path>
+    <!-- Cordón y borla -->
+    <path
+        android:pathData="M60,28 L100,38 L100,60"
+        android:strokeColor="#FF22D3EE"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FF22D3EE"
+        android:pathData="M96,58 h8 v10 a4,4 0 0,1 -8,0 z" />
+</vector>

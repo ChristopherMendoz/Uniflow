@@ -72,8 +72,8 @@ class ActiveProgramScreensContentTest {
         composeRule.onNodeWithText(string(R.string.home_open_eligibility)).performScrollTo().performClick()
         composeRule.onNodeWithText(string(R.string.home_open_periods)).performScrollTo().performClick()
         composeRule.onNodeWithText(string(R.string.home_change_program)).performScrollTo().performClick()
-        composeRule.onNodeWithText(string(R.string.home_open_programs)).performScrollTo().performClick()
-        assertEquals(listOf("eligibility", "periods", "choose", "programs"), events)
+        // «Mis programas» y Ajustes pasaron a la pestaña «Más» (#4).
+        assertEquals(listOf("eligibility", "periods", "choose"), events)
     }
 
     @Test
@@ -91,7 +91,10 @@ class ActiveProgramScreensContentTest {
             }
         }
         composeRule.onNodeWithText(composeRule.activity.resources.getQuantityString(R.plurals.home_progress_summary, 56, 21, 12, 56)).assertExists()
-        composeRule.onNodeWithText(string(R.string.home_progress_breakdown, 5, 1, 38)).assertExists()
+        // Cifras del anillo (#4): aprobadas, en curso y por cursar (pendientes más las que hay que repetir).
+        composeRule.onNodeWithText(string(R.string.home_stat_in_progress)).assertExists()
+        composeRule.onNodeWithText("39").assertExists()
+        composeRule.onNodeWithText(composeRule.activity.resources.getQuantityString(R.plurals.home_stat_to_retake, 1, 1)).assertExists()
         composeRule.onNodeWithText(string(R.string.home_progress_criterion)).assertExists()
     }
 

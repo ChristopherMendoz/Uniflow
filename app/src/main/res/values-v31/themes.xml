@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pantalla de inicio del sistema (Android 12+): birrete sobre el azul noche de la marca (#4). -->
+    <style name="Theme.UniFlow" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/brand_navy</item>
+    </style>
+</resources>

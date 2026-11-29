@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.update
 import com.uniflow.app.domain.repository.OrganizationRepository
 import com.uniflow.app.domain.model.Task
 import com.uniflow.app.domain.model.Exam
+import com.uniflow.app.domain.model.ThemeMode
 
 internal class FakeStudentProfileRepository(profile: StudentProfile? = null) : StudentProfileRepository {
     val profile = MutableStateFlow(profile)
@@ -104,6 +105,11 @@ internal class FakeUserPreferencesRepository(initial: UserPreferences = UserPref
     override suspend fun setRemindersEnabled(enabled: Boolean) {
         writeFailure?.let { throw it }
         state.value = state.value.copy(remindersEnabled = enabled)
+    }
+
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        writeFailure?.let { throw it }
+        state.value = state.value.copy(themeMode = mode)
     }
 }
 
