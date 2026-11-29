@@ -4,6 +4,7 @@ import com.uniflow.app.domain.repository.AcademicPeriodRepository
 import com.uniflow.app.domain.repository.AcademicRecordRepository
 import com.uniflow.app.domain.repository.CatalogRepository
 import com.uniflow.app.domain.repository.CreditTransferRepository
+import com.uniflow.app.domain.repository.ImportRepository
 import com.uniflow.app.domain.repository.OrganizationRepository
 import com.uniflow.app.domain.repository.ScheduleRepository
 import com.uniflow.app.domain.repository.PlannedCourseRepository
@@ -78,6 +79,10 @@ internal abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindOrganizationRepository(repository: LocalOrganizationRepository): OrganizationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindImportRepository(repository: LocalImportRepository): ImportRepository
 
     @Binds
     abstract fun bindCatalogAssetSource(source: AndroidCatalogAssetSource): CatalogAssetSource

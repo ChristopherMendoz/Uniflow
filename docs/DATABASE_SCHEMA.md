@@ -277,6 +277,8 @@ No conservar el documento original permanentemente por defecto. La URI puede dej
 
 Los datos extraídos pueden mantenerse en tablas temporales o JSON versionado validado; deben quedar aislados de las tablas definitivas hasta la confirmación.
 
+Implementado en la versión 19 (§8) con **JSON versionado** (`import_review.draft_json`, formato `uniflow-import-draft` 1). `ImportedDocument.studentProgramId` es obligatorio, porque una importación siempre crea el pensum de un programa, y `ImportJob.errorMessage` se omite: el mensaje lo compone la app a partir de `errorCode`, sin guardar texto del documento.
+
 ### 3.11 Catálogo colaborativo y procedencia
 `CatalogSource`
 - `id`
@@ -561,6 +563,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 16 | `schedule` y `schedule_block` (issue #37) | `Migration15To16`: crea las dos tablas vacías y sus índices; no modifica las existentes |
 | 17 | `task` y `exam` (issues #39 y #40) | `Migration16To17`: crea las dos tablas vacías y sus índices; no modifica las existentes |
 | 18 | `task.reminder_minutes` y `exam.reminder_minutes` (issue #41) | `Migration17To18`: dos `ALTER TABLE … ADD COLUMN`; lo existente queda sin recordatorio (`NULL`) |
+| 19 | `imported_document`, `import_job` e `import_review` (issue #44) | `Migration18To19`: crea las tres tablas vacías y sus índices; no modifica las existentes |
 
 ### Versión 1
 
@@ -920,4 +923,32 @@ Implementación:
 - **Tarea completada:** su aviso se cancela; al reabrirla, se vuelve a programar si todavía no pasó.
 - **Ajuste global** `reminders_enabled` (DataStore, activado por defecto): apagarlo cancela todos los avisos y encenderlo los rehace.
 - **Consultas** `getTasksWithReminder` y `getExamsWithReminder`: abarcan todos los programas, porque los avisos llegan aunque el programa no sea el actual.
+
+### Versión 19
+
+Importación de documentos: datos de trabajo aislados del pensum (§3.10, #44).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `imported_document` | `id`, `student_program_id`, `display_name`, `mime_type`, `size_bytes`, `source_uri?`, `retained_locally`, `created_at` | FK programa `CASCADE`; índice en `student_program_id` |
+| `import_job` | `id`, `imported_document_id`, `status`, `started_at`, `finished_at?`, `error_code?` | FK documento `CASCADE`; índice en `imported_document_id` |
+| `import_review` | `id`, `import_job_id`, `status`, `draft_format_version`, `draft_json`, `created_at`, `updated_at`, `confirmed_at?` | FK ejecución `CASCADE`. `UNIQUE(import_job_id)` |
+
+Implementación:
+
+- **Aislamiento:** ninguna consulta del plan lee estas tablas. Lo extraído solo pasa al pensum al confirmar, con un caso de uso transaccional (#50).
+- **`CASCADE`:** son datos temporales. Descartar una importación borra el documento con sus ejecuciones y borradores, y el pensum no cambia.
+- **Estados**, con claves en minúsculas:
+  - ejecución: `running`, `succeeded`, `failed` o `cancelled`; solo una en curso puede terminar;
+  - revisión: `in_review`, `confirmed` o `discarded`; solo una en revisión se edita o se cierra.
+- **Errores:** `error_code` toma los códigos de IMPORT_PIPELINE §9 (`file_not_accessible`, `unsupported_format`, `protected_document`, `corrupt_document`, `no_extractable_text`, `ocr_unavailable`, `out_of_memory`, `validation_error`). No se guarda texto del documento en los errores.
+- **Borrador:** `ImportDraftFormat` (data) lo serializa. `ExtractionResultValidator` (dominio) rechaza:
+  - claves de período o asignatura repetidas o vacías;
+  - requisitos que apuntan a una asignatura inexistente o con grupo menor que 1;
+  - páginas fuera de rango;
+  - advertencias de elementos inexistentes;
+  - más de 2.000 asignaturas.
+
+  Un borrador incoherente marca la ejecución como fallida (`validation_error`). Uno ilegible en la base se informa sin romper la app, y se puede reemplazar por uno válido.
+- **Original:** por defecto no se conserva (`retained_locally = 0`). Guardarlo es decisión del usuario (#45).
 

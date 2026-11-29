@@ -15,6 +15,15 @@ import com.uniflow.app.domain.usecase.transfer.UpdateCreditTransferUseCase
 import com.uniflow.app.data.repository.LocalPlannedCourseRepository
 import com.uniflow.app.data.repository.LocalScheduleRepository
 import com.uniflow.app.data.repository.LocalOrganizationRepository
+import com.uniflow.app.data.repository.LocalImportRepository
+import com.uniflow.app.domain.usecase.importing.CancelImportUseCase
+import com.uniflow.app.domain.usecase.importing.CompleteExtractionUseCase
+import com.uniflow.app.domain.usecase.importing.DiscardImportUseCase
+import com.uniflow.app.domain.usecase.importing.FailImportUseCase
+import com.uniflow.app.domain.usecase.importing.GetImportReviewUseCase
+import com.uniflow.app.domain.usecase.importing.ObserveImportsUseCase
+import com.uniflow.app.domain.usecase.importing.SaveImportDraftUseCase
+import com.uniflow.app.domain.usecase.importing.StartImportUseCase
 import com.uniflow.app.domain.usecase.organization.DeleteExamUseCase
 import com.uniflow.app.domain.usecase.organization.DeleteTaskUseCase
 import com.uniflow.app.domain.usecase.organization.GetExamUseCase
@@ -221,6 +230,17 @@ internal class CurriculumTestEnvironment(
 
     // Panel principal (#42)
     val observeDashboard by lazy { ObserveDashboardUseCase(observeOrganization, observeSchedule) }
+
+    // Importación (#44)
+    val imports = LocalImportRepository(database.importDao(), io)
+    val startImport = StartImportUseCase(programs, imports, RoomTransactionRunner(database), ids, clock)
+    val completeExtraction = CompleteExtractionUseCase(imports, RoomTransactionRunner(database), ids, clock)
+    val failImport = FailImportUseCase(imports, clock)
+    val cancelImport = CancelImportUseCase(imports, clock)
+    val getImportReview = GetImportReviewUseCase(imports)
+    val saveImportDraft = SaveImportDraftUseCase(getImportReview, imports, clock)
+    val discardImport = DiscardImportUseCase(imports)
+    val observeImports = ObserveImportsUseCase(imports)
 
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {
         if (profiles.getProfile() == null) profiles.createProfile(StudentProfile("perfil", "Ana", now, now))
