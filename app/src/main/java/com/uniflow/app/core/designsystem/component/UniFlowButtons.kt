@@ -1,6 +1,21 @@
 package com.uniflow.app.core.designsystem.component
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.uniflow.app.core.designsystem.theme.BrandColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -26,19 +41,33 @@ import com.uniflow.app.core.designsystem.theme.UniFlowTheme
  * verifican las pruebas; la etiqueta ocupa varias líneas en lugar de recortarse con fuentes grandes.
  */
 
+/**
+ * Acción principal: píldora con el degradado azul de la marca y texto blanco (5.2:1). Deshabilitada
+ * usa los roles de Material 3.
+ */
 @Composable
 fun PrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    @DrawableRes trailingIcon: Int? = null,
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier
+            .heightIn(min = 52.dp)
+            .then(if (enabled) Modifier.clip(CircleShape).background(ActionGradient) else Modifier),
         enabled = enabled,
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = BrandColors.White),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
     ) {
         ButtonLabel(text)
+        trailingIcon?.let {
+            Spacer(Modifier.width(8.dp))
+            Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(20.dp))
+        }
     }
 }
 
@@ -51,8 +80,10 @@ fun SecondaryButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
+        shape = CircleShape,
+        border = BorderStroke(1.dp, if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant),
     ) {
         ButtonLabel(text)
     }
@@ -67,8 +98,9 @@ fun DestructiveButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
+        shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.error,
             contentColor = MaterialTheme.colorScheme.onError,

@@ -24,7 +24,13 @@
 
     <!-- Onboarding (primer uso) -->
     <string name="onboarding_title">Bienvenido a UniFlow</string>
-    <string name="onboarding_message">Organiza tu trayectoria académica sin crear una cuenta. Todo se guarda solo en este dispositivo y funciona sin conexión.</string>
+    <string name="onboarding_message">Sin crear una cuenta: todo se guarda solo en este teléfono.</string>
+    <string name="onboarding_feature_progress_title">Gestiona tu avance</string>
+    <string name="onboarding_feature_progress_text">Lleva el control de tus materias y tu progreso académico.</string>
+    <string name="onboarding_feature_planning_title">Planifica con facilidad</string>
+    <string name="onboarding_feature_planning_text">Organiza tus períodos, horarios y tareas.</string>
+    <string name="onboarding_feature_offline_title">Funciona sin internet</string>
+    <string name="onboarding_feature_offline_text">Toda tu información, disponible en cualquier momento.</string>
     <string name="onboarding_name_label">¿Cómo quieres que te llamemos?</string>
     <string name="onboarding_name_supporting">Puedes cambiarlo más adelante.</string>
     <string name="onboarding_name_error_required">Escribe un nombre para continuar.</string>
@@ -107,7 +113,6 @@
     <string name="dialog_accept">Aceptar</string>
 
     <!-- Plan curricular -->
-    <string name="home_open_plan">Ver plan de estudios</string>
     <string name="plan_title">Plan de estudios</string>
     <string name="plan_loading">Cargando tu plan de estudios…</string>
     <string name="plan_error_title">No se pudo cargar el plan</string>
@@ -352,7 +357,6 @@
         <item quantity="many">%1$d %% · %2$d de %3$d asignaturas aprobadas</item>
         <item quantity="other">%1$d %% · %2$d de %3$d asignaturas aprobadas</item>
     </plurals>
-    <string name="home_progress_breakdown">En curso: %1$d · Por repetir: %2$d · Pendientes: %3$d</string>
     <string name="home_progress_criterion">Calculado con las asignaturas aprobadas o exoneradas del plan actual; cada asignatura cuenta una vez aunque la hayas repetido.</string>
     <string name="home_progress_no_plan">Crea o adopta un plan de estudios para ver tu avance.</string>
     <string name="home_progress_empty_plan">Tu plan aún no tiene asignaturas, así que no se puede calcular el avance.</string>
@@ -386,7 +390,6 @@
     <string name="eligibility_error">No se pudo calcular qué asignaturas puedes cursar.</string>
 
     <!-- Planificación (#33) -->
-    <string name="home_open_planning">Planificación</string>
     <string name="planning_title">Planificación</string>
     <string name="planning_intro">Planifica qué asignaturas cursarás en tus períodos futuros. Solo puedes añadir una asignatura si cumples sus requisitos o los planificaste en un período anterior (se supone que los apruebas). Es solo una guía: no registra intentos ni cambia tu historial.</string>
     <plurals name="planning_count">
@@ -736,18 +739,11 @@
 
     <!-- Panel principal (#42) -->
     <string name="home_see_all">Ver todo</string>
-    <string name="home_today_title">Hoy, %1$s</string>
-    <string name="home_today_no_period">No hay un período en curso. Marca uno como «en curso» en Períodos académicos para ver aquí tus clases del día.</string>
-    <string name="home_today_empty">Hoy no tienes clases en el horario de %1$s.</string>
     <string name="home_today_conflict">Se solapa con otro bloque</string>
-    <string name="home_tasks_empty">No tienes tareas pendientes. Anota trabajos y entregas en «Tareas y exámenes».</string>
-    <string name="home_tasks_only_undated">No tienes tareas con fecha próxima.</string>
     <plurals name="home_tasks_more">
         <item quantity="one">Y %d tarea pendiente más.</item>
         <item quantity="other">Y %d tareas pendientes más.</item>
     </plurals>
-    <string name="home_exams_empty">No tienes exámenes próximos.</string>
-    <string name="home_shortcuts_title">Tu programa</string>
 
     <!-- Importación: selección del documento (#45) -->
     <string name="plan_import_document">Importar desde un documento</string>
@@ -786,4 +782,47 @@
     <string name="import_error_legacy_word">Es un documento de Word antiguo (.doc). Ábrelo en Word o Google Docs y guárdalo como .docx o PDF.</string>
     <string name="import_error_unknown_format">Este formato no es compatible. Usa un PDF, un .docx o una foto.</string>
     <string name="import_error_mismatch">El contenido del archivo no corresponde a su tipo; puede estar dañado. Prueba a exportarlo de nuevo.</string>
+
+    <!-- Identidad y navegación (#4) -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_plan">Pensum</string>
+    <string name="nav_planning">Planificación</string>
+    <string name="nav_more">Más</string>
+    <string name="more_title">Más</string>
+    <string name="more_section_academic">Tu programa</string>
+    <string name="more_section_general">General</string>
+    <string name="more_schedule_hint">Clases y actividades de cada período</string>
+    <string name="more_organization_hint">Entregas, pendientes y exámenes</string>
+    <string name="more_eligibility_hint">Asignaturas disponibles y qué falta para las bloqueadas</string>
+    <string name="more_periods_hint">Semestres y otros períodos reales</string>
+    <string name="more_programs_hint">Ver, añadir o cambiar de programa</string>
+    <string name="more_settings_hint">Tema, recordatorios y respaldo</string>
+    <string name="brand_tagline">Tu trayectoria académica, en tus manos</string>
+
+    <!-- Inicio rediseñado (#4) -->
+    <string name="home_program_active">Programa activo</string>
+    <string name="home_progress_percent">%1$d %%</string>
+    <string name="home_progress_completed">Completado</string>
+    <string name="home_stat_approved">Aprobadas</string>
+    <string name="home_stat_in_progress">En curso</string>
+    <string name="home_stat_pending">Por cursar</string>
+    <plurals name="home_stat_to_retake">
+        <item quantity="one">%d de las que faltan es para repetir.</item>
+        <item quantity="other">%d de las que faltan son para repetir.</item>
+    </plurals>
+    <string name="home_quick_actions">Acciones rápidas</string>
+    <string name="home_events_title">Próximos eventos</string>
+    <string name="home_events_empty">No tienes clases hoy ni tareas o exámenes próximos.</string>
+    <string name="home_events_empty_no_period">No tienes tareas ni exámenes próximos. Para ver aquí tus clases del día, marca un período como «en curso» en Períodos académicos.</string>
+    <string name="event_kind_class">Clase</string>
+    <string name="event_kind_task">Tarea</string>
+    <string name="event_kind_exam">Examen</string>
+
+    <!-- Apariencia (#4) -->
+    <string name="appearance_title">Apariencia</string>
+    <string name="appearance_system">Sistema</string>
+    <string name="appearance_light">Claro</string>
+    <string name="appearance_dark">Oscuro</string>
+    <string name="appearance_hint">«Sistema» sigue el tema claro u oscuro del teléfono.</string>
+    <string name="appearance_failed">No se pudo cambiar el tema. Inténtalo de nuevo.</string>
 </resources>

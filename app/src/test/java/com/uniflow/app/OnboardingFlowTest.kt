@@ -45,6 +45,19 @@ class OnboardingFlowTest {
         }
     }
 
+    /** Pestaña de la barra inferior (#4). */
+    private fun openTab(label: Int) {
+        waitForText(string(label))
+        composeRule.onNodeWithText(string(label)).performClick()
+    }
+
+    /** «Mis programas» está en la pestaña «Más» de la barra inferior (#4). */
+    private fun openPrograms() {
+        openTab(R.string.nav_more)
+        waitForText(string(R.string.home_open_programs))
+        composeRule.onNodeWithText(string(R.string.home_open_programs)).performClick()
+    }
+
     private fun waitForNoText(text: String) {
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodes(hasText(text)).fetchSemanticsNodes().isEmpty()
@@ -81,8 +94,7 @@ class OnboardingFlowTest {
             composeRule.onNode(hasSetTextAction()).performTextInput("Ana")
             composeRule.onNodeWithText(string(R.string.onboarding_submit)).performClick()
 
-            waitForText(string(R.string.home_open_programs))
-            composeRule.onNodeWithText(string(R.string.home_open_programs)).performScrollTo().performClick()
+            openPrograms()
             waitForText(string(R.string.programs_empty_active_title))
 
             listOf("Ingeniería en Sistemas" to R.string.study_mode_day, "Administración" to R.string.study_mode_saturday)
@@ -100,8 +112,7 @@ class OnboardingFlowTest {
         }
 
         ActivityScenario.launch(MainActivity::class.java).use {
-            waitForText(string(R.string.home_open_programs))
-            composeRule.onNodeWithText(string(R.string.home_open_programs)).performScrollTo().performClick()
+            openPrograms()
             // El inicio ya muestra "Ingeniería en Sistemas" como programa actual: se espera al otro,
             // que solo aparece en la lista.
             waitForText("Administración")
@@ -123,11 +134,12 @@ class OnboardingFlowTest {
             composeRule.onNodeWithText("Ingeniería").assertExists()
 
             // Un segundo programa no cambia el actual; se elige desde el selector.
-            composeRule.onNodeWithText(string(R.string.home_open_programs)).performScrollTo().performClick()
+            openPrograms()
             waitForText(string(R.string.programs_title))
             createProgramFrom(string(R.string.programs_add), "Derecho", R.string.study_mode_saturday)
             waitForText("Derecho")
             composeRule.onNode(hasContentDescription(string(R.string.action_back))).performClick()
+            openTab(R.string.nav_home)
             waitForText(string(R.string.home_change_program))
             composeRule.onNodeWithText("Ingeniería").assertExists()
 
@@ -146,7 +158,7 @@ class OnboardingFlowTest {
             composeRule.onNodeWithText("Derecho").assertExists()
 
             // Archivar el actual: el inicio lo detecta y pide elegir otro.
-            composeRule.onNodeWithText(string(R.string.home_open_programs)).performScrollTo().performClick()
+            openPrograms()
             waitForText("Derecho")
             composeRule.onNodeWithText("Derecho").performClick()
             waitForText(string(R.string.program_form_edit_title))
@@ -154,6 +166,7 @@ class OnboardingFlowTest {
             composeRule.onNodeWithText(string(R.string.program_form_archive_confirm)).performClick()
             waitForNoText(string(R.string.program_form_edit_title))
             composeRule.onNode(hasContentDescription(string(R.string.action_back))).performClick()
+            openTab(R.string.nav_home)
             waitForText(string(R.string.home_needs_selection_archived))
         }
     }
@@ -177,8 +190,8 @@ class OnboardingFlowTest {
 
             waitForText(string(R.string.home_no_programs_title))
             createProgramFrom(string(R.string.programs_add), "Ingeniería", R.string.study_mode_saturday)
-            waitForText(string(R.string.home_open_plan))
-            composeRule.onNodeWithText(string(R.string.home_open_plan)).performScrollTo().performClick()
+            waitForText(string(R.string.home_change_program))
+            openTab(R.string.nav_plan)
 
             waitForText(string(R.string.plan_no_curriculum_title))
             composeRule.onNodeWithText(string(R.string.plan_create_personal)).performClick()
@@ -195,8 +208,8 @@ class OnboardingFlowTest {
             composeRule.onNodeWithText(string(R.string.onboarding_submit)).performClick()
             waitForText(string(R.string.home_no_programs_title))
             createProgramFrom(string(R.string.programs_add), "Ingeniería", R.string.study_mode_saturday)
-            waitForText(string(R.string.home_open_plan))
-            composeRule.onNodeWithText(string(R.string.home_open_plan)).performScrollTo().performClick()
+            waitForText(string(R.string.home_change_program))
+            openTab(R.string.nav_plan)
             waitForText(string(R.string.plan_create_personal))
             composeRule.onNodeWithText(string(R.string.plan_create_personal)).performClick()
 
@@ -225,8 +238,8 @@ class OnboardingFlowTest {
 
         // Al reabrir, el plan conserva el período y la asignatura.
         ActivityScenario.launch(MainActivity::class.java).use {
-            waitForText(string(R.string.home_open_plan))
-            composeRule.onNodeWithText(string(R.string.home_open_plan)).performScrollTo().performClick()
+            waitForText(string(R.string.home_change_program))
+            openTab(R.string.nav_plan)
             waitForText("Programación I")
             composeRule.onNodeWithText("Semestre 1").assertExists()
         }

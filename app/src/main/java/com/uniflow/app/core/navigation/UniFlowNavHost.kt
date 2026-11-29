@@ -14,6 +14,8 @@ import com.uniflow.app.feature.curriculum.navigation.navigateToCurriculumSubject
 import com.uniflow.app.feature.eligibility.navigation.eligibilityScreen
 import com.uniflow.app.feature.eligibility.navigation.navigateToEligibility
 import com.uniflow.app.feature.home.navigation.homeScreen
+import com.uniflow.app.feature.more.MoreActions
+import com.uniflow.app.feature.more.navigation.moreScreen
 import com.uniflow.app.feature.importing.navigation.importScreen
 import com.uniflow.app.feature.importing.navigation.navigateToImport
 import com.uniflow.app.feature.home.navigation.navigateToHome
@@ -89,6 +91,16 @@ fun UniFlowNavHost(
             onBack = { navController.popBackStack() },
             onOpenPeriods = navController::navigateToAcademicPeriods,
             onOpenBlock = { programId, periodId, blockId, day -> navController.navigateToScheduleBlockForm(programId, periodId, blockId, day) },
+        )
+        moreScreen(
+            MoreActions(
+                onOpenSchedule = navController::navigateToSchedule,
+                onOpenOrganization = navController::navigateToOrganization,
+                onOpenEligibility = navController::navigateToEligibility,
+                onOpenPeriods = navController::navigateToAcademicPeriods,
+                onOpenPrograms = navController::navigateToProgramList,
+                onOpenSettings = navController::navigateToSettings,
+            ),
         )
         settingsScreen(onBack = { navController.popBackStack() })
         planningScreen(

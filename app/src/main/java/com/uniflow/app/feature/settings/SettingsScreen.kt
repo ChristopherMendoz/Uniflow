@@ -74,6 +74,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
         status = status,
         actionsState = actionsState,
         remindersSection = { RemindersSection() },
+        appearanceSection = { AppearanceSection() },
         actions = SettingsActions(
             onBack = onBack,
             onExport = { exportLauncher.launch("uniflow-respaldo-${LocalDate.now()}.zip") },
@@ -97,6 +98,8 @@ fun SettingsContent(
     modifier: Modifier = Modifier,
     /** Sección de recordatorios (#41); vacía en las pruebas de la pantalla de respaldo. */
     remindersSection: @Composable () -> Unit = {},
+    /** Tema de la interfaz (#4); vacía en las pruebas de la pantalla de respaldo. */
+    appearanceSection: @Composable () -> Unit = {},
 ) {
     val spacing = UniFlowTheme.spacing
     val formatter = rememberDateTimeFormatter()
@@ -121,6 +124,10 @@ fun SettingsContent(
                 .padding(spacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Card(Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()) {
+                Column(Modifier.padding(spacing.md)) { appearanceSection() }
+            }
+            Spacer(Modifier.height(spacing.md))
             Card(Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()) {
                 Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     BackupSection(status, actionsState, actions, formatter)

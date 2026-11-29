@@ -54,7 +54,8 @@ val AttemptStatus.iconRes: Int
 @Composable
 fun AttemptStatus.color(): Color = when (this) {
     AttemptStatus.IN_PROGRESS -> MaterialTheme.colorScheme.primary
-    AttemptStatus.PASSED, AttemptStatus.EXEMPTED -> MaterialTheme.colorScheme.tertiary
+    // Verde de progreso (#4, DESIGN_SYSTEM §3.2): aprobada = éxito.
+    AttemptStatus.PASSED, AttemptStatus.EXEMPTED -> UniFlowTheme.semantic.successText
     AttemptStatus.FAILED -> MaterialTheme.colorScheme.error
     AttemptStatus.WITHDRAWN -> MaterialTheme.colorScheme.onSurfaceVariant
 }
@@ -78,7 +79,7 @@ fun AttemptStatusLabel(
     }
 }
 
-/** "Convalidada" (#27): aprobada sin intento. Mismo color que una aprobada, icono propio de doble marca. */
+/** "Convalidada" (#27): aprobada sin intento. Violeta (tertiary), como pide DESIGN_SYSTEM §3.2 para equivalencias, e icono propio de doble marca. */
 @Composable
 fun TransferredLabel(modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.labelLarge) {
     val label = stringResource(R.string.transfer_label)

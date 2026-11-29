@@ -1,6 +1,20 @@
 package com.uniflow.app.feature.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material3.Card
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.uniflow.app.core.designsystem.component.BrandBackground
+import com.uniflow.app.core.designsystem.component.IconCircle
+import com.uniflow.app.core.designsystem.component.LightStatusBarIcons
+import com.uniflow.app.core.designsystem.component.UniFlowLogo
+import com.uniflow.app.core.designsystem.component.UniFlowWordmark
+import com.uniflow.app.core.designsystem.theme.BrandColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,65 +79,99 @@ fun OnboardingContent(
 ) {
     val spacing = UniFlowTheme.spacing
     val nameErrorText = state.nameError?.let { nameErrorMessage(it) }
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+    LightStatusBarIcons()
+    // Bienvenida con la identidad de marca (#4): siempre sobre el fondo oscuro, en ambos temas.
+    BrandBackground(modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .systemBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.md, vertical = spacing.xxl),
+                .padding(horizontal = spacing.md, vertical = spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
                 modifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(spacing.md),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(spacing.lg),
             ) {
+                UniFlowLogo(height = 96.dp)
+                UniFlowWordmark(style = MaterialTheme.typography.displayMedium, color = BrandColors.White)
                 Text(
-                    text = stringResource(R.string.onboarding_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.semantics { heading() },
+                    text = stringResource(R.string.brand_tagline),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = BrandColors.OnNavyVariant,
+                    textAlign = TextAlign.Center,
                 )
-                Text(
-                    text = stringResource(R.string.onboarding_message),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedTextField(
-                    value = state.name,
-                    onValueChange = onNameChange,
-                    label = { Text(stringResource(R.string.onboarding_name_label)) },
-                    supportingText = {
-                        Text(nameErrorText ?: stringResource(R.string.onboarding_name_supporting))
-                    },
-                    isError = nameErrorText != null,
-                    enabled = !state.isSaving,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Words,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { onSubmit() }),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { if (nameErrorText != null) error(nameErrorText) },
-                )
-                if (state.saveFailed) {
-                    Text(
-                        text = stringResource(R.string.onboarding_save_error),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.md), modifier = Modifier.fillMaxWidth()) {
+                    Feature(R.drawable.ic_trending_up, R.string.onboarding_feature_progress_title, R.string.onboarding_feature_progress_text, BrandColors.Cyan)
+                    Feature(R.drawable.ic_edit_calendar, R.string.onboarding_feature_planning_title, R.string.onboarding_feature_planning_text, BrandColors.Violet)
+                    Feature(R.drawable.ic_cloud_off, R.string.onboarding_feature_offline_title, R.string.onboarding_feature_offline_text, BrandColors.GreenLight)
                 }
-                PrimaryButton(
-                    text = stringResource(if (state.isSaving) R.string.onboarding_saving else R.string.onboarding_submit),
-                    onClick = onSubmit,
-                    enabled = !state.isSaving,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge) {
+                    Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+                        Text(
+                            text = stringResource(R.string.onboarding_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        Text(
+                            text = stringResource(R.string.onboarding_message),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedTextField(
+                            value = state.name,
+                            onValueChange = onNameChange,
+                            label = { Text(stringResource(R.string.onboarding_name_label)) },
+                            supportingText = {
+                                Text(nameErrorText ?: stringResource(R.string.onboarding_name_supporting))
+                            },
+                            isError = nameErrorText != null,
+                            enabled = !state.isSaving,
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.medium,
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Words,
+                                imeAction = ImeAction.Done,
+                            ),
+                            keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { if (nameErrorText != null) error(nameErrorText) },
+                        )
+                        if (state.saveFailed) {
+                            Text(
+                                text = stringResource(R.string.onboarding_save_error),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
+                        PrimaryButton(
+                            text = stringResource(if (state.isSaving) R.string.onboarding_saving else R.string.onboarding_submit),
+                            onClick = onSubmit,
+                            enabled = !state.isSaving,
+                            modifier = Modifier.fillMaxWidth(),
+                            trailingIcon = R.drawable.ic_arrow_forward.takeIf { !state.isSaving },
+                        )
+                    }
+                }
             }
+        }
+    }
+}
+
+/** Una ventaja real de la app, con su icono decorativo. */
+@Composable
+private fun Feature(@DrawableRes icon: Int, @StringRes title: Int, @StringRes text: Int, tint: Color) {
+    val spacing = UniFlowTheme.spacing
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
+        IconCircle(icon, containerColor = BrandColors.White.copy(alpha = 0.08f), contentColor = tint, size = 52.dp)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = BrandColors.White)
+            Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = BrandColors.OnNavyVariant)
         }
     }
 }

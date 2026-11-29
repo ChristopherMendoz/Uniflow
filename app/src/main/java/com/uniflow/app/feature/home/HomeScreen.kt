@@ -1,6 +1,29 @@
 package com.uniflow.app.feature.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.uniflow.app.core.designsystem.component.BrandBackground
+import com.uniflow.app.core.designsystem.component.LightStatusBarIcons
+import com.uniflow.app.core.designsystem.component.ProgressRing
+import com.uniflow.app.core.designsystem.component.StatusPill
+import com.uniflow.app.core.designsystem.component.UniFlowLogo
+import com.uniflow.app.core.designsystem.component.UniFlowWordmark
+import com.uniflow.app.core.designsystem.component.actionGradient
+import com.uniflow.app.core.designsystem.theme.BrandColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -98,100 +121,60 @@ fun HomeScreen(
 @Composable
 fun HomeContent(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {
     val spacing = UniFlowTheme.spacing
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+    val selected = ((state.program as? HomeProgramContent.Loaded)?.state as? ActiveProgramState.Selected)?.program
+    LightStatusBarIcons()
+    // La cabecera de marca llega bajo la barra de estado; cada bloque respeta el ancho máximo.
+    Scaffold(modifier = modifier.fillMaxSize(), contentWindowInsets = WindowInsets(0)) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.md, vertical = spacing.xl),
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            HomeHero(state.displayName, selected, actions)
             Column(
-                modifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth(),
+                modifier = Modifier
+                    .widthIn(max = spacing.maxContentWidth)
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.md, vertical = spacing.lg),
                 verticalArrangement = Arrangement.spacedBy(spacing.lg),
             ) {
-                Text(
-                    text = state.displayName?.let { stringResource(R.string.home_greeting, it) }
-                        ?: stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.semantics { heading() },
-                )
-                CurrentProgramSection(state.program, state.progress, actions)
-                val selected = (state.program as? HomeProgramContent.Loaded)?.state is ActiveProgramState.Selected
-                if (selected) {
-                    (state.dashboard as? DashboardState.Ready)?.let { DashboardSections(it.dashboard, state, actions) }
-                    Shortcuts(actions)
-                }
-                SecondaryButton(
-                    text = stringResource(R.string.home_open_programs),
-                    onClick = actions.onOpenPrograms,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SecondaryButton(
-                    text = stringResource(R.string.home_open_settings),
-                    onClick = actions.onOpenSettings,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CurrentProgramSection(content: HomeProgramContent, progress: ProgressState?, actions: HomeActions) {
-    val spacing = UniFlowTheme.spacing
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm),
-        ) {
-            Text(
-                text = stringResource(R.string.home_current_program_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            when (content) {
-                HomeProgramContent.Loading -> {
-                    val loading = stringResource(R.string.state_loading)
-                    CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = loading })
-                }
-                HomeProgramContent.Error -> {
-                    Text(stringResource(R.string.home_program_error), color = MaterialTheme.colorScheme.error)
-                    SecondaryButton(text = stringResource(R.string.state_retry), onClick = actions.onRetry)
-                }
-                is HomeProgramContent.Loaded -> when (val state = content.state) {
-                    is ActiveProgramState.Selected -> {
-                        ProgramSummary(state.program)
-                        progress?.let { ProgressSummary(it) }
-                        SecondaryButton(text = stringResource(R.string.home_change_program), onClick = actions.onChooseProgram)
+                when (val content = state.program) {
+                    HomeProgramContent.Loading -> {
+                        val loading = stringResource(R.string.state_loading)
+                        CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).semantics { contentDescription = loading })
                     }
-                    is ActiveProgramState.NeedsSelection -> {
-                        Text(
-                            text = stringResource(
-                                when (state.reason) {
+                    HomeProgramContent.Error -> Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                            Text(stringResource(R.string.home_program_error), color = MaterialTheme.colorScheme.error)
+                            SecondaryButton(text = stringResource(R.string.state_retry), onClick = actions.onRetry)
+                        }
+                    }
+                    is HomeProgramContent.Loaded -> when (val programState = content.state) {
+                        is ActiveProgramState.Selected -> {
+                            state.progress?.let { ProgressCard(it) }
+                            QuickActions(actions)
+                            (state.dashboard as? DashboardState.Ready)?.let { UpcomingEvents(it.dashboard, state, actions) }
+                        }
+                        is ActiveProgramState.NeedsSelection -> NoProgramCard(
+                            title = stringResource(R.string.home_current_program_title),
+                            message = stringResource(
+                                when (programState.reason) {
                                     ActiveProgramState.Reason.NONE_SELECTED -> R.string.home_needs_selection_none
                                     ActiveProgramState.Reason.ARCHIVED -> R.string.home_needs_selection_archived
                                     ActiveProgramState.Reason.MISSING -> R.string.home_needs_selection_missing
                                 },
                             ),
-                            style = MaterialTheme.typography.bodyMedium,
+                            action = stringResource(R.string.home_choose_program),
+                            onAction = actions.onChooseProgram,
                         )
-                        PrimaryButton(text = stringResource(R.string.home_choose_program), onClick = actions.onChooseProgram)
-                    }
-                    ActiveProgramState.NoActivePrograms -> {
-                        Text(
-                            text = stringResource(R.string.home_no_programs_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.semantics { heading() },
+                        ActiveProgramState.NoActivePrograms -> NoProgramCard(
+                            title = stringResource(R.string.home_no_programs_title),
+                            message = stringResource(R.string.home_no_programs_message),
+                            action = stringResource(R.string.programs_add),
+                            onAction = actions.onAddProgram,
                         )
-                        Text(
-                            text = stringResource(R.string.home_no_programs_message),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        PrimaryButton(text = stringResource(R.string.programs_add), onClick = actions.onAddProgram)
                     }
                 }
             }
@@ -200,45 +183,141 @@ private fun CurrentProgramSection(content: HomeProgramContent, progress: Progres
 }
 
 /**
- * Avance del programa actual por asignaturas aprobadas (sin calificaciones ni créditos).
- * Explica su criterio de cálculo (PROJECT_DEFINITION §7.10).
+ * Cabecera de marca (#4): logo y nombre, saludo, lema y, si hay programa actual, su tarjeta con
+ * el acceso para cambiarlo. Siempre oscura, también en tema claro, como en el diseño aprobado.
  */
 @Composable
-private fun ProgressSummary(state: ProgressState) {
+private fun HomeHero(displayName: String?, program: StudentProgram?, actions: HomeActions) {
     val spacing = UniFlowTheme.spacing
-    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs), modifier = Modifier.padding(vertical = spacing.xs)) {
+    BrandBackground(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))) {
+        Column(
+            Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = spacing.maxContentWidth)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = spacing.md, vertical = spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                UniFlowLogo(height = 36.dp)
+                UniFlowWordmark(style = MaterialTheme.typography.titleLarge, color = BrandColors.White)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                Text(
+                    text = displayName?.let { stringResource(R.string.home_greeting, it) } ?: stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = BrandColors.White,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(stringResource(R.string.brand_tagline), style = MaterialTheme.typography.bodyLarge, color = BrandColors.OnNavyVariant)
+            }
+            program?.let { ProgramCard(it, actions) }
+        }
+    }
+}
+
+/** Programa actual sobre el degradado de acción, con su estado en texto y el acceso para cambiarlo. */
+@Composable
+private fun ProgramCard(program: StudentProgram, actions: HomeActions) {
+    val spacing = UniFlowTheme.spacing
+    Column(
+        Modifier.fillMaxWidth().actionGradient(MaterialTheme.shapes.large).padding(spacing.md),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
         Text(
-            stringResource(R.string.home_progress_title),
-            style = MaterialTheme.typography.titleSmall,
+            stringResource(R.string.home_current_program_title),
+            style = MaterialTheme.typography.labelMedium,
+            color = BrandColors.OnNavyVariant,
+        )
+        Text(
+            program.customProgramName ?: stringResource(R.string.programs_unnamed),
+            style = MaterialTheme.typography.titleLarge,
+            color = BrandColors.White,
             modifier = Modifier.semantics { heading() },
         )
-        when (state) {
-            ProgressState.NoActiveProgram -> Unit
-            ProgressState.NoCurriculum -> Text(stringResource(R.string.home_progress_no_plan), style = MaterialTheme.typography.bodyMedium, color = secondary)
-            is ProgressState.Ready -> {
-                val progress = state.progress
-                if (progress.isEmpty) {
-                    // Dato incompleto: sin asignaturas no hay base para un porcentaje.
-                    Text(stringResource(R.string.home_progress_empty_plan), style = MaterialTheme.typography.bodyMedium, color = secondary)
-                } else {
-                    val summary = pluralStringResource(
-                        R.plurals.home_progress_summary, progress.totalSubjects, progress.percent, progress.approved, progress.totalSubjects,
-                    )
-                    LinearProgressIndicator(
-                        progress = { progress.fraction },
-                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = summary },
-                    )
-                    Text(summary, style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        stringResource(R.string.home_progress_breakdown, progress.inProgress, progress.toRetake, progress.pending),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = secondary,
-                    )
-                    Text(stringResource(R.string.home_progress_criterion), style = MaterialTheme.typography.bodySmall, color = secondary)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StatusPill(
+                stringResource(R.string.home_program_active),
+                containerColor = BrandColors.Green,
+                contentColor = BrandColors.White,
+            )
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = actions.onChooseProgram, colors = ButtonDefaults.textButtonColors(contentColor = BrandColors.White)) {
+                Text(stringResource(R.string.home_change_program))
+                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoProgramCard(title: String, message: String, action: String, onAction: () -> Unit) {
+    val spacing = UniFlowTheme.spacing
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(spacing.lg), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            PrimaryButton(text = action, onClick = onAction, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/**
+ * Avance del programa actual por asignaturas aprobadas (sin calificaciones ni créditos), con un
+ * anillo y tres cifras. Explica su criterio de cálculo (PROJECT_DEFINITION §7.10).
+ */
+@Composable
+private fun ProgressCard(state: ProgressState) {
+    val spacing = UniFlowTheme.spacing
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            Text(stringResource(R.string.home_progress_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            when (state) {
+                ProgressState.NoActiveProgram -> Unit
+                ProgressState.NoCurriculum -> Text(stringResource(R.string.home_progress_no_plan), style = MaterialTheme.typography.bodyMedium, color = secondary)
+                is ProgressState.Ready -> {
+                    val progress = state.progress
+                    if (progress.isEmpty) {
+                        // Dato incompleto: sin asignaturas no hay base para un porcentaje.
+                        Text(stringResource(R.string.home_progress_empty_plan), style = MaterialTheme.typography.bodyMedium, color = secondary)
+                    } else {
+                        val summary = pluralStringResource(
+                            R.plurals.home_progress_summary, progress.totalSubjects, progress.percent, progress.approved, progress.totalSubjects,
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
+                            ProgressRing(progress.fraction, description = summary, size = 112.dp) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(stringResource(R.string.home_progress_percent, progress.percent), style = MaterialTheme.typography.headlineSmall)
+                                    Text(stringResource(R.string.home_progress_completed), style = MaterialTheme.typography.labelSmall, color = secondary)
+                                }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                                ProgressStat(R.drawable.ic_check_circle, UniFlowTheme.semantic.success, progress.approved, R.string.home_stat_approved)
+                                ProgressStat(R.drawable.ic_hourglass_empty, MaterialTheme.colorScheme.tertiary, progress.inProgress, R.string.home_stat_in_progress)
+                                ProgressStat(R.drawable.ic_schedule, UniFlowTheme.semantic.warning, progress.pending + progress.toRetake, R.string.home_stat_pending)
+                            }
+                        }
+                        Text(summary, style = MaterialTheme.typography.bodyMedium)
+                        if (progress.toRetake > 0) {
+                            Text(pluralStringResource(R.plurals.home_stat_to_retake, progress.toRetake, progress.toRetake), style = MaterialTheme.typography.bodySmall, color = secondary)
+                        }
+                        Text(stringResource(R.string.home_progress_criterion), style = MaterialTheme.typography.bodySmall, color = secondary)
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ProgressStat(@DrawableRes icon: Int, tint: Color, value: Int, @StringRes label: Int) {
+    val text = stringResource(label)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UniFlowTheme.spacing.xs)) {
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Text("$value", style = MaterialTheme.typography.titleLarge)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

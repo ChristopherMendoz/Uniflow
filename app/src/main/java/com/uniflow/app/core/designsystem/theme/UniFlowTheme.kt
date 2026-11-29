@@ -7,10 +7,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 
 /**
- * Tema raíz de UniFlow sobre Material 3.
+ * Tema raíz de UniFlow sobre Material 3, con la identidad de marca de #4.
  *
- * Sigue el modo claro/oscuro del sistema. El color dinámico (Material You) no se activa:
- * la decisión sobre la identidad de marca sigue pendiente (docs/DESIGN_SYSTEM.md §16).
+ * Por defecto sigue el modo del sistema; Ajustes permite elegir claro u oscuro (ThemeMode). El
+ * color dinámico (Material You) no se activa: la marca es fija.
  */
 @Composable
 fun UniFlowTheme(
@@ -18,8 +18,9 @@ fun UniFlowTheme(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) UniFlowDarkColorScheme else UniFlowLightColorScheme
+    val semantic = if (darkTheme) DarkSemanticColors else LightSemanticColors
 
-    CompositionLocalProvider(LocalSpacing provides Spacing()) {
+    CompositionLocalProvider(LocalSpacing provides Spacing(), LocalSemanticColors provides semantic) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = UniFlowTypography,
@@ -35,4 +36,10 @@ object UniFlowTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalSpacing.current
+
+    /** Éxito y advertencia, coherentes con el tema claro u oscuro. */
+    val semantic: SemanticColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalSemanticColors.current
 }

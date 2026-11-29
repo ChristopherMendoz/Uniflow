@@ -1,5 +1,6 @@
 package com.uniflow.app.domain.repository
 
+import com.uniflow.app.domain.model.ThemeMode
 import com.uniflow.app.domain.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
 
@@ -23,4 +24,7 @@ interface UserPreferencesRepository {
 
     /** @throws java.io.IOException si no se puede escribir; el cambio no se aplica. */
     suspend fun setRemindersEnabled(enabled: Boolean)
+
+    /** @throws java.io.IOException si no se puede escribir; el cambio no se aplica. */
+    suspend fun setThemeMode(mode: ThemeMode)
 }
