@@ -561,13 +561,15 @@ private fun SectionCard(
     ) {
         Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                Text(
-                    text = section.periodName ?: stringResource(R.string.plan_unplaced_section),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-                )
-                PeriodPill(section.progress)
-                Spacer(Modifier.weight(1f))
+                // El nombre ocupa lo que necesita; la etiqueta va a su lado y la flecha al final.
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    Text(
+                        text = section.periodName ?: stringResource(R.string.plan_unplaced_section),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+                    )
+                    PeriodPill(section.progress)
+                }
                 if (onToggleExpanded != null) {
                     Icon(
                         painterResource(R.drawable.ic_chevron_right),
