@@ -24,8 +24,8 @@ La importación es un asistente de captura, no una autoridad académica. Ningún
 ## 3. Adaptadores por formato
 
 ### PDF
-- Usar PdfRenderer para renderizado de páginas cuando sea necesario.
-- Usar un extractor de texto compatible con Android para PDFs digitales, sujeto a verificación de licencia, tamaño y compatibilidad.
+- **Texto de PDF digitales: PdfiumAndroidKt** (`io.legere:pdfiumandroid`, decisión del usuario, #43; ver §3.1). Da el texto de cada página y la posición de los caracteres, útil para reconstruir tablas.
+- Renderizar páginas a imagen (para OCR) con la misma biblioteca o con `PdfRenderer`.
 - Si no hay texto útil, tratarlo como documento escaneado y aplicar OCR.
 - Procesar por páginas para limitar memoria.
 
@@ -36,13 +36,37 @@ La importación es un asistente de captura, no una autoridad académica. Ningún
 - Permitir al usuario elegir recortes/páginas si mejora resultados.
 
 ### DOCX
-- Usar una biblioteca compatible con Android y validar su soporte de tablas, párrafos, encabezados y saltos.
-- No asumir que un parser de escritorio funciona sin cambios en Android.
+- **Parser propio, sin dependencias** (#43). Un DOCX es un ZIP con XML. Se lee `word/document.xml` con `java.util.zip` y `XmlPullParser`, que ya están en Android, recorriendo párrafos (`w:p`), tablas (`w:tbl`, `w:tr`, `w:tc`) y saltos.
+- Se descartan Apache POI y docx4j: son bibliotecas de escritorio, pesadas, con dependencias de `java.awt` y de XML que Android no trae.
+- Aplicar los mismos límites que al respaldo: tamaño, número de entradas y rutas seguras.
 - Preservar orden de lectura y estructura de tablas cuando sea posible.
+
+### 3.1 Comparativa y decisión (#43, 2026-11-28)
+
+Medido sobre los artefactos publicados y sobre un prototipo (rama `prototipo/43-verificacion-importacion`, no se fusiona).
+
+| Uso | Opción | Licencia | Tamaño nativo (arm64) | Estado | Decisión |
+|---|---|---|---|---|---|
+| Texto PDF | **PdfiumAndroidKt 2.0.3** (PDFium) | Apache 2.0 (PDFium: BSD) | 4,9 MB | Activa (2026), minSdk 24 | **Elegida** |
+| Texto PDF | PdfBox-Android 2.0.27.0 | Apache 2.0 | Java puro: 3,2 MB más ~11 MB de BouncyCastle | Sin versiones desde enero de 2023 | Descartada |
+| Texto PDF | `PdfRenderer.Page.getTextContents()` | Plataforma | 0 | Solo API 35 (`PdfRendererPreV` en 30–34) | No cubre minSdk 26 |
+| Texto PDF | `androidx.pdf` | Apache 2.0 | — | Alfa, minSdk 28 | No cubre minSdk 26 |
+| OCR | **ML Kit Text Recognition v2, modelo incluido** (`com.google.mlkit:text-recognition` 16.0.1) | Términos de ML Kit (gratuito, no abierto) | 10,6 MB | Activa | **Elegida** |
+| OCR | Tesseract4Android 4.9.0 + `tessdata_fast` español (2,1 MB) | Apache 2.0 | Similar al de ML Kit, más los datos del idioma | Activa (JitPack) | Alternativa si ML Kit falla sin red |
+| DOCX | **Parser propio** (ZIP + `XmlPullParser`) | — | 0 | — | **Elegida** |
+
+Impacto medido en el APK de depuración universal, con las cuatro arquitecturas y sin R8: de 17,3 MB a 81,2 MB. Por arquitectura, las bibliotecas nativas suman unos 15,5 MB en arm64 y 9,7 MB en armeabi-v7a; el resto son unos 7 MB de código (ML Kit, Play Services básico y Guava).
+
+Antes de publicar hay que limitar las arquitecturas (`abiFilters` arm64-v8a y armeabi-v7a) o distribuir por AAB, y activar R8.
 
 ## 4. OCR y procesamiento offline
 
-ML Kit Text Recognition es una opción a evaluar. Si se requiere funcionamiento offline garantizado desde el primer uso, elegir una distribución/modelo que esté incluido o descargado previamente y verificarlo en un dispositivo sin conexión. No declarar offline un flujo que depende de descargar el modelo en el momento de uso.
+**ML Kit con el modelo incluido en la app** (decisión del usuario, #43). No usa la variante de Play Services que descarga el modelo, así que funciona sin conexión desde el primer uso.
+
+- **Privacidad:** ML Kit procesa las imágenes en el dispositivo y no las envía. Sí envía métricas de uso y rendimiento a Google, y para eso sus dependencias (`datatransport`) añaden los permisos `INTERNET` y `ACCESS_NETWORK_STATE`.
+- **Decisión:** se quitan ambos permisos del manifiesto fusionado (`tools:node="remove"`). UniFlow sigue sin acceso a la red y las métricas no salen del teléfono. Si en el futuro se aceptara declarar `INTERNET`, habría que informar al usuario de esas métricas y declararlas en la sección de seguridad de datos de Google Play.
+- **Verificación pendiente en el dispositivo:** comprobar con el prototipo, en modo avión y sin esos permisos, que el OCR funciona. Si no funcionara, la alternativa es Tesseract (§3.1).
+- No declarar offline un flujo que dependa de descargar el modelo en el momento de uso.
 
 ## 5. Contrato de extracción común
 

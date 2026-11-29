@@ -252,6 +252,7 @@ Por tanto:
   - #39, #40: tareas y entregas (pendiente o completada, prioridad, fecha y hora opcionales) y exámenes por programa (esquema v17).
   - #41: recordatorios locales con WorkManager, uno por tarea o examen, con ajuste global en Ajustes (esquema v18).
   - #42: panel principal en Inicio con clases de hoy, tareas y exámenes próximos y cuadrícula de accesos.
+  - #43 (decisión): PdfiumAndroidKt para PDF, ML Kit con modelo incluido y sin permisos de red para OCR, y parser propio para DOCX (`IMPORT_PIPELINE.md` §3.1 y §4). Falta verificar el OCR sin red en el dispositivo.
   - Validación de IDs de período únicos en todo el catálogo, para admitir varios planes de una misma carrera.
 - **Decisión de producto (2026-11-25):** UniFlow no registra calificaciones ni calcula promedios; cada intento guarda solo su resultado. Se descartan #23 y #30.
 - **Esquema Room actual:** v18. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
@@ -261,7 +262,7 @@ Por tanto:
 - **GitHub:**
   - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.
   - Las issues con `status: needs-decision` requieren una decisión del usuario.
-- **Siguiente:** M7 (importación de documentos, desde #43) o M9 (estabilización). Cifrado del respaldo (#54) cuando se priorice. Cifrado opcional del respaldo (#54) cuando se priorice. #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
+- **Siguiente:** M7: contrato de extracción e importaciones temporales (#44) y selección de documentos (#45), o M9 (estabilización). Cifrado del respaldo (#54) cuando se priorice. Cifrado opcional del respaldo (#54) cuando se priorice. #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
 
 ### 3.3 Próximo paso de referencia
 
