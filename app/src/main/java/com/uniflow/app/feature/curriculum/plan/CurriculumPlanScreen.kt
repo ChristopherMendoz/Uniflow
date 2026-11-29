@@ -364,12 +364,9 @@ private fun NoCurriculum(actionState: PlanActionState, onCreatePersonal: () -> U
             title = stringResource(R.string.plan_no_curriculum_title),
             message = stringResource(R.string.plan_no_curriculum_message),
             action = StateAction(stringResource(R.string.plan_create_personal), onCreatePersonal).takeIf { !actionState.isCreating },
+            // Dentro del estado vacío: fuera de él quedaba debajo de la pantalla, porque ocupa toda la altura.
+            secondaryAction = StateAction(stringResource(R.string.plan_import_document), onImport).takeIf { !actionState.isCreating },
         )
-        if (!actionState.isCreating) {
-            TextButton(onClick = onImport, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text(stringResource(R.string.plan_import_document))
-            }
-        }
     }
 }
 
