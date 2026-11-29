@@ -13,9 +13,15 @@ interface OrganizationRepository {
     suspend fun updateTask(task: Task): Boolean
     suspend fun deleteTask(id: String): Boolean
 
+    /** Pendientes con fecha y recordatorio, de todos los programas (#41). */
+    suspend fun getTasksWithReminder(): List<Task>
+
     fun observeExams(programId: String): Flow<List<Exam>>
     suspend fun getExam(id: String): Exam?
     suspend fun createExam(exam: Exam)
     suspend fun updateExam(exam: Exam): Boolean
     suspend fun deleteExam(id: String): Boolean
+
+    /** Con fecha y recordatorio, de todos los programas (#41). */
+    suspend fun getExamsWithReminder(): List<Exam>
 }

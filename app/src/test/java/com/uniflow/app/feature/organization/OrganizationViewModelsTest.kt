@@ -98,6 +98,7 @@ class OrganizationViewModelsTest {
     private fun form(kind: OrganizationKind, itemId: String? = null) = mainDispatcherRule.track(
         OrganizationFormViewModel(
             env.getOrganizationSubjects, env.getTask, env.getExam, env.saveTask, env.saveExam, env.deleteTask, env.deleteExam,
+            env.observeRemindersEnabled, env.clock, java.time.ZoneOffset.UTC,
             SavedStateHandle(
                 mapOf(
                     OrganizationFormRoute.ARG_PROGRAM_ID to "prog",
@@ -145,6 +146,24 @@ class OrganizationViewModelsTest {
         vm.onTimeChange(480)
         vm.onDateChange(null)
         assertNull(vm.uiState.value.fields.minute)
+    }
+
+    @Test
+    fun formulario_recordatorio_seQuitaSinFecha_yAvisaSiYaPaso() = runTest {
+        val vm = form(OrganizationKind.TASK)
+        vm.ready()
+        vm.onReminderChange(com.uniflow.app.domain.model.ReminderOffset.AT_TIME)
+        assertNull("Sin fecha no hay recordatorio", vm.uiState.value.fields.reminder)
+
+        vm.onDateChange(today)
+        vm.onReminderChange(com.uniflow.app.domain.model.ReminderOffset.AT_TIME)
+        assertTrue("Hoy a las 8:00 ya pasó", vm.uiState.value.reminderInPast)
+        vm.onDateChange(today.plusDays(1))
+        assertFalse(vm.uiState.value.reminderInPast)
+        assertEquals(java.time.LocalDateTime.of(2026, 11, 25, 8, 0), vm.uiState.value.fields.reminderAt)
+
+        vm.onDateChange(null)
+        assertNull(vm.uiState.value.fields.reminder)
     }
 
     @Test

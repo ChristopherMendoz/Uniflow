@@ -244,6 +244,8 @@ Validar `startMinute < endMinute` y detectar solapamientos. Se admiten bloques s
 - `status`
 - `notificationKey?`
 
+No se implementó como tabla. Con un recordatorio por elemento (decisión del usuario, #41), basta la columna `reminder_minutes` en `task` y `exam` (v18). El momento del aviso se calcula, y los trabajos programados viven en WorkManager, no en la base.
+
 ### 3.10 Importación
 `ImportedDocument`
 - `id`
@@ -558,6 +560,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 15 | `student_program.max_subjects_per_period` (issue #35) | `Migration14To15`: `ALTER TABLE … ADD COLUMN`; los programas existentes quedan sin límite (`NULL`) |
 | 16 | `schedule` y `schedule_block` (issue #37) | `Migration15To16`: crea las dos tablas vacías y sus índices; no modifica las existentes |
 | 17 | `task` y `exam` (issues #39 y #40) | `Migration16To17`: crea las dos tablas vacías y sus índices; no modifica las existentes |
+| 18 | `task.reminder_minutes` y `exam.reminder_minutes` (issue #41) | `Migration17To18`: dos `ALTER TABLE … ADD COLUMN`; lo existente queda sin recordatorio (`NULL`) |
 
 ### Versión 1
 
@@ -900,4 +903,21 @@ Implementación:
 - **Asignatura opcional:** si se indica, debe estar en el plan del programa; al editar se conserva la que ya tenía. Borrar la asignatura deja la tarea o el examen sin asignatura (`SET NULL`), porque siguen teniendo sentido sin ella.
 - **Pertenencia:** todas las consultas y operaciones se limitan al programa; una tarea o un examen de otro programa se trata como inexistente.
 - **Sin efectos sobre el historial académico.** Los recordatorios quedan para #41.
+
+### Versión 18
+
+Recordatorios de tareas y exámenes (#41).
+
+| Tabla | Columna nueva | Notas |
+|---|---|---|
+| `task` | `reminder_minutes` INTEGER, nulo | Minutos de antelación: 0 (a la hora), 60, 1440 o 10080. `NULL` = sin recordatorio |
+| `exam` | `reminder_minutes` INTEGER, nulo | Igual que en `task` |
+
+Implementación:
+
+- **Uno por elemento** (decisión del usuario) y solo con fecha: el dominio rechaza un recordatorio sin fecha.
+- **Cuándo avisar:** `ReminderRule` (pura) toma la fecha y la hora del elemento y resta la antelación. Si no tiene hora, cuenta como las 8:00 de ese día. Un aviso ya pasado no se programa, aunque el recordatorio se guarda.
+- **Tarea completada:** su aviso se cancela; al reabrirla, se vuelve a programar si todavía no pasó.
+- **Ajuste global** `reminders_enabled` (DataStore, activado por defecto): apagarlo cancela todos los avisos y encenderlo los rehace.
+- **Consultas** `getTasksWithReminder` y `getExamsWithReminder`: abarcan todos los programas, porque los avisos llegan aunque el programa no sea el actual.
 

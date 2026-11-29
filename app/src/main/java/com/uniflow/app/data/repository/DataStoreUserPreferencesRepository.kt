@@ -37,14 +37,20 @@ internal class DataStoreUserPreferencesRepository @Inject constructor(
         }
     }
 
+    override suspend fun setRemindersEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.REMINDERS_ENABLED] = enabled }
+    }
+
     private fun Preferences.toUserPreferences() = UserPreferences(
         onboardingCompleted = this[Keys.ONBOARDING_COMPLETED] ?: UserPreferences.DEFAULT.onboardingCompleted,
         activeProgramId = this[Keys.ACTIVE_PROGRAM_ID] ?: UserPreferences.DEFAULT.activeProgramId,
+        remindersEnabled = this[Keys.REMINDERS_ENABLED] ?: UserPreferences.DEFAULT.remindersEnabled,
     )
 
     /** Claves persistidas: no renombrar, porque se perdería el valor guardado. */
     private object Keys {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val ACTIVE_PROGRAM_ID = stringPreferencesKey("active_program_id")
+        val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
     }
 }

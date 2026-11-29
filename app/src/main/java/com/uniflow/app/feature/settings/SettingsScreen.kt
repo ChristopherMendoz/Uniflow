@@ -4,6 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -71,6 +73,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
     SettingsContent(
         status = status,
         actionsState = actionsState,
+        remindersSection = { RemindersSection() },
         actions = SettingsActions(
             onBack = onBack,
             onExport = { exportLauncher.launch("uniflow-respaldo-${LocalDate.now()}.zip") },
@@ -87,7 +90,14 @@ private const val BACKUP_MIME = "application/zip"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsContent(status: BackupStatus?, actionsState: SettingsActionsState, actions: SettingsActions, modifier: Modifier = Modifier) {
+fun SettingsContent(
+    status: BackupStatus?,
+    actionsState: SettingsActionsState,
+    actions: SettingsActions,
+    modifier: Modifier = Modifier,
+    /** Sección de recordatorios (#41); vacía en las pruebas de la pantalla de respaldo. */
+    remindersSection: @Composable () -> Unit = {},
+) {
     val spacing = UniFlowTheme.spacing
     val formatter = rememberDateTimeFormatter()
     Scaffold(
@@ -115,6 +125,10 @@ fun SettingsContent(status: BackupStatus?, actionsState: SettingsActionsState, a
                 Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     BackupSection(status, actionsState, actions, formatter)
                 }
+            }
+            Spacer(Modifier.height(spacing.md))
+            Card(Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()) {
+                Column(Modifier.padding(spacing.md)) { remindersSection() }
             }
         }
     }

@@ -200,6 +200,8 @@ Las copias temporales viven en la caché privada y se borran al terminar.
    Cada paso es idempotente: si el proceso muere a medias, el siguiente arranque lo retoma.
 9. **Volver atrás:** mientras exista `files/restore/previous/`, Ajustes ofrece volver a los datos anteriores a la última restauración, con el mismo procedimiento.
 
+Los recordatorios (#41) no viajan en el respaldo como trabajos del sistema. Tras restaurar, el arranque los vuelve a programar a partir de la base restaurada.
+
 No destruir los datos actuales antes de comprobar que el respaldo es válido. Un archivo corrupto, ajeno o de una versión más nueva se rechaza sin tocar nada.
 
 ## 7. Cifrado

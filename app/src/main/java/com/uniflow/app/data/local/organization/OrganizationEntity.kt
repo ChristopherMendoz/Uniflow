@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
  * - Asignatura opcional con SET NULL: la tarea o el examen siguen teniendo sentido sin ella.
  * - Fecha como día de época y hora como minutos desde las 00:00, ambas opcionales y en hora local:
  *   una entrega «el viernes a las 23:59» no se desplaza si cambia la zona horaria del dispositivo.
+ * - `reminder_minutes` (v18, #41): antelación del aviso en minutos; `NULL` = sin recordatorio.
  */
 
 @Entity(
@@ -61,6 +62,7 @@ data class TaskEntity(
     @ColumnInfo(name = "completed_at") val completedAt: Long?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "reminder_minutes") val reminderMinutes: Int? = null,
 )
 
 @Entity(
@@ -97,6 +99,7 @@ data class ExamEntity(
     @ColumnInfo(name = "notes") val notes: String?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "reminder_minutes") val reminderMinutes: Int? = null,
 )
 
 /** Las consultas se limitan siempre a un programa. */
@@ -105,6 +108,10 @@ interface OrganizationDao {
 
     @Query("SELECT * FROM task WHERE student_program_id = :programId ORDER BY due_date IS NULL, due_date, due_minute IS NULL, due_minute, created_at, id")
     fun observeTasks(programId: String): Flow<List<TaskEntity>>
+
+    /** De todos los programas: los recordatorios se envían aunque el programa no sea el actual. */
+    @Query("SELECT * FROM task WHERE reminder_minutes IS NOT NULL AND due_date IS NOT NULL AND status = 'pending'")
+    suspend fun getTasksWithReminder(): List<TaskEntity>
 
     @Query("SELECT * FROM task WHERE id = :id")
     suspend fun getTask(id: String): TaskEntity?
@@ -120,6 +127,9 @@ interface OrganizationDao {
 
     @Query("SELECT * FROM exam WHERE student_program_id = :programId ORDER BY exam_date IS NULL, exam_date, start_minute IS NULL, start_minute, created_at, id")
     fun observeExams(programId: String): Flow<List<ExamEntity>>
+
+    @Query("SELECT * FROM exam WHERE reminder_minutes IS NOT NULL AND exam_date IS NOT NULL")
+    suspend fun getExamsWithReminder(): List<ExamEntity>
 
     @Query("SELECT * FROM exam WHERE id = :id")
     suspend fun getExam(id: String): ExamEntity?

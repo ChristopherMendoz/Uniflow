@@ -45,6 +45,7 @@ import com.uniflow.app.core.designsystem.component.StateAction
 import com.uniflow.app.core.designsystem.component.formatMinute
 import com.uniflow.app.core.designsystem.component.rememberDateFormatter
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
+import com.uniflow.app.domain.model.ReminderOffset
 import com.uniflow.app.domain.model.TaskPriority
 import com.uniflow.app.domain.usecase.organization.ExamItem
 import com.uniflow.app.domain.usecase.organization.OrganizationOverview
@@ -260,6 +261,7 @@ private fun TaskCard(item: TaskItem, today: LocalDate, enabled: Boolean, actions
                 val details = listOfNotNull(
                     task.dueDate?.let { stringResource(R.string.organization_due, whenText(it, task.dueMinute, today)) },
                     stringResource(task.priority.labelRes).takeIf { !task.isDone },
+                    task.reminder?.takeIf { !task.isDone && task.dueDate != null }?.let { stringResource(R.string.reminder_summary, stringResource(it.labelRes)) },
                 )
                 if (details.isNotEmpty()) {
                     Text(
@@ -284,7 +286,11 @@ private fun ExamCard(item: ExamItem, today: LocalDate, modifier: Modifier, onCli
         Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(exam.title, style = MaterialTheme.typography.bodyLarge)
             subjectText(item.subjectName, item.hasSubject)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            val details = listOfNotNull(exam.date?.let { whenText(it, exam.startMinute, today) }, exam.location)
+            val details = listOfNotNull(
+                exam.date?.let { whenText(it, exam.startMinute, today) },
+                exam.location,
+                exam.reminder?.takeIf { exam.date != null && !exam.isPast(today) }?.let { stringResource(R.string.reminder_summary, stringResource(it.labelRes)) },
+            )
             if (details.isNotEmpty()) {
                 Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -304,4 +310,12 @@ val TaskPriority.shortLabelRes: Int
         TaskPriority.LOW -> R.string.organization_priority_low_short
         TaskPriority.MEDIUM -> R.string.organization_priority_medium_short
         TaskPriority.HIGH -> R.string.organization_priority_high_short
+    }
+
+val ReminderOffset.labelRes: Int
+    get() = when (this) {
+        ReminderOffset.AT_TIME -> R.string.reminder_at_time
+        ReminderOffset.HOUR_BEFORE -> R.string.reminder_hour_before
+        ReminderOffset.DAY_BEFORE -> R.string.reminder_day_before
+        ReminderOffset.WEEK_BEFORE -> R.string.reminder_week_before
     }

@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Recordatorios locales de tareas y exámenes (#41). En Android 13+ se pide al activar uno;
+         negarlo no rompe la app. Sin alarmas exactas: WorkManager no necesita ese permiso. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!--
         UniFlow es local-first: no se declara el permiso INTERNET ni permisos de almacenamiento.
         Los archivos se gestionarán mediante Storage Access Framework.

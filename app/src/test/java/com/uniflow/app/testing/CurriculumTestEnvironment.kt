@@ -24,6 +24,10 @@ import com.uniflow.app.domain.usecase.organization.ObserveOrganizationUseCase
 import com.uniflow.app.domain.usecase.organization.SaveExamUseCase
 import com.uniflow.app.domain.usecase.organization.SaveTaskUseCase
 import com.uniflow.app.domain.usecase.organization.SetTaskDoneUseCase
+import com.uniflow.app.domain.usecase.organization.GetReminderNoticeUseCase
+import com.uniflow.app.domain.usecase.organization.ObserveRemindersEnabledUseCase
+import com.uniflow.app.domain.usecase.organization.ReminderSync
+import com.uniflow.app.domain.usecase.organization.SetRemindersEnabledUseCase
 import com.uniflow.app.domain.usecase.schedule.CountScheduleBlocksInPeriodUseCase
 import com.uniflow.app.domain.usecase.schedule.DeleteScheduleBlockUseCase
 import com.uniflow.app.domain.usecase.schedule.GetScheduleBlockFormUseCase
@@ -202,11 +206,17 @@ internal class CurriculumTestEnvironment(
     val getOrganizationSubjects = GetOrganizationSubjectsUseCase(observePlan)
     val getTask = GetTaskUseCase(organization)
     val getExam = GetExamUseCase(organization)
-    val saveTask = SaveTaskUseCase(observePlan, organization, ids, clock)
-    val setTaskDone = SetTaskDoneUseCase(organization, clock)
-    val deleteTask = DeleteTaskUseCase(organization)
-    val saveExam = SaveExamUseCase(observePlan, organization, ids, clock)
-    val deleteExam = DeleteExamUseCase(organization)
+    // Recordatorios (#41): planificador en memoria.
+    val reminderScheduler = FakeReminderScheduler()
+    val reminderSync = ReminderSync(reminderScheduler, organization, preferences, clock, ZoneOffset.UTC)
+    val getReminderNotice = GetReminderNoticeUseCase(organization, preferences)
+    val setRemindersEnabled = SetRemindersEnabledUseCase(preferences, reminderSync)
+    val observeRemindersEnabled = ObserveRemindersEnabledUseCase(preferences)
+    val saveTask = SaveTaskUseCase(observePlan, organization, reminderSync, ids, clock)
+    val setTaskDone = SetTaskDoneUseCase(organization, reminderSync, clock)
+    val deleteTask = DeleteTaskUseCase(organization, reminderSync)
+    val saveExam = SaveExamUseCase(observePlan, organization, reminderSync, ids, clock)
+    val deleteExam = DeleteExamUseCase(organization, reminderSync)
 
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {
         if (profiles.getProfile() == null) profiles.createProfile(StudentProfile("perfil", "Ana", now, now))

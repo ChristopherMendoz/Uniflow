@@ -110,7 +110,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun organizationDao(): OrganizationDao
 
     companion object {
-        const val VERSION = 17
+        const val VERSION = 18
         const val NAME = "uniflow.db"
     }
 }

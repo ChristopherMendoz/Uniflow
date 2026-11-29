@@ -7,6 +7,7 @@ import com.uniflow.app.data.backup.BackupPaths
 import com.uniflow.app.data.backup.PendingRestoreApplier
 import com.uniflow.app.data.catalog.CatalogInstallResult
 import com.uniflow.app.data.catalog.CatalogInstaller
+import com.uniflow.app.domain.usecase.organization.ReminderSync
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +21,8 @@ class UniFlowApplication : Application() {
     @Inject lateinit var catalogInstaller: CatalogInstaller
 
     @Inject @IoDispatcher lateinit var ioDispatcher: CoroutineDispatcher
+
+    @Inject lateinit var reminderSync: ReminderSync
 
     private companion object {
         const val TAG = "UniFlowCatalog"
@@ -43,6 +46,11 @@ class UniFlowApplication : Application() {
                 outcome.isFailure -> Log.w(TAG, "No se pudo instalar el catálogo: ${outcome.exceptionOrNull()?.javaClass?.simpleName}")
                 result is CatalogInstallResult.Invalid -> Log.w(TAG, "Catálogo incluido inválido: ${result.issues.size} problemas; no se importó")
             }
+        }
+        // Rehace los recordatorios (#41): cubre una base restaurada y un cambio de zona horaria.
+        CoroutineScope(SupervisorJob() + ioDispatcher).launch {
+            val synced = runCatching { reminderSync.syncAll() }.getOrDefault(false)
+            if (!synced) Log.w("UniFlowReminders", "No se pudieron programar los recordatorios")
         }
     }
 }

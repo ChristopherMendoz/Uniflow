@@ -691,6 +691,42 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion17A18_anadeElRecordatorioSinAvisoParaLoExistente() {
+        helper.createDatabase(TEST_DB, 17).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
+                    "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id, max_subjects_per_period) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Programa', 'saturday', 'active', NULL, NULL, 3000, 3000, NULL, NULL, NULL, NULL, NULL)",
+            )
+            execSQL(
+                "INSERT INTO task (id, student_program_id, subject_id, title, description, due_date, due_minute, priority, status, completed_at, created_at, updated_at) " +
+                    "VALUES ('t1', 'prog-1', NULL, 'Informe', NULL, 20500, 1439, 'high', 'pending', NULL, 1, 1)",
+            )
+            execSQL(
+                "INSERT INTO exam (id, student_program_id, subject_id, title, exam_date, start_minute, location, notes, created_at, updated_at) " +
+                    "VALUES ('e1', 'prog-1', NULL, 'Parcial', 20510, 480, 'Aula 2', NULL, 1, 1)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 18, true, Migration17To18)
+
+        db.query("SELECT title, due_minute, reminder_minutes FROM task").use {
+            it.moveToFirst()
+            assertEquals("Informe", it.getString(0))
+            assertEquals(1439, it.getInt(1))
+            assertTrue("Sin recordatorio", it.isNull(2))
+        }
+        db.query("SELECT location, reminder_minutes FROM exam").use {
+            it.moveToFirst()
+            assertEquals("Aula 2", it.getString(0))
+            assertTrue(it.isNull(1))
+        }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(
