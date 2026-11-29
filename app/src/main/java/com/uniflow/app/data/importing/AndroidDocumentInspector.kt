@@ -7,6 +7,7 @@ import com.uniflow.app.core.common.dispatcher.IoDispatcher
 import com.uniflow.app.domain.usecase.importing.DocumentInfo
 import com.uniflow.app.domain.usecase.importing.DocumentInspector
 import com.uniflow.app.domain.usecase.importing.DocumentValidator
+import com.uniflow.app.domain.usecase.importing.PdfTextExtractor
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -69,4 +70,7 @@ class AndroidDocumentInspector @Inject constructor(
 abstract class ImportingModule {
     @Binds
     abstract fun bindDocumentInspector(inspector: AndroidDocumentInspector): DocumentInspector
+
+    @Binds
+    abstract fun bindPdfTextExtractor(extractor: PdfiumTextExtractor): PdfTextExtractor
 }

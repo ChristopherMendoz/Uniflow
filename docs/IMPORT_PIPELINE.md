@@ -45,6 +45,12 @@ La importación es un asistente de captura, no una autoridad académica. Ningún
 - Renderizar páginas a imagen (para OCR) con la misma biblioteca o con `PdfRenderer`.
 - Si no hay texto útil, tratarlo como documento escaneado y aplicar OCR.
 - Procesar por páginas para limitar memoria.
+- **Implementado (#46):** `PdfiumTextExtractor` (data) abre el PDF por SAF y `PdfTextReader` (dominio) lo recorre página por página. Cada página se abre, se lee y se cierra antes de la siguiente, con un máximo de 100 páginas; si hay más, la extracción se marca como parcial (`truncated`).
+  - El texto se normaliza (saltos de línea y espacios finales) sin cambiar el contenido.
+  - Una página tiene texto útil si contiene al menos 20 letras y estas son la mitad o más de los caracteres visibles. Las páginas sin texto útil se marcan para OCR (#47), y si ninguna tiene texto el documento «parece escaneado».
+  - Errores tipados: contraseña (`PROTECTED_DOCUMENT`), dañado (`CORRUPT_DOCUMENT`), inaccesible (`FILE_NOT_ACCESSIBLE`), sin memoria (`OUT_OF_MEMORY`) y demasiado grande si el tamaño no se conocía al elegirlo.
+  - El texto no se guarda ni se registra en logs: pasa a la interpretación (#49). Hasta entonces, la pantalla muestra cuántas páginas tienen texto y el comienzo de la primera.
+  - Pruebas instrumentadas (`androidTest`, en el dispositivo) con PDF de muestra no personales generados con Ghostscript: un pensum ficticio, uno sin texto, uno con contraseña y uno truncado.
 
 ### Imágenes
 - Validar resolución y formato.

@@ -24,7 +24,7 @@ La arquitectura debe permitir incorporar en el futuro sincronización o proveedo
 | Trabajo diferido | WorkManager |
 | Imágenes | Coil |
 | OCR | ML Kit Text Recognition v2 con modelo incluido, sin permisos de red (#43, IMPORT_PIPELINE §4) |
-| PDF | PdfiumAndroidKt (PDFium) para texto y renderizado (#43, IMPORT_PIPELINE §3.1) |
+| PDF | PdfiumAndroidKt 2.0.3 (PDFium) para texto y renderizado (#43, #46; IMPORT_PIPELINE §3) |
 | DOCX | Parser propio con `java.util.zip` y `XmlPullParser`, sin dependencias (#43) |
 | Pruebas | JUnit, herramientas AndroidX y pruebas Compose |
 | Control de versiones | Git |
