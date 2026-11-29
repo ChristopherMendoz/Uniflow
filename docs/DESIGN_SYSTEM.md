@@ -223,7 +223,7 @@ Reglas:
 
 Material 3 proporciona formas y elevaciones base. UniFlow debe definir una escala pequeña y consistente.
 
-**Implementado (#4):** `small` 10 dp, `medium` 14 dp, `large` 20 dp (tarjetas) y `extraLarge` 28 dp. Los botones son píldoras. La cabecera de Inicio tiene las esquinas inferiores de 32 dp.
+**Implementado (#4):** `extraSmall` 10 dp (campos de texto y menús), `small` 10 dp, `medium` 14 dp, `large` 20 dp (tarjetas) y `extraLarge` 28 dp. Los botones son píldoras. La cabecera de Inicio tiene las esquinas inferiores de 32 dp.
 
 Usos recomendados:
 
@@ -342,6 +342,17 @@ En `core/designsystem/component/UniFlowBrand.kt`:
 | `LightStatusBarIcons` (`SystemBars.kt`) | Iconos claros en la barra de estado sobre la cabecera oscura |
 
 Los adornos se ocultan a TalkBack, y ningún estado se comunica solo con color.
+
+**Pantallas con la disposición de la identidad (#4):**
+- **Bienvenida e Inicio** (parte 1).
+- **Pensum** (parte 2):
+  - tarjeta de resumen con el programa, la versión y el anillo de avance total (aprobadas, en curso y por cursar);
+  - debajo, los períodos como **línea de tiempo**: un punto ✓ verde si está completado, azul con anillo si está en curso, violeta si es parcial y gris si está pendiente, siempre con su etiqueta de texto y «x de y aprobadas»;
+  - el período en curso lleva borde azul;
+  - los completados empiezan plegados y el resto abiertos; tocar el período los pliega o abre;
+  - en el modo de selección se abren todos.
+- **Mis programas** (parte 2): tarjeta con icono y, en el programa actual, la etiqueta «Actual» y una ✓ verde. Se dice «Actual» y no «Activo» porque en la app «activo» significa «no archivado».
+- El resto de pantallas usa la paleta, la tipografía, las formas y los botones nuevos con su disposición anterior.
 
 **Icono de la app:** birrete sobre azul noche (icono adaptable, con versión monocroma para los iconos temáticos). La pantalla de inicio del sistema (Android 12+) usa el azul noche.
 

@@ -1,6 +1,10 @@
 package com.uniflow.app.feature.programs.list
 
 import androidx.compose.foundation.layout.Arrangement
+import com.uniflow.app.core.designsystem.component.StatusPill
+import com.uniflow.app.core.designsystem.component.IconCircle
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -142,6 +146,7 @@ fun ProgramListContent(
                     EmptyPrograms(filter = state.filter, onAddProgram = onAddProgram)
                 } else {
                     ProgramList(
+                        currentProgramId = state.currentProgramId,
                         programs = content.programs,
                         onOpenProgram = onOpenProgram,
                         onRestore = onRestore,
@@ -170,6 +175,7 @@ private fun EmptyPrograms(filter: ProgramStatus, onAddProgram: () -> Unit) {
 @Composable
 private fun ProgramList(
     programs: List<StudentProgram>,
+    currentProgramId: String?,
     onOpenProgram: (String) -> Unit,
     onRestore: (String) -> Unit,
 ) {
@@ -184,6 +190,7 @@ private fun ProgramList(
         items(programs, key = { it.id }) { program ->
             ProgramCard(
                 program = program,
+                isCurrent = program.id == currentProgramId,
                 onClick = { onOpenProgram(program.id) },
                 onRestore = { onRestore(program.id) }.takeIf { program.status == ProgramStatus.ARCHIVED },
                 modifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth(),
@@ -195,14 +202,29 @@ private fun ProgramList(
 @Composable
 private fun ProgramCard(
     program: StudentProgram,
+    isCurrent: Boolean,
     onClick: () -> Unit,
     onRestore: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val spacing = UniFlowTheme.spacing
+    val semantic = UniFlowTheme.semantic
     Card(onClick = onClick, modifier = modifier) {
         Column(modifier = Modifier.padding(spacing.md)) {
-            ProgramSummary(program)
+            // Tarjeta de programa con la identidad de #4: icono, datos y, si es el actual, su marca con texto.
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                IconCircle(
+                    R.drawable.ic_school,
+                    containerColor = if (isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    size = 48.dp,
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    ProgramSummary(program)
+                    if (isCurrent) StatusPill(stringResource(R.string.picker_current), semantic.successContainer, semantic.onSuccessContainer)
+                }
+                if (isCurrent) Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = semantic.success)
+            }
             if (onRestore != null) {
                 SecondaryButton(
                     text = stringResource(R.string.programs_restore),
