@@ -163,6 +163,31 @@ El contrato debe versionarse al cambiar. No utilizar `confidence` como probabili
 
 Las advertencias no deben convertirse automáticamente en errores bloqueantes salvo que impidan crear una estructura coherente.
 
+### 6.1 Interpretación implementada (#49)
+
+`CurriculumInterpreter` (dominio, puro, sin IA ni red) convierte el texto de cualquier formato en un `ExtractionResult`:
+
+- **Encabezados de período:**
+  - formas reconocidas: «Semestre I», «I Semestre», «Primer semestre», «Cuatrimestre 2», «Trimestre 3», «Año 4», «3er Ciclo»…, con números romanos, arábigos u ordinales del 1 al 30;
+  - el tipo se guarda en `ExtractedPeriod.periodType`, un campo opcional que los borradores anteriores leen como nulo;
+  - una frase larga que empieza igual no cuenta como encabezado.
+- **Tablas:**
+  - una fila de títulos (Código, Asignatura, Prerrequisitos, Correquisitos, Créditos…) fija el papel de cada columna hasta el siguiente período;
+  - créditos y horas se ignoran;
+  - en DOCX las celdas llegan separadas por tabulador; en PDF, por dos o más espacios.
+- **Asignaturas:**
+  - con código (2–6 mayúsculas, guion o espacio opcional y 2–4 cifras), la confianza del código es alta y la del nombre, media;
+  - en una tabla con títulos, el nombre tiene confianza alta;
+  - una línea sin código dentro de un período, con aspecto de nombre, se toma como asignatura con confianza baja y **marcada para revisar**;
+  - lo que aparece antes del primer período queda «sin período».
+- **Requisitos:**
+  - tras «Requisito», «Prerrequisito» o «Correquisito», o en su columna. «o» y «/» separan alternativas, y «y», «,», «;» y «+» unen condiciones;
+  - «Ninguno» o «—» significa que no hay requisitos;
+  - se resuelven por código y, si no, por nombre sin tildes ni mayúsculas. Un requisito sin resolver se marca para revisar.
+- **Nombre del plan:** la primera línea con aspecto de título antes del primer período («Plan de estudios», «Pensum», «Carrera»…). Si no hay, se usa el nombre del archivo, marcado para revisar.
+- **Advertencias:** asignatura sin nombre, código repetido, posible duplicado por nombre, período sin número, requisito desconocido, ciclo de requisitos, tabla desalineada (solo DOCX), texto de baja calidad (menos de la mitad de las líneas reconocidas) y extracción parcial (páginas sin texto o documento truncado, también en `isPartial`).
+- **En la pantalla:** muestra un resumen (períodos, asignaturas, requisitos, datos dudosos y advertencias). El borrador **todavía no se guarda**: la revisión, la corrección y la confirmación son #50.
+
 ## 7. Revisión humana
 
 La pantalla debe:

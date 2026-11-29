@@ -45,8 +45,9 @@ import com.uniflow.app.domain.usecase.importing.DocumentValidator
 import com.uniflow.app.domain.usecase.importing.RejectReason
 import com.uniflow.app.domain.usecase.importing.TextExtraction
 import com.uniflow.app.domain.model.ImportErrorCode
+import com.uniflow.app.domain.model.ExtractionResult
+import com.uniflow.app.domain.model.ExtractionWarningCode
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.foundation.text.selection.SelectionContainer
 
 @Composable
 fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = hiltViewModel()) {
@@ -95,7 +96,7 @@ fun ImportContent(state: ImportUiState, onBack: () -> Unit, onPick: () -> Unit, 
                     null -> Unit
                     is DocumentCheck.Valid -> {
                         ValidCard(check, state, onRead)
-                        state.reading?.let { ReadingResult(it) }
+                        state.reading?.let { ReadingResult(it, state.interpretation) }
                     }
                     is DocumentCheck.Rejected -> RejectedCard(check)
                 }
@@ -170,7 +171,7 @@ private fun RejectedCard(check: DocumentCheck.Rejected) {
 
 /** Lo que se leyó del PDF (#46): páginas con texto, las que necesitan OCR y un extracto. */
 @Composable
-private fun ReadingResult(result: TextExtraction) {
+private fun ReadingResult(result: TextExtraction, interpretation: ExtractionResult?) {
     val spacing = UniFlowTheme.spacing
     when (result) {
         is TextExtraction.Failure -> Card(
@@ -198,19 +199,74 @@ private fun ReadingResult(result: TextExtraction) {
                     )
                 }
                 if (text.truncated) Text("⚠ ${stringResource(R.string.import_read_truncated)}", style = MaterialTheme.typography.bodyMedium)
-                text.pages.firstOrNull { it.useful }?.let { first ->
-                    Text(stringResource(R.string.import_read_preview, first.number), style = MaterialTheme.typography.labelLarge)
-                    SelectionContainer {
-                        Text(first.text.lines().take(PREVIEW_LINES).joinToString("\n"), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
                 Text(stringResource(R.string.import_next_step_pending), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    if (result is TextExtraction.Success && interpretation != null) InterpretationSummary(interpretation)
+}
+
+/** Lo que se reconoció como pensum (#49): solo un resumen; la revisión y la confirmación son #50. */
+@Composable
+private fun InterpretationSummary(result: ExtractionResult) {
+    val spacing = UniFlowTheme.spacing
+    val curriculum = result.curriculum
+    val subjects = curriculum.allSubjects
+    Card(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Text(stringResource(R.string.import_interpretation_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            if (subjects.isEmpty()) {
+                Text(stringResource(R.string.import_interpretation_nothing), style = MaterialTheme.typography.bodyMedium)
+                return@Column
+            }
+            curriculum.name.value?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+            val requirements = subjects.sumOf { it.requirements.size }
+            Text(
+                listOf(
+                    pluralStringResource(R.plurals.import_interpretation_periods, curriculum.periods.size, curriculum.periods.size),
+                    pluralStringResource(R.plurals.import_interpretation_subjects, subjects.size, subjects.size),
+                    pluralStringResource(R.plurals.import_interpretation_requirements, requirements, requirements),
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            curriculum.periods.take(PREVIEW_PERIODS).forEach { period ->
+                Text(
+                    stringResource(R.string.import_interpretation_period, period.name.value ?: "—", period.subjects.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (curriculum.periods.size > PREVIEW_PERIODS) {
+                Text(stringResource(R.string.import_interpretation_more_periods, curriculum.periods.size - PREVIEW_PERIODS), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (curriculum.unassigned.isNotEmpty()) {
+                Text(pluralStringResource(R.plurals.import_interpretation_unassigned, curriculum.unassigned.size, curriculum.unassigned.size), style = MaterialTheme.typography.bodySmall)
+            }
+            val doubtful = subjects.count { it.name.needsReview || it.code.needsReview || it.requirements.any { r -> r.reference.needsReview } }
+            if (doubtful > 0) {
+                Text("⚠ ${pluralStringResource(R.plurals.import_interpretation_doubtful, doubtful, doubtful)}", style = MaterialTheme.typography.bodyMedium)
+            }
+            result.warnings.groupingBy { it.code }.eachCount().forEach { (code, count) ->
+                Text("⚠ ${warningText(code, count)}", style = MaterialTheme.typography.bodySmall)
             }
         }
     }
 }
 
-private const val PREVIEW_LINES = 12
+@Composable
+private fun warningText(code: ExtractionWarningCode, count: Int): String = when (code) {
+    ExtractionWarningCode.SUBJECT_WITHOUT_NAME -> pluralStringResource(R.plurals.import_warning_without_name, count, count)
+    ExtractionWarningCode.DUPLICATE_CODE -> pluralStringResource(R.plurals.import_warning_duplicate_code, count, count)
+    ExtractionWarningCode.POSSIBLE_DUPLICATE_NAME -> pluralStringResource(R.plurals.import_warning_duplicate_name, count, count)
+    ExtractionWarningCode.PERIOD_WITHOUT_SEQUENCE -> pluralStringResource(R.plurals.import_warning_period_sequence, count, count)
+    ExtractionWarningCode.UNKNOWN_REQUIREMENT -> pluralStringResource(R.plurals.import_warning_unknown_requirement, count, count)
+    ExtractionWarningCode.REQUIREMENT_CYCLE -> pluralStringResource(R.plurals.import_warning_cycle, count, count)
+    ExtractionWarningCode.LOW_QUALITY_TEXT -> stringResource(R.string.import_warning_low_quality)
+    ExtractionWarningCode.MISALIGNED_TABLE -> stringResource(R.string.import_warning_misaligned)
+    ExtractionWarningCode.PARTIAL_EXTRACTION -> stringResource(R.string.import_warning_partial)
+}
+
+private const val PREVIEW_PERIODS = 8
 
 private fun readErrorMessage(code: ImportErrorCode): Int = when (code) {
     ImportErrorCode.PROTECTED_DOCUMENT -> R.string.import_error_protected

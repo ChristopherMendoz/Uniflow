@@ -253,6 +253,7 @@ Por tanto:
   - #41: recordatorios locales con WorkManager, uno por tarea o examen, con ajuste global en Ajustes (esquema v18).
   - #42: panel principal en Inicio con clases de hoy, tareas y exámenes próximos y cuadrícula de accesos.
   - #4 (parte 1): identidad visual. Paleta clara y oscura con pruebas de contraste, Plus Jakarta Sans, logo e icono, componentes de marca, barra inferior (Inicio · Pensum · Planificación · Más), selector de tema, bienvenida e Inicio rediseñados. Parte 2: pensum como línea de tiempo con resumen de avance y Mis programas con el programa actual marcado.
+  - #49: interpretación del pensum por reglas (períodos, asignaturas, requisitos AND/OR y advertencias), con resumen en la pantalla de importación.
   - #48: texto de documentos de Word (DOCX) sin dependencias, con tablas en orden y columnas por tabulador.
   - #46: texto de PDF digitales con PDFium, página por página, con detección de páginas sin texto y errores tipados. Primeras pruebas instrumentadas (`androidTest`).
   - #45: selección del documento con SAF y validación por firma, tipo, extensión y tamaño, desde el plan sin pensum.
@@ -267,7 +268,7 @@ Por tanto:
 - **GitHub:**
   - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.
   - Las issues con `status: needs-decision` requieren una decisión del usuario.
-- **Siguiente:** M7: interpretación del pensum (#49) y OCR (#47), este último tras verificar en el dispositivo que ML Kit funciona sin red. Cifrado del respaldo (#54) cuando se priorice. Cifrado opcional del respaldo (#54) cuando se priorice. #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
+- **Siguiente:** M7: revisión y confirmación del pensum importado (#50) y OCR (#47), este último tras verificar en el dispositivo que ML Kit funciona sin red. Cifrado del respaldo (#54) cuando se priorice. Cifrado opcional del respaldo (#54) cuando se priorice. #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
 
 ### 3.3 Próximo paso de referencia
 
