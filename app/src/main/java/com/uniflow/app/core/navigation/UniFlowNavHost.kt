@@ -14,6 +14,8 @@ import com.uniflow.app.feature.curriculum.navigation.navigateToCurriculumSubject
 import com.uniflow.app.feature.eligibility.navigation.eligibilityScreen
 import com.uniflow.app.feature.eligibility.navigation.navigateToEligibility
 import com.uniflow.app.feature.home.navigation.homeScreen
+import com.uniflow.app.feature.importing.navigation.importScreen
+import com.uniflow.app.feature.importing.navigation.navigateToImport
 import com.uniflow.app.feature.home.navigation.navigateToHome
 import com.uniflow.app.feature.onboarding.navigation.OnboardingRoute
 import com.uniflow.app.feature.periods.navigation.academicPeriodScreens
@@ -110,7 +112,9 @@ fun UniFlowNavHost(
             onEditRequirements = navController::navigateToSubjectRequirements,
             onOpenAttempt = { programId, subjectId, attemptId -> navController.navigateToAttemptForm(programId, subjectId, attemptId) },
             onOpenTransfer = { programId, subjectId -> navController.navigateToTransferForm(programId, subjectId) },
+            onImport = navController::navigateToImport,
         )
+        importScreen(onBack = { navController.popBackStack() })
         recordsScreens(onBack = { navController.popBackStack() })
         programsScreens(
             onBack = { navController.popBackStack() },
