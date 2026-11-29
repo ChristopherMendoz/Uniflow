@@ -146,13 +146,20 @@ Reglas de los intentos (decididas el 2026-11-25):
   - tareas y entregas: nombre, asignatura opcional, fecha y hora opcionales, prioridad (baja, media o alta) y descripción. Se marcan como completadas desde la lista y se agrupan en vencidas, próximas, sin fecha y completadas. Las vencidas se indican con texto;
   - exámenes: nombre, asignatura opcional, fecha y hora opcionales, lugar y notas. Se agrupan en próximos, sin fecha y pasados;
   - las fechas de hoy y de mañana se muestran como «Hoy» y «Mañana».
-  Recordatorios (#41): implementados, como se describe a continuación. El panel principal (#42) sigue pendiente.
+  Recordatorios (#41) y panel principal (#42): implementados, como se describe a continuación.
 - Recordatorios (#41):
   - cada tarea o examen con fecha puede tener uno: a la hora, 1 hora antes, 1 día antes o 1 semana antes; si no tiene hora, se toma como las 8:00;
   - el formulario dice cuándo llegará el aviso, y advierte si ese momento ya pasó, si los recordatorios están apagados o si Android tiene bloqueadas las notificaciones;
   - **Ajustes → Recordatorios** los activa o desactiva todos;
   - funcionan sin conexión. Android puede retrasarlos unos minutos para ahorrar batería;
   - negar el permiso de notificaciones no rompe nada: los recordatorios se guardan igual.
+- Panel principal en **Inicio** (#42), con datos reales del programa actual:
+  - avance por asignaturas (ya existente, con su criterio de cálculo);
+  - **clases de hoy**: bloques del horario del período en curso para el día de hoy. Sin período en curso, explica cómo activarlo;
+  - **tareas**: todas las vencidas y las 3 próximas con fecha, con casilla para completarlas, e indica cuántas pendientes quedan;
+  - **exámenes**: los 3 próximos con fecha;
+  - cada sección tiene «Ver todo» y un texto útil cuando está vacía, pensado para programas nuevos;
+  - los accesos a las secciones del programa se muestran en una cuadrícula de dos columnas.
 
 ### 5.7 Catálogo
 - Catálogo inicial incluido en la aplicación.

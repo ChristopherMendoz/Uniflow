@@ -141,7 +141,7 @@ UniFlow/
 │   └── mapper/
 ├── feature/
 │   ├── onboarding/
-│   ├── dashboard/
+│   ├── home/               # inicio y panel del programa actual (#42)
 │   ├── programs/
 │   ├── catalog/
 │   ├── curriculum/

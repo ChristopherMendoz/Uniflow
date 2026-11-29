@@ -733,4 +733,19 @@
     <string name="reminder_channel_description">Avisos de tareas, entregas y exámenes</string>
     <string name="reminder_notification_task">Entrega: %1$s</string>
     <string name="reminder_notification_exam">Examen: %1$s</string>
+
+    <!-- Panel principal (#42) -->
+    <string name="home_see_all">Ver todo</string>
+    <string name="home_today_title">Hoy, %1$s</string>
+    <string name="home_today_no_period">No hay un período en curso. Marca uno como «en curso» en Períodos académicos para ver aquí tus clases del día.</string>
+    <string name="home_today_empty">Hoy no tienes clases en el horario de %1$s.</string>
+    <string name="home_today_conflict">Se solapa con otro bloque</string>
+    <string name="home_tasks_empty">No tienes tareas pendientes. Anota trabajos y entregas en «Tareas y exámenes».</string>
+    <string name="home_tasks_only_undated">No tienes tareas con fecha próxima.</string>
+    <plurals name="home_tasks_more">
+        <item quantity="one">Y %d tarea pendiente más.</item>
+        <item quantity="other">Y %d tareas pendientes más.</item>
+    </plurals>
+    <string name="home_exams_empty">No tienes exámenes próximos.</string>
+    <string name="home_shortcuts_title">Tu programa</string>
 </resources>
