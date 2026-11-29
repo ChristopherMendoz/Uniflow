@@ -760,7 +760,7 @@
     <string name="import_kind_image">Imagen</string>
     <string name="import_kind_size">%1$s · %2$s</string>
     <string name="import_next_step_pending">Interpretar el pensum (períodos, asignaturas y requisitos) todavía no está disponible en esta versión de UniFlow.</string>
-    <string name="import_kind_pending">Leer documentos de Word e imágenes todavía no está disponible en esta versión de UniFlow. Por ahora puedes usar un PDF.</string>
+    <string name="import_kind_pending">Leer el texto de imágenes todavía no está disponible en esta versión de UniFlow. Por ahora puedes usar un PDF o un documento de Word.</string>
     <string name="import_read">Leer documento</string>
     <string name="import_reading">Leyendo el documento</string>
     <string name="import_read_title">Texto leído</string>
@@ -773,7 +773,7 @@
     <string name="import_read_truncated">El documento es muy largo: solo se leyeron las primeras 100 páginas.</string>
     <string name="import_read_preview">Comienzo de la página %1$d:</string>
     <string name="import_error_protected">El PDF está protegido con contraseña. Ábrelo, quita la protección o expórtalo de nuevo sin contraseña, y vuelve a intentarlo.</string>
-    <string name="import_error_corrupt">No se pudo leer el PDF: parece dañado. Prueba a descargarlo o exportarlo de nuevo.</string>
+    <string name="import_error_corrupt">No se pudo leer el documento: parece dañado. Prueba a descargarlo o exportarlo de nuevo.</string>
     <string name="import_error_memory">El documento es demasiado pesado para leerlo en este teléfono. Prueba con un PDF más pequeño.</string>
     <string name="import_rejected_title">No se puede usar este archivo</string>
     <string name="import_error_not_accessible">No se pudo abrir el archivo. Puede que se haya movido o borrado, o que la app que lo guarda no permita leerlo. Elige otro.</string>

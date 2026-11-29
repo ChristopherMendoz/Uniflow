@@ -33,7 +33,7 @@ class ImportViewModelTest {
     private fun viewModel(
         inspect: suspend (String) -> DocumentInfo? = { files[it] },
         extract: suspend (String) -> TextExtraction = { TextExtraction.Success(pages) },
-    ) = mainDispatcherRule.track(ImportViewModel(CheckImportDocumentUseCase { inspect(it) }, ReadDocumentTextUseCase { extract(it) }))
+    ) = mainDispatcherRule.track(ImportViewModel(CheckImportDocumentUseCase { inspect(it) }, ReadDocumentTextUseCase({ extract(it) }, { extract(it) })))
 
     @Test
     fun documentoValido_seMuestraConSuTipo() = runTest {

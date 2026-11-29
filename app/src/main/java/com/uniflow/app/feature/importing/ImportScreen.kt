@@ -124,7 +124,7 @@ private fun ValidCard(check: DocumentCheck.Valid, state: ImportUiState, onRead: 
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (check.kind == DocumentKind.PDF) {
+            if (check.kind != DocumentKind.IMAGE) {
                 when {
                     state.isReading -> {
                         val reading = stringResource(R.string.import_reading)
@@ -133,7 +133,7 @@ private fun ValidCard(check: DocumentCheck.Valid, state: ImportUiState, onRead: 
                     state.reading == null -> SecondaryButton(stringResource(R.string.import_read), onRead, Modifier.fillMaxWidth())
                 }
             } else {
-                // Word (#48) e imágenes (#47) llegan con sus adaptadores; no se finge que ya existen.
+                // Las imágenes (OCR, #47) llegan con su adaptador; no se finge que ya existe.
                 Text(stringResource(R.string.import_kind_pending), style = MaterialTheme.typography.bodySmall)
             }
         }
