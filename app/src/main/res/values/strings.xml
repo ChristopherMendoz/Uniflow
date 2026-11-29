@@ -748,4 +748,27 @@
     </plurals>
     <string name="home_exams_empty">No tienes exámenes próximos.</string>
     <string name="home_shortcuts_title">Tu programa</string>
+
+    <!-- Importación: selección del documento (#45) -->
+    <string name="plan_import_document">Importar desde un documento</string>
+    <string name="import_title">Importar pensum</string>
+    <string name="import_intro">Elige el documento de tu plan de estudios. UniFlow lo leerá en este teléfono y te mostrará lo que encontró para que lo revises antes de guardar nada.</string>
+    <string name="import_formats">Formatos: PDF, Word (.docx) o una foto (JPEG, PNG o WebP). Hasta 30 MB en PDF y 20 MB en Word o imagen.</string>
+    <string name="import_privacy">El documento no sale de tu teléfono y UniFlow no guarda una copia.</string>
+    <string name="import_pick">Elegir documento</string>
+    <string name="import_pick_other">Elegir otro documento</string>
+    <string name="import_checking">Revisando el documento</string>
+    <string name="import_valid_title">Documento válido</string>
+    <string name="import_kind_pdf">PDF</string>
+    <string name="import_kind_docx">Documento de Word</string>
+    <string name="import_kind_image">Imagen</string>
+    <string name="import_kind_size">%1$s · %2$s</string>
+    <string name="import_next_step_pending">La lectura del contenido todavía no está disponible en esta versión de UniFlow.</string>
+    <string name="import_rejected_title">No se puede usar este archivo</string>
+    <string name="import_error_not_accessible">No se pudo abrir el archivo. Puede que se haya movido o borrado, o que la app que lo guarda no permita leerlo. Elige otro.</string>
+    <string name="import_error_empty">El archivo está vacío.</string>
+    <string name="import_error_too_large">El archivo es demasiado grande. El máximo para este formato es %1$s.</string>
+    <string name="import_error_legacy_word">Es un documento de Word antiguo (.doc). Ábrelo en Word o Google Docs y guárdalo como .docx o PDF.</string>
+    <string name="import_error_unknown_format">Este formato no es compatible. Usa un PDF, un .docx o una foto.</string>
+    <string name="import_error_mismatch">El contenido del archivo no corresponde a su tipo; puede estar dañado. Prueba a exportarlo de nuevo.</string>
 </resources>

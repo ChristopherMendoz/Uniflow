@@ -63,6 +63,7 @@ fun CurriculumPlanScreen(
     onBack: () -> Unit,
     onOpenSubject: (String) -> Unit,
     onEdit: () -> Unit,
+    onImport: () -> Unit = {},
     viewModel: CurriculumPlanViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,6 +79,7 @@ fun CurriculumPlanScreen(
         onCreatePersonal = { viewModel.createPersonalCurriculum(fallbackName, versionLabel) },
         onRetry = viewModel::retry,
         onEdit = onEdit,
+        onImport = onImport,
         selection = selection,
         selectionActions = PlanSelectionActions(
             onStart = viewModel::startSelection,
@@ -121,6 +123,8 @@ fun CurriculumPlanContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onEdit: () -> Unit = {},
+    /** Importar el pensum desde un documento (#45). */
+    onImport: () -> Unit = {},
     selection: PlanSelectionState = PlanSelectionState(),
     selectionActions: PlanSelectionActions = PlanSelectionActions(),
 ) {
@@ -193,7 +197,7 @@ fun CurriculumPlanContent(
                 action = StateAction(stringResource(R.string.action_back), onBack),
                 modifier = contentModifier,
             )
-            is CurriculumPlanUiState.NoCurriculum -> NoCurriculum(actionState, onCreatePersonal, contentModifier)
+            is CurriculumPlanUiState.NoCurriculum -> NoCurriculum(actionState, onCreatePersonal, onImport, contentModifier)
             is CurriculumPlanUiState.Content -> if (state.plan.isEmpty) {
                 Column(contentModifier) {
                     PlanHeader(state.plan, Modifier.padding(UniFlowTheme.spacing.md))
@@ -317,7 +321,7 @@ private fun SheetOption(selected: Boolean, enabled: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun NoCurriculum(actionState: PlanActionState, onCreatePersonal: () -> Unit, modifier: Modifier) {
+private fun NoCurriculum(actionState: PlanActionState, onCreatePersonal: () -> Unit, onImport: () -> Unit, modifier: Modifier) {
     Column(modifier) {
         if (actionState.createFailed) {
             Text(
@@ -334,6 +338,11 @@ private fun NoCurriculum(actionState: PlanActionState, onCreatePersonal: () -> U
             message = stringResource(R.string.plan_no_curriculum_message),
             action = StateAction(stringResource(R.string.plan_create_personal), onCreatePersonal).takeIf { !actionState.isCreating },
         )
+        if (!actionState.isCreating) {
+            TextButton(onClick = onImport, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.plan_import_document))
+            }
+        }
     }
 }
 

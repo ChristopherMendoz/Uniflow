@@ -21,6 +21,23 @@ La importación es un asistente de captura, no una autoridad académica. Ningún
 10. Usuario corrige, acepta o cancela.
 11. Confirmación transaccional crea/actualiza el pensum personal.
 
+### 2.1 Selección y validación (#45)
+
+- **Entrada:** **Plan curricular → «Importar desde un documento»**, cuando el programa aún no tiene pensum. El archivo se elige con `ACTION_OPEN_DOCUMENT` (SAF) para PDF, DOCX, JPEG, PNG y WebP. La app no pide permisos de almacenamiento.
+- **Lectura mínima** (`AndroidDocumentInspector`): nombre, tipo, tamaño y los primeros 12 bytes. No copia el archivo ni lo conserva, y no registra nada en logs.
+- **`DocumentValidator`** (puro):
+  - reconoce el formato real por su firma: `%PDF`; ZIP (`PK\x03\x04`) si además se declara DOCX; JPEG, PNG o WebP;
+  - comprueba que el tipo y la extensión declarados no lo contradigan. Un tipo genérico, sin extensión o con una extensión ajena se acepta;
+  - límites: 30 MB para PDF y 20 MB para DOCX o imagen. Si el proveedor no informa el tamaño, se comprobará al leer.
+- **Rechazos y su mensaje:**
+  - archivo inaccesible (`FILE_NOT_ACCESSIBLE`);
+  - vacío (`CORRUPT_DOCUMENT`);
+  - demasiado grande (`UNSUPPORTED_FORMAT`, con el máximo);
+  - Word 97-2003 (`.doc`, firma OLE), con instrucciones para guardarlo como .docx o PDF;
+  - formato desconocido (`UNSUPPORTED_FORMAT`);
+  - contenido que no corresponde a su tipo (`CORRUPT_DOCUMENT`).
+- **Pendiente:** la lectura del contenido llega con los adaptadores (#46–#48). Hasta entonces, la pantalla confirma que el documento es válido y lo dice. La importación se registra (#44) cuando exista un adaptador que la procese.
+
 ## 3. Adaptadores por formato
 
 ### PDF
