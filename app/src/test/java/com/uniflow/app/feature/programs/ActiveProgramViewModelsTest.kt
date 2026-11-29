@@ -4,6 +4,10 @@ import com.uniflow.app.domain.model.ActiveProgramState
 import com.uniflow.app.domain.model.StudentProfile
 import com.uniflow.app.domain.model.StudyMode
 import com.uniflow.app.domain.usecase.curriculum.CurriculumPlanState
+import com.uniflow.app.domain.usecase.dashboard.DashboardState
+import com.uniflow.app.domain.usecase.dashboard.ObserveDashboardUseCase
+import com.uniflow.app.domain.usecase.organization.ReminderSync
+import com.uniflow.app.domain.usecase.organization.SetTaskDoneUseCase
 import com.uniflow.app.domain.usecase.profile.ObserveStudentProfileUseCase
 import com.uniflow.app.domain.usecase.progress.ObserveProgramProgressUseCase
 import com.uniflow.app.domain.usecase.program.CreateStudentProgramUseCase
@@ -16,6 +20,8 @@ import com.uniflow.app.feature.home.HomeProgramContent
 import com.uniflow.app.feature.home.HomeViewModel
 import com.uniflow.app.feature.programs.picker.ActiveProgramPickerViewModel
 import com.uniflow.app.feature.programs.picker.PickerContent
+import com.uniflow.app.testing.FakeOrganizationRepository
+import com.uniflow.app.testing.FakeReminderScheduler
 import com.uniflow.app.testing.FakeStudentProfileRepository
 import com.uniflow.app.testing.FakeStudentProgramRepository
 import com.uniflow.app.testing.FakeUserPreferencesRepository
@@ -33,6 +39,7 @@ import org.junit.Test
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
+import java.time.ZoneOffset
 
 class ActiveProgramViewModelsTest {
 
@@ -49,8 +56,18 @@ class ActiveProgramViewModelsTest {
     private val select = SelectActiveProgramUseCase(profiles, programs, preferences)
 
     private fun TestScope.home(): HomeViewModel {
-        // El avance se prueba aparte (ProgressTest); aquí el programa no tiene plan.
-        val vm = HomeViewModel(ObserveStudentProfileUseCase(profiles), observeActive, ObserveProgramProgressUseCase { flowOf(CurriculumPlanState.NoActiveProgram) })
+        // El avance y el panel se prueban aparte (ProgressTest, HomeDashboardTest).
+        val organization = FakeOrganizationRepository()
+        val setTaskDone = SetTaskDoneUseCase(organization, ReminderSync(FakeReminderScheduler(), organization, preferences, clock, ZoneOffset.UTC), clock)
+        val vm = mainDispatcherRule.track(
+            HomeViewModel(
+                ObserveStudentProfileUseCase(profiles),
+                observeActive,
+                ObserveProgramProgressUseCase { flowOf(CurriculumPlanState.NoActiveProgram) },
+                ObserveDashboardUseCase { flowOf(DashboardState.NoActiveProgram) },
+                setTaskDone,
+            ),
+        )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }

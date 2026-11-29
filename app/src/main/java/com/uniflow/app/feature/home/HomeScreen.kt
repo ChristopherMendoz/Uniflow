@@ -31,6 +31,7 @@ import com.uniflow.app.core.designsystem.component.PrimaryButton
 import com.uniflow.app.core.designsystem.component.SecondaryButton
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 import com.uniflow.app.domain.model.ActiveProgramState
+import com.uniflow.app.domain.usecase.dashboard.DashboardState
 import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.model.StudyMode
@@ -52,6 +53,8 @@ data class HomeActions(
     val onOpenOrganization: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onRetry: () -> Unit = {},
+    /** Completa o reabre una tarea desde el panel (#42). */
+    val onToggleTask: (taskId: String, done: Boolean) -> Unit = { _, _ -> },
 )
 
 /**
@@ -87,6 +90,7 @@ fun HomeScreen(
             onOpenOrganization = onOpenOrganization,
             onOpenSettings = onOpenSettings,
             onRetry = viewModel::retry,
+            onToggleTask = viewModel::setTaskDone,
         ),
     )
 }
@@ -115,6 +119,11 @@ fun HomeContent(state: HomeUiState, actions: HomeActions, modifier: Modifier = M
                     modifier = Modifier.semantics { heading() },
                 )
                 CurrentProgramSection(state.program, state.progress, actions)
+                val selected = (state.program as? HomeProgramContent.Loaded)?.state is ActiveProgramState.Selected
+                if (selected) {
+                    (state.dashboard as? DashboardState.Ready)?.let { DashboardSections(it.dashboard, state, actions) }
+                    Shortcuts(actions)
+                }
                 SecondaryButton(
                     text = stringResource(R.string.home_open_programs),
                     onClick = actions.onOpenPrograms,
@@ -156,12 +165,6 @@ private fun CurrentProgramSection(content: HomeProgramContent, progress: Progres
                     is ActiveProgramState.Selected -> {
                         ProgramSummary(state.program)
                         progress?.let { ProgressSummary(it) }
-                        PrimaryButton(text = stringResource(R.string.home_open_plan), onClick = actions.onOpenPlan)
-                        SecondaryButton(text = stringResource(R.string.home_open_eligibility), onClick = actions.onOpenEligibility)
-                        SecondaryButton(text = stringResource(R.string.home_open_planning), onClick = actions.onOpenPlanning)
-                        SecondaryButton(text = stringResource(R.string.home_open_schedule), onClick = actions.onOpenSchedule)
-                        SecondaryButton(text = stringResource(R.string.home_open_organization), onClick = actions.onOpenOrganization)
-                        SecondaryButton(text = stringResource(R.string.home_open_periods), onClick = actions.onOpenPeriods)
                         SecondaryButton(text = stringResource(R.string.home_change_program), onClick = actions.onChooseProgram)
                     }
                     is ActiveProgramState.NeedsSelection -> {

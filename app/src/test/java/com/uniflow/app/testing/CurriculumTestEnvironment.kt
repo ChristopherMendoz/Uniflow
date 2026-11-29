@@ -24,6 +24,7 @@ import com.uniflow.app.domain.usecase.organization.ObserveOrganizationUseCase
 import com.uniflow.app.domain.usecase.organization.SaveExamUseCase
 import com.uniflow.app.domain.usecase.organization.SaveTaskUseCase
 import com.uniflow.app.domain.usecase.organization.SetTaskDoneUseCase
+import com.uniflow.app.domain.usecase.dashboard.ObserveDashboardUseCase
 import com.uniflow.app.domain.usecase.organization.GetReminderNoticeUseCase
 import com.uniflow.app.domain.usecase.organization.ObserveRemindersEnabledUseCase
 import com.uniflow.app.domain.usecase.organization.ReminderSync
@@ -217,6 +218,9 @@ internal class CurriculumTestEnvironment(
     val deleteTask = DeleteTaskUseCase(organization, reminderSync)
     val saveExam = SaveExamUseCase(observePlan, organization, reminderSync, ids, clock)
     val deleteExam = DeleteExamUseCase(organization, reminderSync)
+
+    // Panel principal (#42)
+    val observeDashboard by lazy { ObserveDashboardUseCase(observeOrganization, observeSchedule) }
 
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {
         if (profiles.getProfile() == null) profiles.createProfile(StudentProfile("perfil", "Ana", now, now))
