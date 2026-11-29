@@ -1,6 +1,8 @@
 package com.uniflow.app.domain.usecase.organization
 
 import com.uniflow.app.domain.common.IdGenerator
+import com.uniflow.app.domain.common.ReminderTarget
+import com.uniflow.app.domain.model.ReminderOffset
 import com.uniflow.app.domain.model.Exam
 import com.uniflow.app.domain.model.Task
 import com.uniflow.app.domain.model.TaskPriority
@@ -29,6 +31,8 @@ import javax.inject.Inject
  * - Fecha y hora son opcionales; la hora solo tiene sentido con fecha.
  * - La asignatura es opcional y, si se indica, debe estar en el plan del programa.
  * - Tareas y exámenes nunca modifican el historial académico.
+ * - Un recordatorio por elemento, solo con fecha (#41). Guardar, completar o borrar mantiene al día
+ *   el aviso del sistema ([ReminderSync]).
  */
 
 data class TaskItem(
@@ -81,6 +85,9 @@ enum class OrganizationError {
 
     /** La asignatura no está en el plan del programa. */
     SUBJECT_NOT_IN_PLAN,
+
+    /** Recordatorio sin fecha. */
+    REMINDER_WITHOUT_DATE,
 }
 
 sealed interface OrganizationResult<out T> {
@@ -98,6 +105,7 @@ data class TaskInput(
     val dueDate: LocalDate? = null,
     val dueMinute: Int? = null,
     val priority: TaskPriority = TaskPriority.MEDIUM,
+    val reminder: ReminderOffset? = null,
 )
 
 data class ExamInput(
@@ -107,14 +115,16 @@ data class ExamInput(
     val startMinute: Int? = null,
     val location: String = "",
     val notes: String = "",
+    val reminder: ReminderOffset? = null,
 )
 
 /** Asignatura que se puede relacionar con una tarea o un examen. */
 data class OrganizationSubject(val subjectId: String, val name: String, val code: String?)
 
 internal object OrganizationValidator {
-    fun validate(title: String, date: LocalDate?, minute: Int?): Set<OrganizationError> = buildSet {
+    fun validate(title: String, date: LocalDate?, minute: Int?, reminder: ReminderOffset? = null): Set<OrganizationError> = buildSet {
         if (title.isBlank()) add(OrganizationError.TITLE_REQUIRED)
+        if (reminder != null && date == null) add(OrganizationError.REMINDER_WITHOUT_DATE)
         if (minute != null && date == null) add(OrganizationError.TIME_WITHOUT_DATE)
         if (minute != null && minute !in 0 until 24 * 60) add(OrganizationError.INVALID_TIME)
     }
@@ -197,12 +207,13 @@ private suspend fun ObserveCurriculumPlanUseCase.subjectError(programId: String,
 class SaveTaskUseCase @Inject constructor(
     private val observePlan: ObserveCurriculumPlanUseCase,
     private val repository: OrganizationRepository,
+    private val reminders: ReminderSync,
     private val idGenerator: IdGenerator,
     private val clock: Clock,
 ) {
     suspend operator fun invoke(programId: String, taskId: String?, input: TaskInput): OrganizationResult<String> {
         val existing = taskId?.let { id -> repository.getTask(id)?.takeIf { it.studentProgramId == programId } ?: return OrganizationResult.NotFound }
-        val errors = OrganizationValidator.validate(input.title, input.dueDate, input.dueMinute) +
+        val errors = OrganizationValidator.validate(input.title, input.dueDate, input.dueMinute, input.reminder) +
             listOfNotNull(observePlan.subjectError(programId, input.subjectId, existing?.subjectId))
         if (errors.isNotEmpty()) return OrganizationResult.Invalid(errors)
 
@@ -220,8 +231,10 @@ class SaveTaskUseCase @Inject constructor(
             completedAt = existing?.completedAt,
             createdAt = existing?.createdAt ?: now,
             updatedAt = now,
+            reminder = input.reminder,
         )
         if (existing == null) repository.createTask(task) else if (!repository.updateTask(task)) return OrganizationResult.NotFound
+        reminders.syncTask(task)
         return OrganizationResult.Success(task.id)
     }
 }
@@ -229,6 +242,7 @@ class SaveTaskUseCase @Inject constructor(
 /** Marca una tarea como completada o la devuelve a pendiente. */
 class SetTaskDoneUseCase @Inject constructor(
     private val repository: OrganizationRepository,
+    private val reminders: ReminderSync,
     private val clock: Clock,
 ) {
     suspend operator fun invoke(programId: String, taskId: String, done: Boolean): OrganizationResult<Unit> {
@@ -240,26 +254,35 @@ class SetTaskDoneUseCase @Inject constructor(
             completedAt = if (done) now else null,
             updatedAt = now,
         )
-        return if (repository.updateTask(updated)) OrganizationResult.Success(Unit) else OrganizationResult.NotFound
+        if (!repository.updateTask(updated)) return OrganizationResult.NotFound
+        // Completada: se cancela el aviso. Reabierta: vuelve a programarse si aún no pasó.
+        reminders.syncTask(updated)
+        return OrganizationResult.Success(Unit)
     }
 }
 
-class DeleteTaskUseCase @Inject constructor(private val repository: OrganizationRepository) {
+class DeleteTaskUseCase @Inject constructor(
+    private val repository: OrganizationRepository,
+    private val reminders: ReminderSync,
+) {
     suspend operator fun invoke(programId: String, taskId: String): OrganizationResult<Unit> {
         repository.getTask(taskId)?.takeIf { it.studentProgramId == programId } ?: return OrganizationResult.NotFound
-        return if (repository.deleteTask(taskId)) OrganizationResult.Success(Unit) else OrganizationResult.NotFound
+        if (!repository.deleteTask(taskId)) return OrganizationResult.NotFound
+        reminders.cancel(ReminderTarget(ReminderTarget.Kind.TASK, taskId))
+        return OrganizationResult.Success(Unit)
     }
 }
 
 class SaveExamUseCase @Inject constructor(
     private val observePlan: ObserveCurriculumPlanUseCase,
     private val repository: OrganizationRepository,
+    private val reminders: ReminderSync,
     private val idGenerator: IdGenerator,
     private val clock: Clock,
 ) {
     suspend operator fun invoke(programId: String, examId: String?, input: ExamInput): OrganizationResult<String> {
         val existing = examId?.let { id -> repository.getExam(id)?.takeIf { it.studentProgramId == programId } ?: return OrganizationResult.NotFound }
-        val errors = OrganizationValidator.validate(input.title, input.date, input.startMinute) +
+        val errors = OrganizationValidator.validate(input.title, input.date, input.startMinute, input.reminder) +
             listOfNotNull(observePlan.subjectError(programId, input.subjectId, existing?.subjectId))
         if (errors.isNotEmpty()) return OrganizationResult.Invalid(errors)
 
@@ -275,15 +298,22 @@ class SaveExamUseCase @Inject constructor(
             notes = input.notes.trim().ifEmpty { null },
             createdAt = existing?.createdAt ?: now,
             updatedAt = now,
+            reminder = input.reminder,
         )
         if (existing == null) repository.createExam(exam) else if (!repository.updateExam(exam)) return OrganizationResult.NotFound
+        reminders.syncExam(exam)
         return OrganizationResult.Success(exam.id)
     }
 }
 
-class DeleteExamUseCase @Inject constructor(private val repository: OrganizationRepository) {
+class DeleteExamUseCase @Inject constructor(
+    private val repository: OrganizationRepository,
+    private val reminders: ReminderSync,
+) {
     suspend operator fun invoke(programId: String, examId: String): OrganizationResult<Unit> {
         repository.getExam(examId)?.takeIf { it.studentProgramId == programId } ?: return OrganizationResult.NotFound
-        return if (repository.deleteExam(examId)) OrganizationResult.Success(Unit) else OrganizationResult.NotFound
+        if (!repository.deleteExam(examId)) return OrganizationResult.NotFound
+        reminders.cancel(ReminderTarget(ReminderTarget.Kind.EXAM, examId))
+        return OrganizationResult.Success(Unit)
     }
 }

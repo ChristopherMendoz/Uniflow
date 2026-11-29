@@ -5,6 +5,7 @@ import com.uniflow.app.data.local.organization.ExamEntity
 import com.uniflow.app.data.local.organization.OrganizationDao
 import com.uniflow.app.data.local.organization.TaskEntity
 import com.uniflow.app.domain.model.Exam
+import com.uniflow.app.domain.model.ReminderOffset
 import com.uniflow.app.domain.model.Task
 import com.uniflow.app.domain.model.TaskPriority
 import com.uniflow.app.domain.model.TaskStatus
@@ -25,6 +26,10 @@ class LocalOrganizationRepository @Inject constructor(
 
     override fun observeTasks(programId: String): Flow<List<Task>> =
         dao.observeTasks(programId).map { list -> list.map { it.toDomain() } }.flowOn(ioDispatcher)
+
+    override suspend fun getTasksWithReminder(): List<Task> = withContext(ioDispatcher) { dao.getTasksWithReminder().map { it.toDomain() } }
+
+    override suspend fun getExamsWithReminder(): List<Exam> = withContext(ioDispatcher) { dao.getExamsWithReminder().map { it.toDomain() } }
 
     override suspend fun getTask(id: String): Task? = withContext(ioDispatcher) { dao.getTask(id)?.toDomain() }
 
@@ -79,6 +84,7 @@ private fun TaskEntity.toDomain() = Task(
     completedAt = completedAt?.let(Instant::ofEpochMilli),
     createdAt = Instant.ofEpochMilli(createdAt),
     updatedAt = Instant.ofEpochMilli(updatedAt),
+    reminder = reminderMinutes?.let(ReminderOffset::fromMinutes),
 )
 
 private fun Task.toEntity() = TaskEntity(
@@ -94,6 +100,7 @@ private fun Task.toEntity() = TaskEntity(
     completedAt = completedAt?.toEpochMilli(),
     createdAt = createdAt.toEpochMilli(),
     updatedAt = updatedAt.toEpochMilli(),
+    reminderMinutes = reminder?.minutesBefore,
 )
 
 private fun ExamEntity.toDomain() = Exam(
@@ -107,6 +114,7 @@ private fun ExamEntity.toDomain() = Exam(
     notes = notes,
     createdAt = Instant.ofEpochMilli(createdAt),
     updatedAt = Instant.ofEpochMilli(updatedAt),
+    reminder = reminderMinutes?.let(ReminderOffset::fromMinutes),
 )
 
 private fun Exam.toEntity() = ExamEntity(
@@ -120,4 +128,5 @@ private fun Exam.toEntity() = ExamEntity(
     notes = notes,
     createdAt = createdAt.toEpochMilli(),
     updatedAt = updatedAt.toEpochMilli(),
+    reminderMinutes = reminder?.minutesBefore,
 )

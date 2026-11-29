@@ -20,4 +20,7 @@ interface UserPreferencesRepository {
      * @throws java.io.IOException si no se puede escribir; el cambio no se aplica.
      */
     suspend fun setActiveProgramId(programId: String?)
+
+    /** @throws java.io.IOException si no se puede escribir; el cambio no se aplica. */
+    suspend fun setRemindersEnabled(enabled: Boolean)
 }

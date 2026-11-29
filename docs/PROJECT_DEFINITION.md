@@ -616,7 +616,7 @@ Las siguientes decisiones deben cerrarse cuando exista información suficiente; 
 6. Estrategia final de OCR offline y tamaño del modelo integrado.
 7. ~~Reglas de cálculo de promedio y créditos para universidades con criterios diferentes.~~ **Resuelta (2026-11-25):** UniFlow no registra notas ni calcula promedios; el progreso se mide por asignaturas aprobadas. Tampoco maneja créditos (2026-11-25, #28). Ver `PRODUCT_SPEC.md` §5.3 y §6.8.
 8. Política de cifrado y recuperación de respaldos.
-9. Comportamiento exacto de notificaciones según versiones y permisos de Android.
+9. ~~Comportamiento exacto de notificaciones según versiones y permisos de Android.~~ **Resuelta (2026-11-28, #41):** WorkManager sin alarmas exactas, permiso `POST_NOTIFICATIONS` pedido al usarlo y tolerancia a que se niegue. Ver `ARCHITECTURE.md` §6.2.
 10. Si `CourseOffering` forma parte del primer alcance o se pospone. *(`GradeComponent` queda descartado con la decisión 7.)*
 
 Toda decisión que afecte el modelo de datos debe reflejarse también en `DATABASE_SCHEMA.md` y, cuando corresponda, en `ARCHITECTURE.md`.

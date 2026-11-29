@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import java.time.Instant
+import com.uniflow.app.domain.common.ReminderTarget
+import com.uniflow.app.domain.common.ReminderScheduler
 
 internal class FakeStudentProfileRepository(profile: StudentProfile? = null) : StudentProfileRepository {
     val profile = MutableStateFlow(profile)
@@ -92,5 +95,29 @@ internal class FakeUserPreferencesRepository(initial: UserPreferences = UserPref
     override suspend fun setActiveProgramId(programId: String?) {
         writeFailure?.let { throw it }
         state.value = state.value.copy(activeProgramId = programId)
+    }
+
+    override suspend fun setRemindersEnabled(enabled: Boolean) {
+        writeFailure?.let { throw it }
+        state.value = state.value.copy(remindersEnabled = enabled)
+    }
+}
+
+/** Planificador de recordatorios en memoria: registra qué está programado y para cuándo. */
+internal class FakeReminderScheduler : ReminderScheduler {
+    val scheduled = mutableMapOf<ReminderTarget, Instant>()
+    var cancelAllCount = 0
+
+    override fun schedule(target: ReminderTarget, at: Instant) {
+        scheduled[target] = at
+    }
+
+    override fun cancel(target: ReminderTarget) {
+        scheduled.remove(target)
+    }
+
+    override fun cancelAll() {
+        cancelAllCount++
+        scheduled.clear()
     }
 }
