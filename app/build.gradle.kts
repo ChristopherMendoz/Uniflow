@@ -88,6 +88,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
+    // PROTOTIPO #43 (no fusionar): solo en debug.
+    debugImplementation(libs.mlkit.text.recognition)
+    debugImplementation(libs.pdfium.android)
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
