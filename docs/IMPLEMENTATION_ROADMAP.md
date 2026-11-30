@@ -105,7 +105,7 @@ Implementar:
 - Estados académicos.
 - Historial de intentos con su resultado (sin calificaciones).
 - Retiros, reprobaciones y convalidaciones.
-- Historial de cambios relevante.
+- ~~Historial de cambios relevante.~~ Descartado (#31, 2026-11-30): el historial de intentos es el historial; las correcciones de un intento o una convalidación no se registran aparte.
 
 Aceptación:
 - Un segundo intento no elimina el primero.

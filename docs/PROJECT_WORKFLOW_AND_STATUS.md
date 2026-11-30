@@ -264,6 +264,7 @@ Por tanto:
   - #43 (decisión): PdfiumAndroidKt para PDF, ML Kit con modelo incluido y sin permisos de red para OCR, y parser propio para DOCX (`IMPORT_PIPELINE.md` §3.1 y §4). Falta verificar el OCR sin red en el dispositivo.
   - Validación de IDs de período únicos en todo el catálogo, para admitir varios planes de una misma carrera.
 - **Decisión de producto (2026-11-25):** UniFlow no registra calificaciones ni calcula promedios; cada intento guarda solo su resultado. Se descartan #23 y #30.
+- **Decisión de producto (2026-11-30):** las correcciones manuales de intentos y convalidaciones no se registran aparte; el historial de intentos es el historial. Se cierra #31 sin cambios de esquema.
 - **Esquema Room actual:** v20 (#122: valor `concurrent` para cursar a la vez, sin cambios de tablas). Historial y migraciones en `DATABASE_SCHEMA.md` §8.
 - **Validación:**
   - Cada PR se valida con `testDebugUnitTest`, `assembleDebug` y `lintDebug` desde un clon limpio y sin caché.
