@@ -758,6 +758,22 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion19A20_conservaLosRequisitosYAdmiteCursarALaVez() {
+        helper.createDatabase(TEST_DB, 19).apply {
+            // Sin claves foráneas activas: solo interesa que la fila sobreviva tal cual.
+            execSQL("INSERT INTO requirement_condition (id, group_id, kind, required_curriculum_subject_id) VALUES ('c1', 'g1', 'taken', 's1')")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 20, true, Migration19To20)
+
+        db.query("SELECT kind FROM requirement_condition WHERE id = 'c1'").use { it.moveToFirst(); assertEquals("taken", it.getString(0)) }
+        db.execSQL("INSERT INTO requirement_condition (id, group_id, kind, required_curriculum_subject_id) VALUES ('c2', 'g1', 'concurrent', 's2')")
+        db.query("SELECT COUNT(*) FROM requirement_condition").use { it.moveToFirst(); assertEquals(2, it.getInt(0)) }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(
