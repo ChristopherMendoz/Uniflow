@@ -178,8 +178,8 @@ Reglas:
 - `schemaVersion` es la versión Room de la base incluida, igual a su `PRAGMA user_version`.
 - `installationId` se genera una vez por instalación y solo identifica el origen; no contiene datos personales.
 - Campos desconocidos se ignoran, para que versiones posteriores puedan añadir información.
-- `encryption.type` es `none` en el formato 1. El cifrado opcional (#54) usará otro valor y sus parámetros, sin romper los respaldos existentes.
-- **Sin cifrar** (decisión del usuario, 2026-11-25): la app advierte que el archivo contiene sus datos académicos y que debe guardarse en un lugar de confianza.
+- `encryption.type` es `none` o, si el respaldo está protegido con contraseña, `aes-256-gcm` con sus parámetros (§7, #54). El formato sigue siendo el 1: una versión anterior de la app rechaza un respaldo cifrado con un aviso, sin tocar los datos.
+- **Cifrado opcional:** por defecto el respaldo no se cifra, y la app advierte que el archivo contiene los datos académicos y debe guardarse en un lugar de confianza. Al exportar se puede proteger con una contraseña (§7).
 
 ## 5. Consistencia del backup SQLite
 
@@ -219,14 +219,28 @@ No destruir los datos actuales antes de comprobar que el respaldo es válido. Un
 
 ## 7. Cifrado
 
-**No incluido en el formato 1** (decisión del usuario, 2026-11-25); queda para #54, opcional:
-- cifrado autenticado, por ejemplo AES-GCM;
-- derivación de clave desde contraseña mediante función adecuada y sal aleatoria;
-- almacenar parámetros de derivación en el manifiesto (`encryption`);
-- nunca guardar la contraseña en el backup;
-- no depender exclusivamente de Android Keystore para un backup que debe restaurarse en otro teléfono.
+Opcional, implementado en #54 (`data/backup/BackupCrypto.kt`). Solo con la plataforma (`javax.crypto`), sin Android Keystore, para que el respaldo se restaure en otro teléfono con la contraseña.
 
-Advertir que olvidar la contraseña puede impedir recuperar el backup. Hasta entonces, un respaldo con `encryption.type` distinto de `none` se rechaza como no compatible.
+- **Clave:** PBKDF2-HMAC-SHA256 de la contraseña, con una sal aleatoria de 16 bytes nueva en cada respaldo y 600 000 iteraciones; 256 bits. Al leer se aceptan entre 100 000 y 5 000 000 iteraciones; fuera de ese rango, el archivo se considera dañado.
+- **Archivos:** cada archivo del ZIP (la base y las preferencias) va cifrado con AES-256-GCM en bloques de 1 MiB, sin cargarlo entero en memoria.
+  - El archivo cifrado empieza con 8 bytes aleatorios. El nonce de cada bloque es esos 8 bytes más su número.
+  - Los datos asociados de cada bloque son la ruta del archivo, su número y si es el último. Así no se puede cambiar un bloque de archivo, reordenarlo ni recortar el final.
+  - El manifiesto no se cifra: lleva los parámetros para descifrar. Los `sha256` y tamaños de `files` son los del contenido descifrado.
+- **Manifiesto:**
+
+  ```json
+  "encryption": {
+    "type": "aes-256-gcm", "kdf": "pbkdf2-hmac-sha256", "iterations": 600000,
+    "salt": "base64", "check": "base64"
+  }
+  ```
+
+  `check` es una frase fija cifrada con la clave. Si no se descifra, la contraseña es incorrecta (`WRONG_PASSWORD`) y no el archivo dañado (`CORRUPT`). La contraseña nunca se guarda.
+- **Pantalla:**
+  - Al exportar, «Proteger con contraseña» pide la contraseña dos veces, con al menos 8 caracteres. Advierte que, si se olvida, el respaldo no se puede recuperar, porque UniFlow no la guarda.
+  - Al restaurar un respaldo cifrado, se pide la contraseña. Si es incorrecta, se vuelve a pedir y los datos actuales no cambian.
+  - La contraseña solo vive en memoria y se borra al terminar.
+- **Verificación:** como sin cifrar, el archivo exportado se vuelve a leer y descifrar completo antes de dar el respaldo por bueno.
 
 ## 8. Backup no es sincronización
 

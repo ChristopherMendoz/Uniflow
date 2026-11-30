@@ -40,8 +40,11 @@ enum class BackupProblem {
     /** Lo creó una versión más nueva de UniFlow: hay que actualizar la app. */
     NEWER_VERSION,
 
-    /** Está cifrado, y esta versión no admite cifrado. */
+    /** Está cifrado con un método que esta versión no conoce. */
     ENCRYPTED,
+
+    /** La contraseña no abre el respaldo cifrado (#54). Los datos actuales no cambian. */
+    WRONG_PASSWORD,
 
     /** No se pudo leer el archivo elegido. */
     UNREADABLE,
@@ -61,6 +64,19 @@ sealed interface BackupInspection {
     /** Validado y preparado: falta la confirmación del usuario. */
     data class Ready(val summary: BackupSummary) : BackupInspection
     data class Invalid(val problem: BackupProblem) : BackupInspection
+
+    /** Está cifrado (#54): hay que volver a inspeccionarlo con la contraseña. */
+    data object NeedsPassword : BackupInspection
+}
+
+/**
+ * Contraseña de un respaldo cifrado (#54). Se usa y se olvida: no se guarda en ningún sitio.
+ * Mínimo [MIN_LENGTH] caracteres.
+ */
+object BackupPassword {
+    const val MIN_LENGTH = 8
+
+    fun isValid(password: CharArray): Boolean = password.size >= MIN_LENGTH && password.any { !it.isWhitespace() }
 }
 
 /** Resultado de la última restauración, aplicada al arrancar. */

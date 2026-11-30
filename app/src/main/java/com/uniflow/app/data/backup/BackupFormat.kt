@@ -11,6 +11,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import javax.crypto.SecretKey
 
 /*
  * Formato 1 del respaldo (docs/CATALOG_AND_BACKUP.md §4.1). No renombrar campos ni rutas: los
@@ -57,8 +58,19 @@ internal data class BackupManifest(
 @Serializable
 internal data class BackupAppInfo(val versionName: String? = null, val versionCode: Long? = null)
 
+/**
+ * Cifrado del respaldo (§7, #54). `none`, o [BackupCrypto.TYPE] con la derivación de la clave
+ * ([kdf], [iterations], [salt] en Base64) y el comprobador de la contraseña ([check]). Nunca la
+ * contraseña.
+ */
 @Serializable
-internal data class BackupEncryption(val type: String = BackupFormat.ENCRYPTION_NONE)
+internal data class BackupEncryption(
+    val type: String = BackupFormat.ENCRYPTION_NONE,
+    val kdf: String? = null,
+    val iterations: Int? = null,
+    val salt: String? = null,
+    val check: String? = null,
+)
 
 @Serializable
 internal data class BackupFileEntry(val path: String, val size: Long, val sha256: String)
@@ -69,6 +81,9 @@ internal data class BackupPreferences(val activeProgramId: String? = null)
 
 /** Error de validación con su causa para el usuario. */
 internal class BackupFormatException(val problem: BackupProblem, message: String) : Exception(message)
+
+/** El respaldo está cifrado y no se dio contraseña: hay que pedirla. */
+internal class BackupPasswordRequiredException : Exception("Respaldo cifrado")
 
 internal fun File.sha256(): String = inputStream().use { input ->
     val digest = MessageDigest.getInstance("SHA-256")
@@ -81,18 +96,29 @@ internal fun File.sha256(): String = inputStream().use { input ->
     digest.digest().joinToString("") { "%02x".format(it) }
 }
 
-/** Escribe el ZIP con el manifiesto en primer lugar. [files]: ruta en el ZIP → archivo. */
-internal fun writeBackupZip(output: OutputStream, manifest: BackupManifest, files: Map<String, File>) {
+/**
+ * Escribe el ZIP con el manifiesto en primer lugar. [files]: ruta en el ZIP → archivo. Con [key],
+ * cada archivo se guarda cifrado (el manifiesto no: lleva los parámetros para descifrar).
+ */
+internal fun writeBackupZip(output: OutputStream, manifest: BackupManifest, files: Map<String, File>, key: SecretKey? = null) {
     ZipOutputStream(output.buffered()).use { zip ->
         zip.putNextEntry(ZipEntry(BackupFormat.MANIFEST))
         zip.write(BackupFormat.json.encodeToString(BackupManifest.serializer(), manifest).toByteArray())
         zip.closeEntry()
         files.forEach { (path, file) ->
             zip.putNextEntry(ZipEntry(path))
-            file.inputStream().use { it.copyTo(zip) }
+            if (key == null) file.inputStream().use { it.copyTo(zip) } else BackupCrypto.encrypt(file, NonClosing(zip), key, path)
             zip.closeEntry()
         }
     }
+}
+
+/** Escribe en el ZIP sin cerrarlo al terminar cada archivo. */
+private class NonClosing(private val target: OutputStream) : OutputStream() {
+    override fun write(b: Int) = target.write(b)
+    override fun write(b: ByteArray, off: Int, len: Int) = target.write(b, off, len)
+    override fun flush() = target.flush()
+    override fun close() = Unit
 }
 
 /** Copia [input] a [target] sin superar [limit] bytes. */
@@ -114,7 +140,7 @@ internal fun copyLimited(input: InputStream, target: File, limit: Long) {
  * Extrae las entradas conocidas de un ZIP de respaldo en [targetDir] y valida el manifiesto, los
  * tamaños y los hashes. Rechaza rutas peligrosas, entradas repetidas y archivos demasiado grandes.
  */
-internal fun readBackupZip(archive: File, targetDir: File): BackupManifest {
+internal fun readBackupZip(archive: File, targetDir: File, password: CharArray? = null): BackupManifest {
     val extracted = mutableMapOf<String, File>()
     var entries = 0
     var total = 0L
@@ -130,7 +156,8 @@ internal fun readBackupZip(archive: File, targetDir: File): BackupManifest {
                 }
                 if (entry.isDirectory || name !in BackupFormat.KNOWN_PATHS) continue
                 if (name in extracted) throw BackupFormatException(BackupProblem.CORRUPT, "Entrada repetida")
-                val limit = if (name == BackupFormat.DATABASE) BackupFormat.MAX_TOTAL_UNCOMPRESSED_BYTES - total else BackupFormat.MAX_SMALL_FILE_BYTES
+                // Cifrado, un archivo ocupa algo más (8 bytes y 16 por bloque de 1 MiB).
+                val limit = if (name == BackupFormat.DATABASE) BackupFormat.MAX_TOTAL_UNCOMPRESSED_BYTES - total else BackupFormat.MAX_SMALL_FILE_BYTES + 64
                 val target = File(targetDir, name.replace('/', '_'))
                 copyLimited(zip, target, limit)
                 total += target.length()
@@ -152,9 +179,22 @@ internal fun readBackupZip(archive: File, targetDir: File): BackupManifest {
     if (manifest.format != BackupFormat.FORMAT) throw BackupFormatException(BackupProblem.NOT_A_BACKUP, "Formato desconocido")
     if (manifest.formatVersion > BackupFormat.VERSION) throw BackupFormatException(BackupProblem.NEWER_VERSION, "Formato más nuevo")
     if (manifest.formatVersion < 1) throw BackupFormatException(BackupProblem.NOT_A_BACKUP, "Versión de formato no válida")
-    if (manifest.encryption.type != BackupFormat.ENCRYPTION_NONE) throw BackupFormatException(BackupProblem.ENCRYPTED, "Cifrado no admitido")
     if (manifest.files.none { it.path == BackupFormat.DATABASE }) throw BackupFormatException(BackupProblem.NOT_A_BACKUP, "Sin base de datos")
     if (manifest.files.map { it.path }.toSet().size != manifest.files.size) throw BackupFormatException(BackupProblem.CORRUPT, "Archivos repetidos")
+    when (manifest.encryption.type) {
+        BackupFormat.ENCRYPTION_NONE -> Unit
+        BackupCrypto.TYPE -> {
+            // Sin contraseña no se toca nada: se pide y se vuelve a leer.
+            if (password == null) throw BackupPasswordRequiredException()
+            val key = BackupCrypto.keyFor(manifest.encryption, password)
+            manifest.files.forEach { declared ->
+                val file = extracted[declared.path] ?: throw BackupFormatException(BackupProblem.CORRUPT, "Falta un archivo")
+                val limit = if (declared.path == BackupFormat.DATABASE) BackupFormat.MAX_TOTAL_UNCOMPRESSED_BYTES else BackupFormat.MAX_SMALL_FILE_BYTES
+                BackupCrypto.decryptInPlace(file, key, declared.path, limit)
+            }
+        }
+        else -> throw BackupFormatException(BackupProblem.ENCRYPTED, "Cifrado no admitido")
+    }
     manifest.files.forEach { declared ->
         val file = extracted[declared.path] ?: throw BackupFormatException(BackupProblem.CORRUPT, "Falta un archivo")
         if (file.length() != declared.size || !file.sha256().equals(declared.sha256, ignoreCase = true)) {

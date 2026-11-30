@@ -10,11 +10,17 @@ import kotlinx.coroutines.flow.Flow
 interface BackupRepository {
     fun observeStatus(): Flow<BackupStatus>
 
-    /** Exporta un respaldo a [destinationUri] y lo vuelve a leer para validarlo. */
-    suspend fun export(destinationUri: String): BackupExportResult
+    /**
+     * Exporta un respaldo a [destinationUri] y lo vuelve a leer para validarlo. Con [password], los
+     * archivos van cifrados (#54); la contraseña no se guarda.
+     */
+    suspend fun export(destinationUri: String, password: CharArray? = null): BackupExportResult
 
-    /** Valida un respaldo y lo prepara para restaurar, sin tocar los datos actuales. */
-    suspend fun inspect(sourceUri: String): BackupInspection
+    /**
+     * Valida un respaldo y lo prepara para restaurar, sin tocar los datos actuales. Si está
+     * cifrado y falta [password], devuelve [BackupInspection.NeedsPassword].
+     */
+    suspend fun inspect(sourceUri: String, password: CharArray? = null): BackupInspection
 
     /** Prepara la vuelta a los datos anteriores a la última restauración. */
     suspend fun inspectUndo(): BackupInspection
