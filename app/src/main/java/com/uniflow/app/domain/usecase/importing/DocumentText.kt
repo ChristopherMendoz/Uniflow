@@ -20,6 +20,8 @@ data class PageText(
     val useful: Boolean,
     val fromOcr: Boolean = false,
     val lowQuality: Boolean = false,
+    /** Malla en diagrama reconocida en la imagen de la página (recuadros y flechas); `null` si no lo es. */
+    val diagram: CurriculumDiagram? = null,
 )
 
 /**

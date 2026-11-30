@@ -88,6 +88,8 @@ object CurriculumInterpreter {
     )
 
     fun interpret(documentName: String, text: DocumentText): ExtractionResult {
+        // Una malla en diagrama (recuadros y flechas) se interpreta por su forma, no por el texto.
+        if (text.pages.any { it.diagram != null }) return interpretDiagrams(documentName, text)
         val periods = mutableListOf<PeriodDraft>()
         val unassigned = mutableListOf<SubjectDraft>()
         val warnings = mutableListOf<ExtractionWarning>()
@@ -153,6 +155,16 @@ object CurriculumInterpreter {
         }
         val extracted = ExtractedCurriculum(curriculumName, extractedPeriods, unassigned.map { resolved.getValue(it.key) })
 
+        // Mucho texto sin reconocer después de los títulos: probablemente el formato no es el esperado.
+        if (candidateLines >= LOW_QUALITY_MIN_LINES && (recognizedLines - periods.size) * 2 < candidateLines) {
+            warnings += ExtractionWarning(ExtractionWarningCode.LOW_QUALITY_TEXT)
+        }
+        return finish(documentName, text, extracted, warnings)
+    }
+
+    /** Validación, calidad del OCR y extracción parcial: comunes al texto y a los diagramas. */
+    private fun finish(documentName: String, text: DocumentText, extracted: ExtractedCurriculum, found: List<ExtractionWarning>): ExtractionResult {
+        val warnings = found.toMutableList()
         warnings += validate(extracted)
         // OCR poco fiable (#47): todo lo que salió de esas páginas se revisa, aunque el formato encajara.
         val lowQualityPages = text.lowQualityPages.toSet()
@@ -160,10 +172,6 @@ object CurriculumInterpreter {
         val curriculum = if (lowQualityPages.isEmpty()) extracted else markForReview(extracted, lowQualityPages)
         val partial = text.truncated || text.pagesNeedingOcr.isNotEmpty()
         if (partial) warnings += ExtractionWarning(ExtractionWarningCode.PARTIAL_EXTRACTION)
-        // Mucho texto sin reconocer después de los títulos: probablemente el formato no es el esperado.
-        if (candidateLines >= LOW_QUALITY_MIN_LINES && (recognizedLines - periods.size) * 2 < candidateLines) {
-            warnings += ExtractionWarning(ExtractionWarningCode.LOW_QUALITY_TEXT)
-        }
         return ExtractionResult(
             documentName = documentName,
             detectedLanguage = "es",
@@ -172,6 +180,84 @@ object CurriculumInterpreter {
             warnings = warnings.distinct(),
             isPartial = partial,
         )
+    }
+
+    // ---- Mallas en diagrama ----
+
+    /**
+     * Cada columna es un período y cada recuadro una asignatura (sin código); las flechas son
+     * requisitos (todos deben cumplirse: un solo grupo). Si una malla ocupa varias páginas, los
+     * períodos con el mismo número se unen.
+     */
+    private fun interpretDiagrams(documentName: String, text: DocumentText): ExtractionResult {
+        val warnings = mutableListOf<ExtractionWarning>()
+        val periods = sortedMapOf<Int, MutableList<ExtractedSubject>>()
+        val periodNames = mutableMapOf<Int, Pair<String, PeriodType?>>()
+        val periodSources = mutableMapOf<Int, SourceRef>()
+        val fromHeaders = mutableMapOf<Int, Boolean>()
+        val unassigned = mutableListOf<ExtractedSubject>()
+        var title: Pair<String, Int>? = null
+        var counter = 0
+
+        for (page in text.pages) {
+            val diagram = page.diagram ?: continue
+            if (title == null) diagram.title?.let { title = it to page.number }
+            if (diagram.unresolvedLinks > 0) warnings += ExtractionWarning(ExtractionWarningCode.UNREADABLE_LINK, page = page.number)
+            // Claves únicas en todo el borrador, aunque haya varias páginas.
+            val keys = diagram.subjects.associate { it.key to "s${++counter}" }
+            val names = diagram.subjects.associate { it.key to it.name }
+            for (subject in diagram.subjects) {
+                val source = SourceRef(page.number, subject.name.take(SOURCE_MAX))
+                val requirements = diagram.links.filter { it.to == subject.key }.map { link ->
+                    val required = names.getValue(link.from)
+                    ExtractedRequirement(
+                        kind = link.kind,
+                        group = 1,
+                        reference = ExtractedField(required, if (link.certain) FieldConfidence.HIGH else FieldConfidence.LOW, SourceRef(page.number, required.take(SOURCE_MAX)), needsReview = !link.certain),
+                        resolvedSubjectKey = keys.getValue(link.from),
+                    )
+                }
+                val extracted = ExtractedSubject(
+                    key = keys.getValue(subject.key),
+                    // Las mallas en diagrama no suelen tener códigos: su ausencia no es un dato dudoso.
+                    code = ExtractedField(null, null, null, needsReview = false),
+                    name = ExtractedField(
+                        subject.name,
+                        if (subject.lowConfidence) FieldConfidence.LOW else FieldConfidence.MEDIUM,
+                        source,
+                        needsReview = subject.lowConfidence,
+                    ),
+                    requirements = requirements,
+                )
+                val column = subject.column
+                if (column == null) {
+                    unassigned += extracted
+                } else {
+                    periods.getOrPut(column) { mutableListOf() } += extracted
+                    val header = diagram.columns.first { it.sequence == column }
+                    periodNames.putIfAbsent(column, header.label to header.type)
+                    periodSources.putIfAbsent(column, SourceRef(page.number, header.label.take(SOURCE_MAX)))
+                    fromHeaders.putIfAbsent(column, diagram.columnsFromHeaders)
+                }
+            }
+        }
+
+        val extractedPeriods = periods.entries.mapIndexed { index, (sequence, subjects) ->
+            val (label, type) = periodNames.getValue(sequence)
+            val headed = fromHeaders.getValue(sequence)
+            // «I» a secas no dice si es semestre, cuatrimestre…: se nombra «Período I» y el tipo queda sin reconocer.
+            val name = if (type != null) label else "Período $label"
+            ExtractedPeriod(
+                key = "p${index + 1}",
+                name = ExtractedField(name, FieldConfidence.MEDIUM, periodSources.getValue(sequence), needsReview = false),
+                sequence = ExtractedField(sequence, if (headed) FieldConfidence.HIGH else FieldConfidence.LOW, periodSources.getValue(sequence), needsReview = !headed),
+                subjects = subjects,
+                periodType = type,
+            )
+        }
+        val curriculumName = title?.let { (line, page) -> ExtractedField(line, FieldConfidence.MEDIUM, SourceRef(page, line.take(SOURCE_MAX)), needsReview = false) }
+            ?: ExtractedField(documentName.substringBeforeLast('.').ifBlank { null }, FieldConfidence.LOW, null, needsReview = true)
+        return finish(documentName, text, ExtractedCurriculum(curriculumName, extractedPeriods, unassigned), warnings)
     }
 
     // ---- Calidad del OCR ----
@@ -196,6 +282,9 @@ object CurriculumInterpreter {
     // ---- Encabezados de período ----
 
     /** (nombre, secuencia, tipo) si la línea es un encabezado de período. */
+    /** Encabezado de período en un texto suelto (columnas de una malla en diagrama). */
+    internal fun periodHeading(text: String): Triple<String, Int?, PeriodType>? = header(text.trim(), listOf(text.trim()))
+
     private fun header(line: String, cells: List<String>): Triple<String, Int?, PeriodType>? {
         // En una tabla, solo cuenta si las demás celdas están vacías (fila que hace de título).
         val candidate = if (cells.size > 1) cells.filter { it.isNotBlank() }.singleOrNull() ?: return null else line
@@ -210,7 +299,7 @@ object CurriculumInterpreter {
         return Triple(candidate.trimEnd(':').trim(), sequence, PERIOD_WORDS.getValue(word))
     }
 
-    private fun sequenceOf(token: String): Int? = token.toIntOrNull()?.takeIf { it in 1..30 }
+    internal fun sequenceOf(token: String): Int? = token.toIntOrNull()?.takeIf { it in 1..30 }
         ?: ORDINALS[token]
         ?: roman(token)
 
@@ -413,7 +502,7 @@ object CurriculumInterpreter {
             listOf("plan de estudio", "pensum", "total", "credito", "horas", "pagina", "facultad", "universidad").none { it in plain }
     }
 
-    private fun looksLikeTitle(line: String): Boolean {
+    internal fun looksLikeTitle(line: String): Boolean {
         val plain = plain(line)
         return line.length <= TITLE_MAX && hasLetters(line) && !CODE.containsMatchIn(line) &&
             listOf("plan de estudio", "pensum", "malla", "carrera", "ingenieria", "licenciatura", "programa").any { it in plain }

@@ -273,6 +273,7 @@ private fun warningText(code: ExtractionWarningCode, count: Int): String = when 
     ExtractionWarningCode.LOW_QUALITY_TEXT -> stringResource(R.string.import_warning_low_quality)
     ExtractionWarningCode.MISALIGNED_TABLE -> stringResource(R.string.import_warning_misaligned)
     ExtractionWarningCode.PARTIAL_EXTRACTION -> stringResource(R.string.import_warning_partial)
+    ExtractionWarningCode.UNREADABLE_LINK -> stringResource(R.string.import_warning_unreadable_link)
 }
 
 private const val PREVIEW_PERIODS = 8

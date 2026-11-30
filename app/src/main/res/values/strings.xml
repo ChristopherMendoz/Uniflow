@@ -897,6 +897,7 @@
         <item quantity="one">%d asignatura está en un ciclo de requisitos.</item>
         <item quantity="other">%d asignaturas están en un ciclo de requisitos.</item>
     </plurals>
+    <string name="import_warning_unreadable_link">Algunas flechas del diagrama no se pudieron seguir: revisa los requisitos.</string>
     <string name="import_warning_low_quality">Gran parte del texto no se pudo interpretar: revisa el resultado con cuidado.</string>
     <string name="import_warning_misaligned">Algunas filas de tabla no tienen las mismas columnas que sus títulos.</string>
     <string name="import_warning_partial">La lectura fue parcial: hay páginas sin texto o el documento es muy largo.</string>

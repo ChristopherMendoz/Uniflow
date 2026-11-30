@@ -108,7 +108,35 @@ Implementado (#47):
 - **Orden de lectura:** filas de arriba abajo y de izquierda a derecha. Dos líneas a la misma altura se unen con dos espacios (como celdas) solo si las separan como mucho 4 alturas de línea; más lejos son columnas distintas de un diagrama y no se mezclan.
 - **Baja calidad:** una página con confianza media (ponderada por letras) menor que 0,6 se marca como `lowQuality`. Todo lo que el intérprete saca de ella queda con confianza baja y `needsReview`, más la advertencia `LOW_QUALITY_TEXT` con su página.
 - **Errores:** si el motor no está disponible, una imagen falla con `OCR_UNAVAILABLE`. Un PDF conserva su texto digital y solo falla si no tenía ninguno.
-- **Limitación:** las mallas en forma de diagrama (cuadros por columna unidos por flechas) dan los nombres, pero no los períodos ni los requisitos. Interpretarlas sería un trabajo aparte.
+- **Mallas en diagrama:** ver §4.1.
+
+### 4.1 Mallas curriculares en diagrama
+
+Muchas mallas son un diagrama: cada asignatura es un recuadro, cada columna un período y los requisitos son flechas entre recuadros. Se leen de la imagen de la página (`DiagramReader`, dominio puro) junto con las líneas del OCR, y el intérprete las convierte en el borrador.
+
+- **Cuándo:** en toda página que pasa por OCR. En un PDF digital, también se reconocen sus páginas si el texto no forma un pensum (menos de 6 asignaturas), porque el diagrama solo se entiende viendo la página. Hacen falta al menos 6 recuadros con nombre.
+- **Escala:** la imagen se escala para que la tinta del texto mida unos 10,5 px, medida en los píxeles de las líneas del OCR y no en sus cajas. Con una malla real, el resultado es estable entre −10 % y +10 % de esa escala.
+- **Colores:** cada píxel se clasifica como fondo, oscuro, gris o uno de 12 tonos.
+  - El brillo del papel se estima de la propia imagen (percentil 75), así que una foto con sombra o papel gris también funciona.
+  - Por debajo del brillo del papel, el color también cuenta por saturación.
+- **Recuadros:** dos tramos horizontales del mismo color y ancho, unidos por verticales en sus extremos. Se descartan los que quedan dentro de otro.
+- **Columnas:** sus números salen de una fila de encabezados (I, II, 3, «Semestre 4»…; el OCR puede leer la I como l o |). Sin encabezados, los recuadros se agrupan por posición y la secuencia queda para revisar. Un período sin tipo reconocible se llama «Período I».
+- **Flechas:**
+  - **Tramos:** rachas horizontales y verticales finas, de hasta 6 px de grosor. Admiten huecos de hasta 9 px, así que también cuentan las líneas punteadas.
+  - **Uniones:** dos tramos del mismo color se unen solo por sus extremos (esquinas y derivaciones), nunca por un cruce. Antes, se reúnen los trozos de una línea cortada al cruzar otra.
+  - **Contactos con los recuadros:** son puntos del borde de los que sale una línea que se aleja, o que arranca pegada al borde. Una línea que pasa paralela al borde no cuenta.
+  - **Dirección:** la punta se estrecha junto al borde y se ensancha hacia ambos lados; una esquina se ensancha hacia uno solo. Los recuadros con punta son los destinos y el resto, los orígenes.
+- **Tipo de requisito:** lo dice la leyenda de la malla, no el color. Junto a cada entrada («Prerrequisito», «Precedencia», «Correquisito»…) se busca la muestra de trazo y se toman su color y si es punteada. Si la muestra cae en el tono vecino, se acepta. Prerrequisito es «haber aprobado»; precedencia y correquisito son «haber cursado» (decisión del usuario).
+  - Sin leyenda, un único tipo de flecha se toma como prerrequisito.
+  - Con varios tipos y sin leyenda, se marcan para revisar.
+- **Dudas:** se marcan para revisar:
+  - una flecha con varios orígenes y varios destinos en el mismo trazo;
+  - una flecha hacia atrás o dentro de la misma columna;
+  - lo que sale de una página de OCR poco fiable.
+
+  Las flechas que tocan un recuadro pero no se pueden seguir hasta otro dan la advertencia `UNREADABLE_LINK`.
+- **Resultado medido** con una malla real de 56 asignaturas y 47 flechas (31 prerrequisitos y 16 precedencias) por el mismo camino que la app: renderizar, medir la tinta, escalar y leer. Se hizo a dos resoluciones, con papel blanco y con papel gris sombreado. En todos los casos se reconocieron las 10 columnas y las 56 asignaturas, 46 flechas con su tipo correcto y 2 sin seguir. No hubo ninguna flecha equivocada.
+- **Limitaciones:** no se leen las mallas con los períodos en filas, ni las flechas diagonales o curvas. Una foto girada se reconoce como texto, pero no como diagrama.
 - No declarar offline un flujo que dependa de descargar el modelo en el momento de uso.
 
 ## 5. Contrato de extracción común

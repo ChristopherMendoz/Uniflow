@@ -162,6 +162,9 @@ enum class ExtractionWarningCode {
     LOW_QUALITY_TEXT,
     MISALIGNED_TABLE,
     PARTIAL_EXTRACTION,
+
+    /** Malla en diagrama: una flecha toca un recuadro pero no se pudo seguir hasta el otro. */
+    UNREADABLE_LINK,
 }
 
 /** Resumen de una importación para listarla. */
