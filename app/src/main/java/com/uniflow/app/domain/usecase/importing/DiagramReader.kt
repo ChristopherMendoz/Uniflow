@@ -375,7 +375,9 @@ object DiagramReader {
             val y1 = top.p0
             val y2 = bottom.p1
             val sides = verticalByClass[top.k].orEmpty()
-            fun side(x: Int) = sides.any { abs(it.center - x) <= px.edgeTolerance && it.a <= y1 + 12 * px.s && it.b >= y2 - 12 * px.s }
+            // El lado puede faltar en las esquinas (p. ej. tapado por el cuadrito de créditos).
+            val corner = maxOf(12 * px.s, (y2 - y1) / 8)
+            fun side(x: Int) = sides.any { abs(it.center - x) <= px.edgeTolerance && it.a <= y1 + corner && it.b >= y2 - corner }
             if (side(left) && side(right)) found += FoundBox(DiagramBox(left, y1, right, y2), top.k, tall = dy > px.boxMaxHeight)
         }
         val unique = mutableListOf<FoundBox>()
