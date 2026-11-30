@@ -522,6 +522,7 @@ Todas las columnas FK llevan índice (los `UNIQUE` compuestos cubren su primera 
 | Escala de notas, nota mínima de aprobación y promedio | **No se modelan** | Decidido (2026-11-25): UniFlow registra el resultado de cada intento, no su nota. Una condición `passed` se cumple con un intento aprobado |
 | Si un retiro cuenta como "cursada" para un correquisito | **No cuenta** | Decidido (2026-11-25): cuenta cualquier intento terminado como aprobado, exonerado o reprobado en un período anterior; un retiro o un intento en curso no. Una repetición posterior no lo invalida (PRODUCT_SPEC §6.6) |
 | Tabla genérica de historial de cambios | **No se crea** | La trazabilidad la dan las versiones, las copias personales (`derived_from_*`) y el historial de intentos. Sin auditoría genérica, que podría registrar datos personales innecesarios |
+| Registro de correcciones manuales (editar o borrar un intento o una convalidación) | **No se registran** | Decidido por el usuario (2026-11-30, #31). Cada intento ya es un registro aparte y un segundo intento nunca borra el primero; una corrección es del propio estudiante y sustituye el dato equivocado. Sin tabla nueva ni cambio de esquema |
 | Formato y versionado del JSON temporal de importación | M7 (`IMPORT_PIPELINE.md`) | Los datos importados no se escriben en estas tablas hasta su confirmación |
 
 ## 8. Esquema implementado
