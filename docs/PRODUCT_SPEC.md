@@ -202,7 +202,12 @@ El flujo debe extraer, interpretar, validar y presentar los resultados para revi
 
      Basta con **cualquier intento anterior**, también uno reprobado. Volver a inscribir la asignatura requerida más adelante, incluso en el mismo período que la objetivo, no invalida el correquisito ya cumplido. Ejemplo: se cursa Programación y se reprueba. Un período después se puede inscribir Analítica junto con Programación (repetida): el correquisito se cumple por el intento anterior. Un **retiro** no cuenta como cursada, ni un intento todavía en curso.
 
-   Una misma alternativa puede combinar ambos tipos (por ejemplo, haber aprobado A y haber cursado B). Diseño en `DATABASE_SCHEMA.md` §7.
+   - **Cursar a la vez** (#122): la asignatura requerida se lleva **en el mismo período** que la objetivo, o ya se cursó antes (cualquier intento terminado, como un correquisito). Algunas mallas lo marcan entre asignaturas del mismo semestre que no se pueden inscribir por separado (suele ser mutuo: A con B y B con A). Si se reprueba solo una, al repetirla no hace falta llevar la otra de nuevo (decisión del usuario).
+     - **Elegibilidad:** si ninguna está cursada, ambas aparecen **disponibles juntas** («llévala en el mismo período que…»), siempre que la otra también pueda cursarse; si la otra está bloqueada, esta también.
+     - **Planificación:** solo se añade con su pareja elegida a la vez o ya planificada en ese período; si después se separan, la que queda muestra un aviso. La estimación de graduación las coloca juntas.
+     - Cursar a la vez puede ser mutuo sin formar un ciclo; sí es un ciclo combinarlo con una condición de «antes» entre las mismas asignaturas (A se cursa con B, pero B exige haber aprobado A).
+
+   Una misma alternativa puede combinar varios tipos (por ejemplo, haber aprobado A y haber cursado B). Diseño en `DATABASE_SCHEMA.md` §7.
 7. Una regla incumplida debe generar una explicación; no debe bloquear universalmente toda planificación.
 
    **Elegibilidad (#29).** El motor de requisitos clasifica cada asignatura del plan como:
