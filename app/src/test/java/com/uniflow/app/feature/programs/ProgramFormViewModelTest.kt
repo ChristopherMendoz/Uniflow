@@ -6,6 +6,7 @@ import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProfile
 import com.uniflow.app.domain.model.StudyMode
 import com.uniflow.app.domain.usecase.program.CreateStudentProgramUseCase
+import com.uniflow.app.domain.usecase.program.DeleteStudentProgramUseCase
 import com.uniflow.app.domain.usecase.program.GetStudentProgramUseCase
 import com.uniflow.app.domain.usecase.program.ProgramInput
 import com.uniflow.app.domain.usecase.program.SetStudentProgramStatusUseCase
@@ -41,13 +42,15 @@ class ProgramFormViewModelTest {
     private val programs = FakeStudentProgramRepository()
     private var nextId = 0
     private val clock = Clock.systemUTC()
-    private val create = CreateStudentProgramUseCase(profiles, programs, FakeUserPreferencesRepository(), { "prog-${++nextId}" }, clock)
+    private val preferences = FakeUserPreferencesRepository()
+    private val create = CreateStudentProgramUseCase(profiles, programs, preferences, { "prog-${++nextId}" }, clock)
 
     private fun viewModel(programId: String? = null, handle: SavedStateHandle = handleFor(programId)) = ProgramFormViewModel(
         GetStudentProgramUseCase(programs),
         create,
         UpdateStudentProgramUseCase(programs, clock),
         SetStudentProgramStatusUseCase(programs, clock),
+        DeleteStudentProgramUseCase(programs, preferences),
         handle,
     )
 
@@ -232,6 +235,47 @@ class ProgramFormViewModelTest {
         assertEquals(ProgramStatus.ARCHIVED, program?.status)
         assertEquals("Ingeniería", program?.customProgramName)
         assertEquals(LocalDate.of(2024, 3, 1), program?.startDate)
+    }
+
+    // ---- Eliminación ----
+
+    @Test
+    fun eliminar_programaSinPensum_loBorraYOlvidaLaSeleccion() = runTest {
+        create(ProgramInput("Creado por error", StudyMode.DAY))
+        preferences.setActiveProgramId("prog-1")
+        val vm = viewModel("prog-1")
+        assertTrue("Sin pensum se ofrece eliminar", vm.uiState.value.canDelete)
+
+        vm.onDelete()
+
+        assertEquals(ProgramFormOutcome.DELETED, vm.uiState.value.outcome)
+        assertTrue(programs.programs.value.isEmpty())
+        assertNull(preferences.state.value.activeProgramId)
+    }
+
+    @Test
+    fun eliminar_conPensum_noSeOfrece() = runTest {
+        create(ProgramInput("Ingeniería", StudyMode.DAY))
+        programs.withCurriculum += "prog-1"
+        val vm = viewModel("prog-1")
+
+        assertFalse(vm.uiState.value.canDelete)
+        vm.onDelete()
+        assertNull(vm.uiState.value.outcome)
+        assertEquals(1, programs.programs.value.size)
+    }
+
+    @Test
+    fun eliminar_conOtrosDatos_seExplicaYNoBorraNada() = runTest {
+        create(ProgramInput("Ingeniería", StudyMode.DAY))
+        programs.withData += "prog-1"
+        val vm = viewModel("prog-1")
+
+        vm.onDelete()
+
+        assertNull(vm.uiState.value.outcome)
+        assertEquals(ProgramFormFailure.DELETE_HAS_DATA, vm.uiState.value.failure)
+        assertEquals(1, programs.programs.value.size)
     }
 
     @Test

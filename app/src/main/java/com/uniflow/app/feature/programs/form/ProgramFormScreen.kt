@@ -54,6 +54,7 @@ import com.uniflow.app.core.designsystem.component.DateRow
 import com.uniflow.app.core.designsystem.component.EmptyState
 import com.uniflow.app.core.designsystem.component.ErrorState
 import com.uniflow.app.core.designsystem.component.LoadingState
+import com.uniflow.app.core.designsystem.component.DestructiveButton
 import com.uniflow.app.core.designsystem.component.PrimaryButton
 import com.uniflow.app.core.designsystem.component.SecondaryButton
 import com.uniflow.app.core.designsystem.component.StateAction
@@ -72,6 +73,7 @@ data class ProgramFormActions(
     val onExpectedEndDateChange: (LocalDate?) -> Unit = {},
     val onSave: () -> Unit = {},
     val onArchive: () -> Unit = {},
+    val onDelete: () -> Unit = {},
     val onRetryLoad: () -> Unit = {},
 )
 
@@ -96,6 +98,7 @@ fun ProgramFormScreen(
             onExpectedEndDateChange = viewModel::onExpectedEndDateChange,
             onSave = viewModel::onSave,
             onArchive = viewModel::onArchive,
+            onDelete = viewModel::onDelete,
             onRetryLoad = viewModel::retryLoad,
         ),
     )
@@ -113,6 +116,7 @@ fun ProgramFormContent(
 ) {
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
     var showArchiveDialog by rememberSaveable { mutableStateOf(false) }
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var editingDate by rememberSaveable { mutableStateOf<DateField?>(null) }
 
     // Atrás (gesto, botón del sistema o flecha) nunca descarta cambios sin confirmación.
@@ -155,6 +159,7 @@ fun ProgramFormContent(
                 actions = actions,
                 onPickDate = { editingDate = it },
                 onArchiveRequest = { showArchiveDialog = true },
+                onDeleteRequest = { showDeleteDialog = true },
                 modifier = contentModifier,
             )
         }
@@ -190,6 +195,21 @@ fun ProgramFormContent(
         )
     }
 
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text(stringResource(R.string.program_form_delete_dialog_title)) },
+            text = { Text(stringResource(R.string.program_form_delete_dialog_message)) },
+            confirmButton = {
+                TextButton(onClick = { showDeleteDialog = false; actions.onDelete() }) {
+                    Text(stringResource(R.string.program_form_delete_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) { Text(stringResource(R.string.dialog_cancel)) }
+            },
+        )
+    }
     if (showArchiveDialog) {
         AlertDialog(
             onDismissRequest = { showArchiveDialog = false },
@@ -220,6 +240,7 @@ private fun ProgramFormFieldsSection(
     actions: ProgramFormActions,
     onPickDate: (DateField) -> Unit,
     onArchiveRequest: () -> Unit,
+    onDeleteRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = UniFlowTheme.spacing
@@ -305,6 +326,8 @@ private fun ProgramFormFieldsSection(
                         when (it) {
                             ProgramFormFailure.SAVE -> R.string.program_form_save_failed
                             ProgramFormFailure.ARCHIVE -> R.string.program_form_archive_failed
+                            ProgramFormFailure.DELETE -> R.string.program_form_delete_failed
+                            ProgramFormFailure.DELETE_HAS_DATA -> R.string.program_form_delete_has_data
                         },
                     ),
                 )
@@ -320,6 +343,15 @@ private fun ProgramFormFieldsSection(
                 SecondaryButton(
                     text = stringResource(R.string.program_form_archive),
                     onClick = onArchiveRequest,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            // Solo sin pensum (archivado o no): uno con datos se archiva, no se borra.
+            if (state.isEdit && state.canDelete) {
+                DestructiveButton(
+                    text = stringResource(R.string.program_form_delete),
+                    onClick = onDeleteRequest,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
                 )

@@ -1,10 +1,12 @@
 package com.uniflow.app.data.repository
 
+import android.database.sqlite.SQLiteConstraintException
 import com.uniflow.app.core.common.dispatcher.IoDispatcher
 import com.uniflow.app.data.local.program.StudentProgramDao
 import com.uniflow.app.data.mapper.dbValue
 import com.uniflow.app.data.mapper.toDomain
 import com.uniflow.app.data.mapper.toEntity
+import com.uniflow.app.domain.common.DeleteOutcome
 import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.repository.StudentProgramRepository
@@ -35,5 +37,15 @@ class LocalStudentProgramRepository @Inject constructor(
 
     override suspend fun updateProgram(program: StudentProgram): Boolean = withContext(ioDispatcher) {
         dao.update(program.toEntity()) > 0
+    }
+
+    override suspend fun hasCurriculum(id: String): Boolean = withContext(ioDispatcher) { dao.hasCurriculum(id) }
+
+    override suspend fun deleteProgram(id: String): DeleteOutcome = withContext(ioDispatcher) {
+        try {
+            if (dao.delete(id) > 0) DeleteOutcome.DELETED else DeleteOutcome.NOT_FOUND
+        } catch (e: SQLiteConstraintException) {
+            DeleteOutcome.BLOCKED
+        }
     }
 }

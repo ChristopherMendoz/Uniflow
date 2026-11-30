@@ -8,7 +8,9 @@ import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.model.StudyMode
 import com.uniflow.app.domain.usecase.program.CreateStudentProgramUseCase
+import com.uniflow.app.domain.usecase.program.DeleteStudentProgramUseCase
 import com.uniflow.app.domain.usecase.program.GetStudentProgramUseCase
+import com.uniflow.app.domain.usecase.program.ProgramDeleteResult
 import com.uniflow.app.domain.usecase.program.ProgramInput
 import com.uniflow.app.domain.usecase.program.ProgramResult
 import com.uniflow.app.domain.usecase.program.ProgramValidationError
@@ -37,9 +39,16 @@ data class ProgramFormFields(
 
 enum class ProgramFormLoad { LOADING, READY, NOT_FOUND, ERROR }
 
-enum class ProgramFormFailure { SAVE, ARCHIVE }
+enum class ProgramFormFailure {
+    SAVE,
+    ARCHIVE,
+    DELETE,
 
-enum class ProgramFormOutcome { SAVED, ARCHIVED }
+    /** No se borra: tiene otros datos (períodos, tareas…); se puede archivar. */
+    DELETE_HAS_DATA,
+}
+
+enum class ProgramFormOutcome { SAVED, ARCHIVED, DELETED }
 
 data class ProgramFormUiState(
     val isEdit: Boolean,
@@ -49,6 +58,8 @@ data class ProgramFormUiState(
     val studyModeRequired: Boolean = false,
     val endDateBeforeStart: Boolean = false,
     val isArchived: Boolean = false,
+    /** Sin pensum: se ofrece eliminarlo (p. ej. creado por error). */
+    val canDelete: Boolean = false,
     val isSaving: Boolean = false,
     val failure: ProgramFormFailure? = null,
     val hasUnsavedChanges: Boolean = false,
@@ -66,6 +77,7 @@ class ProgramFormViewModel @Inject constructor(
     private val createProgram: CreateStudentProgramUseCase,
     private val updateProgram: UpdateStudentProgramUseCase,
     private val setProgramStatus: SetStudentProgramStatusUseCase,
+    private val deleteProgram: DeleteStudentProgramUseCase,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -145,6 +157,31 @@ class ProgramFormViewModel @Inject constructor(
         runOperation(ProgramFormFailure.ARCHIVE, ProgramFormOutcome.ARCHIVED) { setProgramStatus.archive(id) }
     }
 
+    fun onDelete() {
+        val state = _uiState.value
+        val id = programId ?: return
+        if (state.load != ProgramFormLoad.READY || !state.canDelete || state.isSaving || state.outcome != null) return
+        _uiState.update { it.copy(isSaving = true, failure = null) }
+        viewModelScope.launch {
+            val result = try {
+                deleteProgram(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            _uiState.update { it.copy(isSaving = false) }
+            when (result) {
+                ProgramDeleteResult.DELETED -> _uiState.update { it.copy(outcome = ProgramFormOutcome.DELETED, hasUnsavedChanges = false) }
+                ProgramDeleteResult.NOT_FOUND -> _uiState.update { it.copy(load = ProgramFormLoad.NOT_FOUND) }
+                // Se le adoptó un pensum mientras tanto: ya no se ofrece.
+                ProgramDeleteResult.HAS_CURRICULUM -> _uiState.update { it.copy(canDelete = false, failure = ProgramFormFailure.DELETE_HAS_DATA) }
+                ProgramDeleteResult.HAS_DATA -> _uiState.update { it.copy(failure = ProgramFormFailure.DELETE_HAS_DATA) }
+                null -> _uiState.update { it.copy(failure = ProgramFormFailure.DELETE) }
+            }
+        }
+    }
+
     private fun runOperation(
         failure: ProgramFormFailure,
         outcome: ProgramFormOutcome,
@@ -199,6 +236,14 @@ class ProgramFormViewModel @Inject constructor(
                 _uiState.update { it.copy(load = ProgramFormLoad.NOT_FOUND) }
                 return@launch
             }
+            // Si no se puede comprobar, no se ofrece: eliminar es la opción que no se deshace.
+            val canDelete = try {
+                deleteProgram.isOffered(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
             initialFields = program.toFields()
             // Estado y campos en una sola actualización: nunca se ve un formulario listo pero vacío.
             val fields = restoreEditedFields() ?: initialFields
@@ -206,6 +251,7 @@ class ProgramFormViewModel @Inject constructor(
                 it.copy(
                     load = ProgramFormLoad.READY,
                     isArchived = program.status == ProgramStatus.ARCHIVED,
+                    canDelete = canDelete,
                     fields = fields,
                     hasUnsavedChanges = fields != initialFields,
                 )

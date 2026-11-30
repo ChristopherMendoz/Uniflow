@@ -596,7 +596,8 @@ En UniFlow 0.1 cada instalación gestiona **un único perfil local**: el DAO dev
 
 Decisiones:
 
-- **Archivar en lugar de borrar.** El DAO no ofrece borrado; archivar cambia `status` y conserva el programa y sus datos. `RESTRICT` impide que borrar el perfil elimine programas en cascada.
+- **Archivar en lugar de borrar.** Archivar cambia `status` y conserva el programa y sus datos. `RESTRICT` impide que borrar el perfil elimine programas en cascada.
+- **Borrar solo un programa vacío** (p. ej. creado por error). Se ofrece únicamente si no tiene pensum, ni adoptado (activo o histórico) ni personal propio. Si otra tabla lo referencia (períodos, tareas, exámenes…), las FK `RESTRICT` lo impiden y el repositorio lo traduce a `DeleteOutcome.BLOCKED` sin borrar nada. Solo se van con él sus importaciones (`imported_document`, `CASCADE`). Si era el programa actual, se olvida la selección.
 - **`status` solo distingue activo y archivado.** Los estados académicos de un programa (graduado, en pausa...) no están definidos en `PRODUCT_SPEC.md` y no se infieren. Añadir valores nuevos no requiere migración, porque la columna es `TEXT`, pero sí actualizar el mapper y su prueba.
 - **Columnas del catálogo pendientes.** `universityId`, `facultyId` y `academicProgramId` (§3.4) se añadirán con una migración cuando existan las tablas del catálogo (#13).
 - **Modalidad personalizada.** `custom` no guarda una descripción libre, porque §3.4 no la contempla; la UI de #10 no la necesitó. Si se requiere, se añadirá con migración.

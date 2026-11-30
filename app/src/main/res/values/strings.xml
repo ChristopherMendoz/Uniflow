@@ -105,6 +105,12 @@
     <string name="program_form_archive_dialog_message">Dejará de aparecer entre tus programas activos. No se elimina ningún dato y puedes restaurarlo desde Archivados.</string>
     <string name="program_form_archive_dialog_message_unsaved">Dejará de aparecer entre tus programas activos y se descartarán los cambios sin guardar. No se elimina ningún dato guardado y puedes restaurarlo desde Archivados.</string>
     <string name="program_form_archive_confirm">Archivar</string>
+    <string name="program_form_delete">Eliminar programa</string>
+    <string name="program_form_delete_dialog_title">¿Eliminar este programa?</string>
+    <string name="program_form_delete_dialog_message">Se borrará para siempre, junto con los documentos que hayas intentado importar en él. No tiene pensum, así que no se pierde ningún registro académico. Esta acción no se puede deshacer.</string>
+    <string name="program_form_delete_confirm">Eliminar</string>
+    <string name="program_form_delete_failed">No se pudo eliminar el programa. Inténtalo de nuevo.</string>
+    <string name="program_form_delete_has_data">No se puede eliminar porque ya tiene datos (pensum, períodos, tareas o exámenes). Puedes archivarlo.</string>
     <string name="program_form_discard_dialog_title">¿Descartar los cambios?</string>
     <string name="program_form_discard_dialog_message">Los cambios que no guardaste se perderán.</string>
     <string name="program_form_discard_confirm">Descartar</string>
