@@ -20,8 +20,9 @@ import javax.inject.Inject
 
 /**
  * Texto de una foto o imagen del pensum con OCR local (#47). La imagen se reduce a
- * [MlKitOcr.MAX_SIDE_PX] al decodificarla y se endereza según su EXIF (fotos de cámara); si aun
- * así el texto sale de lado, [MlKitOcr] prueba a girarla. No se guarda ni la imagen ni el texto.
+ * [MlKitOcr.MAX_SIDE_PX] al decodificarla, se amplía si es pequeña (letras demasiado chicas para el
+ * OCR) y se endereza según su EXIF (fotos de cámara); si aun así el texto sale de lado, [MlKitOcr]
+ * prueba a girarla. No se guarda ni la imagen ni el texto.
  */
 class AndroidImageTextExtractor @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -56,7 +57,9 @@ class AndroidImageTextExtractor @Inject constructor(
     private fun decode(uri: Uri): Bitmap? {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: throw FileNotFoundException()
+        // Con inJustDecodeBounds, decodeStream devuelve siempre null: solo llena las medidas.
+        val stream = resolver.openInputStream(uri) ?: throw FileNotFoundException()
+        stream.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
 
         var sample = 1
@@ -64,12 +67,26 @@ class AndroidImageTextExtractor @Inject constructor(
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) } ?: return null
 
-        val scaled = downscale(decoded)
+        val scaled = upscaleSmall(downscale(decoded))
         val degrees = exifRotation(uri)
         if (degrees == 0) return scaled
         val rotated = Bitmap.createBitmap(scaled, 0, 0, scaled.width, scaled.height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
         if (rotated !== scaled) scaled.recycle()
         return rotated
+    }
+
+    /**
+     * Una imagen pequeña (p. ej. una malla compartida por WhatsApp) tiene letras de unos 7 px, y el
+     * OCR necesita unos 16–24 px por letra: se amplía hasta [MIN_OCR_SIDE], como mucho ×[MAX_UPSCALE].
+     */
+    private fun upscaleSmall(bitmap: Bitmap): Bitmap {
+        val side = maxOf(bitmap.width, bitmap.height)
+        if (side >= MIN_OCR_SIDE) return bitmap
+        val factor = minOf(MIN_OCR_SIDE.toFloat() / side, MAX_UPSCALE, MlKitOcr.MAX_SIDE_PX.toFloat() / side)
+        if (factor <= 1f) return bitmap
+        val scaled = Bitmap.createScaledBitmap(bitmap, (bitmap.width * factor).toInt(), (bitmap.height * factor).toInt(), true)
+        if (scaled !== bitmap) bitmap.recycle()
+        return scaled
     }
 
     /** inSampleSize solo reduce en potencias de dos: el ajuste fino al límite se hace aquí. */
@@ -94,5 +111,13 @@ class AndroidImageTextExtractor @Inject constructor(
         } ?: 0
     } catch (e: IOException) {
         0
+    }
+
+    private companion object {
+        /** Lado mayor mínimo con el que se entrega una imagen al OCR. */
+        const val MIN_OCR_SIDE = 3000
+
+        /** Ampliación máxima: más allá solo se agrandan los píxeles borrosos. */
+        const val MAX_UPSCALE = 3f
     }
 }

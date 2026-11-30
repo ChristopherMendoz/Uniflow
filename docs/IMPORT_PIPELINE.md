@@ -57,6 +57,7 @@ La importación es un asistente de captura, no una autoridad académica. Ningún
 ### Imágenes
 - Validar resolución y formato.
 - Corregir orientación cuando sea posible.
+- Ampliar las imágenes pequeñas antes del OCR: una malla compartida por mensajería (unos 1100 px de ancho) tiene letras de unos 7 px, y el OCR necesita unos 16–24 px por letra. Se amplía hasta que el lado mayor mida 3000 px, como mucho ×3 y sin pasar del máximo del OCR.
 - OCR por imagen.
 - Permitir al usuario elegir recortes/páginas si mejora resultados.
 
