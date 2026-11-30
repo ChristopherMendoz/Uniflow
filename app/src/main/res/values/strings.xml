@@ -909,6 +909,8 @@
     <string name="import_review_skip">Omitir esta asignatura</string>
     <string name="import_review_include">Incluirla de nuevo</string>
     <string name="import_review_looks_good">Está bien así</string>
+    <string name="import_review_suggestion">¿Será «%1$s»?</string>
+    <string name="import_review_use_suggestion">Usar «%1$s»</string>
     <string name="import_review_close_dialog">Cerrar</string>
     <string name="import_problem_curriculum_name">Escribe el nombre del pensum.</string>
     <string name="import_problem_nothing">No queda ninguna asignatura para importar.</string>
