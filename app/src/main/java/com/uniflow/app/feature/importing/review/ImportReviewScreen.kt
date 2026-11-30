@@ -69,6 +69,7 @@ import com.uniflow.app.domain.model.ExtractionResult
 import com.uniflow.app.domain.model.PeriodType
 import com.uniflow.app.domain.model.RequirementKind
 import com.uniflow.app.domain.usecase.importing.DraftProblem
+import com.uniflow.app.domain.usecase.importing.ImportNameSuggestions
 import com.uniflow.app.feature.curriculum.editor.labelRes
 import com.uniflow.app.feature.importing.warningText
 
@@ -234,13 +235,13 @@ private fun ReviewList(state: ImportReviewUiState.Ready, actions: ImportReviewAc
         for (period in draft.curriculum.periods) {
             item(key = "period-${period.key}") { PeriodHeader(period, onEdit = { onEditPeriod(period.key) }) }
             items(period.subjects, key = { "subject-${it.key}" }) { subject ->
-                SubjectRow(subject, names, subject.key in flagged, onClick = { onEditSubject(subject.key) })
+                SubjectRow(subject, names, subject.key in flagged, ImportNameSuggestions.suggestion(draft, subject.key), onClick = { onEditSubject(subject.key) })
             }
         }
         if (draft.curriculum.unassigned.isNotEmpty()) {
             item(key = "unassigned") { SectionTitle(stringResource(R.string.import_review_unassigned)) }
             items(draft.curriculum.unassigned, key = { "subject-${it.key}" }) { subject ->
-                SubjectRow(subject, names, subject.key in flagged, onClick = { onEditSubject(subject.key) })
+                SubjectRow(subject, names, subject.key in flagged, suggestion = null, onClick = { onEditSubject(subject.key) })
             }
         }
     }
@@ -403,7 +404,7 @@ private fun PeriodHeader(period: ExtractedPeriod, onEdit: () -> Unit) {
 }
 
 @Composable
-private fun SubjectRow(subject: ExtractedSubject, names: Map<String, String>, flagged: Boolean, onClick: () -> Unit) {
+private fun SubjectRow(subject: ExtractedSubject, names: Map<String, String>, flagged: Boolean, suggestion: String?, onClick: () -> Unit) {
     val spacing = UniFlowTheme.spacing
     Card(onClick = onClick, modifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()) {
         Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
@@ -421,6 +422,9 @@ private fun SubjectRow(subject: ExtractedSubject, names: Map<String, String>, fl
                 }
             }
             subject.code.value?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (suggestion != null && !subject.skipped) {
+                Text(stringResource(R.string.import_review_suggestion, suggestion), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
             if (subject.requirements.isNotEmpty() && !subject.skipped) {
                 val labels = subject.requirements.map { requirementLabel(it.resolvedSubjectKey?.let(names::get) ?: it.reference.value, it.kind) }
                 Text(
@@ -518,6 +522,10 @@ private fun SubjectDialog(subject: ExtractedSubject, state: ImportReviewUiState.
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.subject_form_name)) }, singleLine = true)
+                // Serie numerada (Matemática I, II…): se propone el número que sigue a la anterior.
+                ImportNameSuggestions.suggestion(state.draft, subject.key)?.takeIf { it != name.trim() }?.let { suggestion ->
+                    TextButton(onClick = { name = suggestion }) { Text(stringResource(R.string.import_review_use_suggestion, suggestion)) }
+                }
                 OutlinedTextField(value = code, onValueChange = { code = it }, label = { Text(stringResource(R.string.import_review_code)) }, singleLine = true)
                 PeriodPicker(curriculum.periods, periodKey, onPick = { periodKey = it })
                 subject.name.source?.let { source ->
