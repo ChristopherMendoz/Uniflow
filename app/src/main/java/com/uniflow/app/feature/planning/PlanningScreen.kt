@@ -291,6 +291,7 @@ private fun warningText(warning: PlanWarning): String {
         when (warning.kind) {
             RequirementKind.PASSED -> R.string.planning_warning_passed
             RequirementKind.TAKEN -> R.string.planning_warning_taken
+            RequirementKind.CONCURRENT -> R.string.planning_warning_concurrent
         },
         warning.requiredName,
     )
@@ -300,7 +301,9 @@ private fun warningText(warning: PlanWarning): String {
         else -> stringResource(warning.requiredStatus.labelRes).lowercase()
     }
     // Si estuviera planificada en un período anterior, se cumpliría: aquí solo puede estar en el mismo o después.
-    val planned = warning.requiredPlannedIn?.let { stringResource(R.string.planning_warning_planned_not_earlier, it) }
+    val planned = warning.requiredPlannedIn?.let {
+        stringResource(if (warning.kind == RequirementKind.CONCURRENT) R.string.planning_warning_planned_elsewhere else R.string.planning_warning_planned_not_earlier, it)
+    }
     return listOfNotNull(stringResource(R.string.eligibility_need_with_status, action, status), planned).joinToString("; ")
 }
 
@@ -360,6 +363,12 @@ private fun AddSheet(sheet: AddSheetState, period: PlannedPeriod?, busy: Boolean
                             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         EligibilityLabel(candidate.eligibility)
+                        period?.offeredTogether?.get(candidate.subjectId)?.let { partners ->
+                            Text(
+                                stringResource(R.string.planning_together, partners.joinToString(", ") { it.name }),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
             }

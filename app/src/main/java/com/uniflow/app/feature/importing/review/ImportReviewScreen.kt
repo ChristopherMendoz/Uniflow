@@ -438,7 +438,11 @@ private fun SubjectRow(subject: ExtractedSubject, names: Map<String, String>, fl
 
 @Composable
 private fun requirementLabel(name: String?, kind: RequirementKind): String = stringResource(
-    if (kind == RequirementKind.PASSED) R.string.requirements_kind_passed_for else R.string.requirements_kind_taken_for,
+    when (kind) {
+        RequirementKind.PASSED -> R.string.requirements_kind_passed_for
+        RequirementKind.TAKEN -> R.string.requirements_kind_taken_for
+        RequirementKind.CONCURRENT -> R.string.requirements_kind_concurrent_for
+    },
     name ?: "—",
 )
 
@@ -596,8 +600,17 @@ private fun RequirementRow(
             }
         }
         Row {
-            TextButton(onClick = { onKind(if (kind == RequirementKind.PASSED) RequirementKind.TAKEN else RequirementKind.PASSED) }) {
-                Text(stringResource(if (kind == RequirementKind.PASSED) R.string.requirements_kind_passed else R.string.requirements_kind_taken))
+            // Cada toque pasa al tipo siguiente: aprobada → cursada → a la vez → aprobada.
+            TextButton(onClick = { onKind(RequirementKind.entries[(kind.ordinal + 1) % RequirementKind.entries.size]) }) {
+                Text(
+                    stringResource(
+                        when (kind) {
+                            RequirementKind.PASSED -> R.string.requirements_kind_passed
+                            RequirementKind.TAKEN -> R.string.requirements_kind_taken
+                            RequirementKind.CONCURRENT -> R.string.requirements_kind_concurrent
+                        },
+                    ),
+                )
             }
             SubjectMenuButton(stringResource(if (label == null) R.string.import_review_choose_subject else R.string.import_review_change_subject), candidates, onResolve)
         }
