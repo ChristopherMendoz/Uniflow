@@ -120,7 +120,11 @@ Muchas mallas son un diagrama: cada asignatura es un recuadro, cada columna un p
   - El brillo del papel se estima de la propia imagen (percentil 75), así que una foto con sombra o papel gris también funciona.
   - Por debajo del brillo del papel, el color también cuenta por saturación.
 - **Recuadros:** dos tramos horizontales del mismo color y ancho, unidos por verticales en sus extremos. Se descartan los que quedan dentro de otro.
-- **Columnas:** sus números salen de una fila de encabezados (I, II, 3, «Semestre 4»…; el OCR puede leer la I como l o |). Sin encabezados, los recuadros se agrupan por posición y la secuencia queda para revisar. Un período sin tipo reconocible se llama «Período I».
+- **Columnas:** salen siempre de la posición de los recuadros. Los encabezados (I, II, 3, «Semestre 4»…; el OCR puede leer la I como l o |) solo fijan la numeración.
+  - **Palabras:** el OCR del teléfono puede juntar «I II III» en una sola línea, así que se mira cada palabra con su propia caja.
+  - **Numeración:** basta con que la mayoría de los encabezados leídos (al menos dos) coincida con la posición de su columna para numerarlas todas, aunque falte alguno o se haya leído mal.
+  - **Sin encabezados fiables:** las columnas se numeran de izquierda a derecha y la secuencia queda para revisar.
+  - **Nombre:** un período sin tipo reconocible se llama «Período I».
 - **Flechas:**
   - **Tramos:** rachas horizontales y verticales finas, de hasta 6 px de grosor. Admiten huecos de hasta 9 px, así que también cuentan las líneas punteadas.
   - **Uniones:** dos tramos del mismo color se unen solo por sus extremos (esquinas y derivaciones), nunca por un cruce. Antes, se reúnen los trozos de una línea cortada al cruzar otra.

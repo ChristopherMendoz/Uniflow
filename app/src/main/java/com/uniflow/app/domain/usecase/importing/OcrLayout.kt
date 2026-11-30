@@ -21,6 +21,11 @@ data class OcrLine(
     val bottom: Int,
     val confidence: Float,
     val angle: Float = 0f,
+    /**
+     * Palabras de la línea con su propia caja. El OCR puede juntar en una sola línea textos
+     * separados en la página (p. ej. los encabezados «I II III» de una malla).
+     */
+    val words: List<OcrLine> = emptyList(),
 ) {
     val height: Int get() = (bottom - top).coerceAtLeast(1)
     val centerY: Float get() = (top + bottom) / 2f
