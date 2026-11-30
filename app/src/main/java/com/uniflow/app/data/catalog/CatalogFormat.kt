@@ -119,6 +119,6 @@ data class RequirementJson(
 data class ConditionJson(
     /** Asignatura requerida, de la misma versión. */
     val subjectId: String,
-    /** "passed" (prerrequisito) o "taken" (correquisito). */
+    /** "passed" (prerrequisito), "taken" (correquisito) o "concurrent" (cursar a la vez, #122). */
     val kind: String,
 )

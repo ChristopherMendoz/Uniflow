@@ -150,4 +150,31 @@ class PlanningUseCasesTest {
         assertTrue("El 2.º semestre no ofrece asignaturas del Semestre 1", ready.periods.first { it.period.id == second }.offered.isEmpty())
         assertTrue(ready.periods.first { it.period.id == first }.offered.isNotEmpty())
     }
+
+    @Test
+    fun aLaVez_soloSePlanificanJuntas_yAvisaSiSeSeparan() = runTest {
+        // Matemática y Física deben cursarse a la vez (#122), en los dos sentidos.
+        env.requirement(placements.getValue("Matemática"), placements.getValue("Física") to RequirementKind.CONCURRENT)
+        env.requirement(placements.getValue("Física"), placements.getValue("Matemática") to RequirementKind.CONCURRENT)
+        val p1 = period("2027 – I")
+
+        val offered = env.observePlanning().await { (it as? PlanningState.Ready)?.periods?.size == 1 } as PlanningState.Ready
+        assertEquals(listOf("Física"), offered.periods.single().offeredTogether[subjects.getValue("Matemática")]?.map { it.name })
+
+        val alone = plan(p1, "Matemática") as PlanningResult.Success
+        assertTrue(alone.value.added.isEmpty())
+        assertEquals(listOf(subjects.getValue("Matemática")), alone.value.skippedTogether)
+
+        val both = plan(p1, "Matemática", "Física") as PlanningResult.Success
+        assertEquals(setOf(subjects.getValue("Matemática"), subjects.getValue("Física")), both.value.added.toSet())
+        val ready = env.observePlanning().await { (it as? PlanningState.Ready)?.periods?.singleOrNull()?.entries?.size == 2 } as PlanningState.Ready
+        assertTrue(ready.periods.single().entries.all { it.warnings.isEmpty() && it.eligibility == Eligibility.AVAILABLE })
+
+        // Si se quita una, la otra queda con aviso.
+        env.removePlanned(env.planned.getPlanned("prog").first { it.subjectId == subjects.getValue("Física") }.id)
+        val after = env.observePlanning().await { (it as? PlanningState.Ready)?.periods?.singleOrNull()?.entries?.size == 1 } as PlanningState.Ready
+        val warning = after.periods.single().entries.single().warnings.single()
+        assertEquals(RequirementKind.CONCURRENT, warning.kind)
+        assertEquals("Física", warning.requiredName)
+    }
 }

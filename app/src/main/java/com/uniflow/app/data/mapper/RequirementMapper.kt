@@ -14,6 +14,7 @@ internal val RequirementKind.dbValue: String
     get() = when (this) {
         RequirementKind.PASSED -> "passed"
         RequirementKind.TAKEN -> "taken"
+        RequirementKind.CONCURRENT -> "concurrent"
     }
 
 internal fun requirementKindFromDb(value: String): RequirementKind =

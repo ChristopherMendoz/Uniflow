@@ -10,6 +10,8 @@ import com.uniflow.app.domain.model.ImportErrorCode
 import com.uniflow.app.domain.model.ImportReviewStatus
 import com.uniflow.app.domain.model.PeriodType
 import com.uniflow.app.domain.model.RequirementKind
+import com.uniflow.app.domain.usecase.curriculum.RequirementCycles
+import com.uniflow.app.domain.usecase.curriculum.RequirementEdge
 import com.uniflow.app.domain.repository.ImportRepository
 import com.uniflow.app.domain.usecase.curriculum.AddCurriculumPeriodUseCase
 import com.uniflow.app.domain.usecase.curriculum.AddRequirementGroupUseCase
@@ -198,26 +200,12 @@ object ImportDraftCheck {
     }
 
     /** Un ciclo de requisitos entre las asignaturas incluidas, o `null`. */
-    private fun cycle(subjects: List<ExtractedSubject>, included: Set<String>): List<String>? {
-        val edges = subjects.associate { s -> s.key to s.requirements.mapNotNull { it.resolvedSubjectKey }.filter { it in included && it != s.key }.distinct() }
-        val state = mutableMapOf<String, Int>() // 1 = en la pila, 2 = terminado
-        val stack = mutableListOf<String>()
-        fun visit(key: String): List<String>? {
-            state[key] = 1
-            stack += key
-            for (next in edges[key].orEmpty()) {
-                when (state[next]) {
-                    1 -> return stack.subList(stack.indexOf(next), stack.size).toList()
-                    null -> visit(next)?.let { return it }
-                }
-            }
-            stack.removeAt(stack.lastIndex)
-            state[key] = 2
-            return null
-        }
-        for (key in edges.keys) if (state[key] == null) visit(key)?.let { return it }
-        return null
-    }
+    private fun cycle(subjects: List<ExtractedSubject>, included: Set<String>): List<String>? =
+        RequirementCycles.any(
+            subjects.flatMap { s ->
+                s.requirements.mapNotNull { r -> r.resolvedSubjectKey?.takeIf { it in included }?.let { RequirementEdge(s.key, it, r.kind) } }
+            },
+        )
 }
 
 /** Lleva el resultado de la extracción a un borrador guardado para revisarlo (sobrevive al cierre de la app). */

@@ -377,7 +377,7 @@ Diseño concreto de las tablas curriculares de M3 (issues #13–#22), aprobado p
 | Tema | Decisión | Motivo |
 |---|---|---|
 | Requisitos AND/OR | **Grupos alternativos.** Basta cumplir un grupo (OR); dentro de un grupo, todas sus condiciones (AND) | Cubre los pensums reales ("A y B, o C"). Son dos tablas simples, fáciles de editar, validar, importar y explicar. Un árbol lógico anidado no lo requiere ningún caso documentado |
-| Tipos de condición | **Por condición**, no por grupo, para poder mezclarlos en un mismo grupo ("haber aprobado A **y** haber cursado B"): <br>• `passed` (**prerrequisito**): la asignatura requerida debe estar **aprobada**. <br>• `taken` (**correquisito**): la asignatura requerida debe haberse **cursado en un período anterior**, aprobada o no. Cursarla en el mismo período no basta. Lo cumple **cualquier intento anterior**, también uno reprobado, y repetir después la asignatura requerida (aunque sea en el mismo período que la objetivo) no lo invalida | Definición del usuario. El correquisito no exige aprobar, pero sí haber cursado antes, aunque la asignatura objetivo esté uno o dos períodos después |
+| Tipos de condición | **Por condición**, no por grupo, para poder mezclarlos en un mismo grupo ("haber aprobado A **y** haber cursado B"): <br>• `passed` (**prerrequisito**): la asignatura requerida debe estar **aprobada**. <br>• `taken` (**correquisito**): la asignatura requerida debe haberse **cursado en un período anterior**, aprobada o no. Cursarla en el mismo período no basta. Lo cumple **cualquier intento anterior**, también uno reprobado, y repetir después la asignatura requerida (aunque sea en el mismo período que la objetivo) no lo invalida <br>• `concurrent` (**cursar a la vez**, #122): la requerida se lleva en el **mismo período** que la objetivo o ya se cursó antes (como `taken`) | Definición del usuario. El correquisito no exige aprobar, pero sí haber cursado antes, aunque la asignatura objetivo esté uno o dos períodos después. Cursar a la vez (v20) es el correquisito de las mallas que obligan a inscribir juntas dos asignaturas del mismo semestre |
 | Requisitos por créditos | **Fuera de alcance.** Solo hay condiciones por asignatura | Decisión del usuario. Si se necesitan, se añadirá un nuevo `kind` con migración |
 | Pensum personalizado | **Mismas tablas que el catálogo**, con `origin` = `catalog` o `custom` | Un solo código para la vista, los requisitos y el historial, sin relaciones polimórficas. El aislamiento se garantiza con reglas, no con tablas espejo |
 | Cambios de pensum | **Los pensums del catálogo nunca se editan.** "Personalizar" crea una **copia personal** (`custom`) vinculada a su origen. Los pensums personales se editan directamente, pero no se puede borrar nada con historial. Las actualizaciones del catálogo añaden versiones nuevas; cambiar de versión es una acción explícita | Cumple la invariante de §6 ("nueva versión o copia personal, no mutación silenciosa") sin multiplicar versiones en cada edición personal |
@@ -472,7 +472,7 @@ Las tablas del catálogo institucional (`country`, `university`, `faculty`, `aca
 |---|---|---|---|
 | `id` | TEXT | No | PK |
 | `group_id` | TEXT | No | FK → `requirement_group.id`, `CASCADE`. `UNIQUE(group_id, required_curriculum_subject_id)` |
-| `kind` | TEXT | No | `passed` (prerrequisito) o `taken` (correquisito) |
+| `kind` | TEXT | No | `passed` (prerrequisito), `taken` (correquisito) o `concurrent` (cursar a la vez, v20) |
 | `required_curriculum_subject_id` | TEXT | No | FK → `curriculum_subject.id`, `NO ACTION`: no se puede borrar una asignatura que es requisito de otra sin quitar antes el requisito (ver §8, versión 7) |
 
 `curriculum_subject_equivalence`
@@ -512,7 +512,7 @@ Todas las columnas FK llevan índice (los `UNIQUE` compuestos cubren su primera 
   - Una asignatura no puede requerirse a sí misma.
   - No hay grupos vacíos: un grupo se crea o borra junto con sus condiciones en una transacción.
   - `origin` y `owner_program_id` son coherentes entre `curriculum`, `subject` y `curriculum_subject`.
-  - **Sin ciclos:** las condiciones `passed` y `taken` exigen haber cursado la requerida antes que la objetivo, así que todas forman un grafo dirigido que debe ser acíclico dentro de la versión. El validador (#16) lo comprueba con un recorrido en profundidad al guardar requisitos y al importar o cargar un pensum, e indica qué asignaturas forman el ciclo.
+  - **Sin ciclos:** las condiciones `passed` y `taken` exigen haber cursado la requerida antes que la objetivo, así que forman un grafo dirigido que debe ser acíclico dentro de la versión. `concurrent` une asignaturas del mismo período en ambos sentidos: puede ser mutuo, pero un ciclo que pase por alguna condición `passed` o `taken` es imposible (`RequirementCycles`, #122). El validador (#16) lo comprueba con un recorrido en profundidad al guardar requisitos y al importar o cargar un pensum, e indica qué asignaturas forman el ciclo.
   - Si una asignatura requerida está en un período curricular igual o posterior al de la objetivo, se muestra una **advertencia**, no un error: el pensum oficial puede tenerlo así.
 
 ### 7.4 Diferido fuera de M3 (no bloquea M3)
@@ -564,6 +564,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 17 | `task` y `exam` (issues #39 y #40) | `Migration16To17`: crea las dos tablas vacías y sus índices; no modifica las existentes |
 | 18 | `task.reminder_minutes` y `exam.reminder_minutes` (issue #41) | `Migration17To18`: dos `ALTER TABLE … ADD COLUMN`; lo existente queda sin recordatorio (`NULL`) |
 | 19 | `imported_document`, `import_job` e `import_review` (issue #44) | `Migration18To19`: crea las tres tablas vacías y sus índices; no modifica las existentes |
+| 20 | Valor `concurrent` en `requirement_condition.kind` (issue #122) | `Migration19To20`: sin cambios de tablas. Sube la versión para que una app anterior rechace un respaldo con el valor nuevo («esquema más nuevo») en vez de fallar al leerlo |
 
 ### Versión 1
 
@@ -702,7 +703,7 @@ Requisitos AND/OR y equivalencias (§7.1–§7.3).
 | Tabla | Columnas | Restricciones |
 |---|---|---|
 | `requirement_group` | `id`, `target_curriculum_subject_id`, `display_order` | FK `target_curriculum_subject_id` `CASCADE`, indexada |
-| `requirement_condition` | `id`, `group_id`, `kind` (`passed`/`taken`), `required_curriculum_subject_id` | FK `group_id` `CASCADE`; `required_curriculum_subject_id` `NO ACTION`. `UNIQUE(group_id, required_curriculum_subject_id)`; índice en `required_curriculum_subject_id` |
+| `requirement_condition` | `id`, `group_id`, `kind` (`passed`/`taken`/`concurrent`), `required_curriculum_subject_id` | FK `group_id` `CASCADE`; `required_curriculum_subject_id` `NO ACTION`. `UNIQUE(group_id, required_curriculum_subject_id)`; índice en `required_curriculum_subject_id` |
 | `curriculum_subject_equivalence` | `id`, `curriculum_subject_id`, `equivalent_curriculum_subject_id`, `notes?` | Ambas FK `CASCADE`. `UNIQUE(curriculum_subject_id, equivalent_curriculum_subject_id)`; índice en `equivalent_curriculum_subject_id` |
 
 Implementación:
@@ -715,7 +716,7 @@ Implementación:
   - **Errores:** grupo vacío; autorreferencia; asignaturas inexistentes o de otra versión; asignatura repetida en el grupo; **ciclo**.
   - **Explicación del ciclo:** el error incluye el camino completo, con IDs y nombres (p. ej. "Programación I → Programación II → Programación I").
   - **Advertencia, no error:** la asignatura requerida está en un período curricular igual o posterior al de la objetivo.
-  - **Cómo detecta ciclos:** las condiciones `passed` y `taken` forman un solo grafo "requiere a". Al editar un grupo, se valida contra los demás grupos de la versión, sin el propio.
+  - **Cómo detecta ciclos:** las condiciones forman un solo grafo "requiere a"; `concurrent` se recorre en los dos sentidos y solo es ciclo el camino que pasa por alguna condición `passed` o `taken`. Al editar un grupo, se valida contra los demás grupos de la versión, sin el propio.
 - **Transacciones:**
   - El grupo se crea con sus condiciones en una transacción, al final de las alternativas de su asignatura.
   - Editar sustituye todas las condiciones en una transacción.
@@ -723,7 +724,7 @@ Implementación:
 - **Solo pensums personales:** los casos de uso (`AddRequirementGroupUseCase`, `UpdateRequirementGroupUseCase`, `DeleteRequirementGroupUseCase`, `AddSubjectEquivalenceUseCase` y `RemoveSubjectEquivalenceUseCase`) devuelven `NotEditable` con un pensum del catálogo.
 - **Equivalencias:** la asignatura equivalente puede ser de otra versión, para cambiar de versión en #17. No admiten autorreferencia ni pares repetidos.
 - **Orden de las condiciones:** no tienen orden propio; se leen de forma estable por la asignatura requerida.
-- **Interfaz (#20):** pantalla "Requisitos" de cada asignatura (desde su formulario). Cada alternativa se edita marcando asignaturas como "Aprobada" (`passed`) o "Cursada" (`taken`). Los errores del validador se muestran antes de guardar (el ciclo, con su camino), y los avisos de período, después de guardar.
+- **Interfaz (#20):** pantalla "Requisitos" de cada asignatura (desde su formulario). Cada alternativa se edita marcando asignaturas como "Aprobada" (`passed`), "Cursada" (`taken`) o "A la vez" (`concurrent`, #122). Los errores del validador se muestran antes de guardar (el ciclo, con su camino), y los avisos de período, después de guardar.
 - **Fuera de alcance (M4):** evaluar si un estudiante cumple los requisitos con su historial.
 
 ### Versión 8
@@ -952,4 +953,8 @@ Implementación:
 
   Un borrador incoherente marca la ejecución como fallida (`validation_error`). Uno ilegible en la base se informa sin romper la app, y se puede reemplazar por uno válido.
 - **Original:** por defecto no se conserva (`retained_locally = 0`). Guardarlo es decisión del usuario (#45).
+
+### Versión 20
+
+Requisito «cursar a la vez» (§7, #122). Las tablas no cambian: `requirement_condition.kind` admite `concurrent`, que el mapper lee y escribe como `RequirementKind.CONCURRENT`. La versión sube solo para proteger los respaldos: una versión anterior de la app no conoce el valor y, al restaurar, rechaza el respaldo por tener un esquema más nuevo.
 

@@ -12,6 +12,8 @@ import com.uniflow.app.domain.model.FieldConfidence
 import com.uniflow.app.domain.model.PeriodType
 import com.uniflow.app.domain.model.RequirementKind
 import com.uniflow.app.domain.model.SourceRef
+import com.uniflow.app.domain.usecase.curriculum.RequirementCycles
+import com.uniflow.app.domain.usecase.curriculum.RequirementEdge
 import java.text.Normalizer
 import javax.inject.Inject
 
@@ -456,24 +458,10 @@ object CurriculumInterpreter {
     private fun warning(code: ExtractionWarningCode, subject: ExtractedSubject) =
         ExtractionWarning(code, page = subject.name.source?.page ?: subject.code.source?.page, subjectKey = subject.key)
 
-    /** Asignaturas que forman parte de un ciclo de requisitos (A requiere B y B requiere A, directa o indirectamente). */
-    private fun cycleMembers(subjects: List<ExtractedSubject>): Set<String> {
-        val edges = subjects.associate { s -> s.key to s.requirements.mapNotNull { it.resolvedSubjectKey }.toSet() }
-        val members = mutableSetOf<String>()
-        for (start in edges.keys) {
-            val stack = ArrayDeque(edges.getValue(start))
-            val seen = mutableSetOf<String>()
-            while (stack.isNotEmpty()) {
-                val next = stack.removeLast()
-                if (next == start) {
-                    members += start
-                    break
-                }
-                if (seen.add(next)) stack.addAll(edges[next].orEmpty())
-            }
-        }
-        return members
-    }
+    /** Asignaturas que forman parte de un ciclo imposible de requisitos (A requiere B y B requiere A, directa o indirectamente). */
+    private fun cycleMembers(subjects: List<ExtractedSubject>): Set<String> = RequirementCycles.members(
+        subjects.flatMap { s -> s.requirements.mapNotNull { r -> r.resolvedSubjectKey?.let { RequirementEdge(s.key, it, r.kind) } } },
+    )
 
     // ---- Texto ----
 

@@ -156,6 +156,7 @@
     <string name="subject_requirement_option">Opción %1$d</string>
     <string name="subject_condition_passed">Haber aprobado %1$s</string>
     <string name="subject_condition_taken">Haber cursado %1$s (correquisito)</string>
+    <string name="subject_condition_concurrent">Cursar a la vez con %1$s, o haberla cursado antes</string>
     <string name="subject_equivalences_title">Equivalencias</string>
     <string name="subject_equivalence">Cuenta como esta asignatura: %1$s</string>
 
@@ -223,11 +224,13 @@
     <string name="requirements_delete_message">Se quitarán sus condiciones. Las asignaturas no se modifican.</string>
     <string name="requirements_editor_new">Nueva opción</string>
     <string name="requirements_editor_edit">Editar opción</string>
-    <string name="requirements_editor_hint">Marca las asignaturas que exige esta opción: «Aprobada» si debe estar aprobada (prerrequisito) o «Cursada» si basta con haberla cursado antes (correquisito).</string>
+    <string name="requirements_editor_hint">Marca las asignaturas que exige esta opción: «Aprobada» si debe estar aprobada (prerrequisito), «Cursada» si basta con haberla cursado antes (correquisito) o «A la vez» si hay que llevarlas en el mismo período (o haberla cursado antes).</string>
     <string name="requirements_kind_passed">Aprobada</string>
     <string name="requirements_kind_taken">Cursada</string>
     <string name="requirements_kind_passed_for">Aprobada: %1$s</string>
     <string name="requirements_kind_taken_for">Cursada: %1$s</string>
+    <string name="requirements_kind_concurrent">A la vez</string>
+    <string name="requirements_kind_concurrent_for">A la vez: %1$s</string>
     <string name="requirements_no_candidates">No hay otras asignaturas en este pensum. Añádelas primero en el editor.</string>
     <string name="requirements_error_empty">Marca al menos una asignatura.</string>
     <string name="requirements_error_cycle">No se puede guardar porque se formaría un ciclo: %1$s. Una asignatura no puede requerir, directa o indirectamente, a otra que la requiere a ella.</string>
@@ -376,12 +379,14 @@
     <string name="eligibility_tab_blocked">Bloqueadas (%1$d)</string>
     <string name="eligibility_tab_in_progress">En curso (%1$d)</string>
     <string name="eligibility_tab_approved">Aprobadas (%1$d)</string>
-    <string name="eligibility_criterion">Según los requisitos de tu plan y lo que has registrado. Un correquisito se cumple con un intento terminado, aunque lo hayas reprobado; un retiro o un intento en curso no cuentan.</string>
+    <string name="eligibility_criterion">Según los requisitos de tu plan y lo que has registrado. Un correquisito se cumple con un intento terminado, aunque lo hayas reprobado; un retiro o un intento en curso no cuentan. Las que deben cursarse a la vez aparecen disponibles si puedes llevarlas juntas.</string>
     <string name="eligibility_last_result">Último resultado:</string>
     <string name="eligibility_missing">Te falta:</string>
     <string name="eligibility_missing_closest">Te falta (opción de requisitos más cercana):</string>
     <string name="eligibility_need_passed">Aprobar %1$s</string>
     <string name="eligibility_need_taken">Haber cursado %1$s</string>
+    <string name="eligibility_need_concurrent">Cursar a la vez con %1$s</string>
+    <string name="eligibility_together">Llévala en el mismo período que %1$s.</string>
     <string name="eligibility_need_with_status">%1$s (%2$s)</string>
     <string name="eligibility_required_never">sin cursar</string>
     <string name="eligibility_required_in_progress">en curso: aún no cuenta</string>
@@ -410,6 +415,9 @@
     <string name="planning_outside_plan">Asignatura fuera del plan actual</string>
     <string name="planning_warning_passed">Falta aprobar %1$s</string>
     <string name="planning_warning_taken">Falta haber cursado %1$s</string>
+    <string name="planning_warning_concurrent">Falta llevar a la vez %1$s</string>
+    <string name="planning_warning_planned_elsewhere">planificada para %1$s: deben ir en el mismo período</string>
+    <string name="planning_together">Junto con %1$s</string>
     <string name="planning_warning_planned_not_earlier">planificada para %1$s, que no es un período anterior: muévela antes o quita esta</string>
     <string name="planning_sheet_title">Añadir a %1$s</string>
     <string name="planning_no_candidates">No hay asignaturas que puedas añadir a este período: las demás están aprobadas, en curso o planificadas, no se ofrecen en esta parte del año o aún no cumples sus requisitos.</string>
@@ -424,9 +432,9 @@
         <item quantity="other">Se planificaron %1$d asignaturas.</item>
     </plurals>
     <plurals name="planning_skipped">
-        <item quantity="one">Se omitió %1$d porque ya estaba aprobada, en curso o planificada, no se ofrece en este período o no cumple sus requisitos.</item>
-        <item quantity="many">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, no se ofrecen en este período o no cumplen sus requisitos.</item>
-        <item quantity="other">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, no se ofrecen en este período o no cumplen sus requisitos.</item>
+        <item quantity="one">Se omitió %1$d porque ya estaba aprobada, en curso o planificada, no se ofrece en este período, no cumple sus requisitos o debe llevarse junto con otra que no elegiste.</item>
+        <item quantity="many">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, no se ofrecen en este período, no cumplen sus requisitos o deben llevarse junto con otras que no elegiste.</item>
+        <item quantity="other">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, no se ofrecen en este período, no cumplen sus requisitos o deben llevarse junto con otras que no elegiste.</item>
     </plurals>
     <string name="planning_failed">No se pudo guardar la planificación. Inténtalo de nuevo.</string>
     <string name="planning_no_periods_title">No tienes períodos futuros</string>
