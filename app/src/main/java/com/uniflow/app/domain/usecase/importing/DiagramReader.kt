@@ -364,15 +364,16 @@ object DiagramReader {
      * (I, II, 1, «Semestre 3»…), fuera de los recuadros y con la secuencia creciente.
      */
     private fun headerRow(lines: List<OcrLine>, boxes: List<DiagramBox>): List<HeaderCell>? {
-        val cells = lines.mapNotNull { line ->
-            if (boxes.any { it.contains((line.left + line.right) / 2f, line.centerY) }) return@mapNotNull null
-            val (sequence, type) = headerOf(line.text) ?: return@mapNotNull null
-            HeaderCell(line, sequence, type)
+        val cells = lines.flatMap { line ->
+            if (boxes.any { it.contains((line.left + line.right) / 2f, line.centerY) }) return@flatMap emptyList()
+            headerOf(line.text)?.let { (sequence, type) -> return@flatMap listOf(HeaderCell(line, sequence, type)) }
+            // «I II III» en una sola línea: cada palabra es un encabezado, con su propia caja.
+            line.words.mapNotNull { word -> headerOf(word.text)?.let { (sequence, type) -> HeaderCell(word, sequence, type) } }
         }
         val rows = cells.groupBy { cell -> cells.first { abs(it.line.centerY - cell.line.centerY) <= maxOf(it.line.height, cell.line.height) }.line }
         return rows.values
             .map { row -> row.sortedBy { it.line.left }.distinctBy { it.sequence } }
-            .filter { row -> row.size >= 3 && row.zipWithNext().all { (a, b) -> b.sequence > a.sequence } }
+            .filter { row -> row.size >= 2 && row.zipWithNext().all { (a, b) -> b.sequence > a.sequence } }
             .maxByOrNull { it.size }
     }
 
@@ -386,18 +387,53 @@ object DiagramReader {
         return CurriculumInterpreter.periodHeading(text)?.let { (_, sequence, type) -> sequence?.let { it to type } }
     }
 
+    /**
+     * Las columnas salen siempre de la posición de los recuadros. Los encabezados leídos solo
+     * fijan la numeración: basta con que la mayoría coincida con la posición de su columna
+     * (p. ej. IV en la cuarta, VII en la séptima) para numerar todas, aunque el OCR no haya leído
+     * o haya leído mal alguno.
+     */
     private fun columns(header: List<HeaderCell>?, boxes: List<DiagramBox>): Pair<List<DiagramColumn>, Boolean> {
-        if (header != null) {
-            return header.map { DiagramColumn(it.sequence, it.line.text.trim(), ((it.line.left + it.line.right) / 2), it.type) } to true
-        }
-        // Sin encabezados: columnas por la posición de los recuadros, numeradas de izquierda a derecha.
         val width = boxes.map { it.right - it.left }.sorted().let { it[it.size / 2] }
         val centers = boxes.map { it.centerX }.sorted()
         val groups = mutableListOf(mutableListOf(centers.first()))
         for (x in centers.drop(1)) {
             if (x - groups.last().last() > width / 2) groups += mutableListOf(x) else groups.last() += x
         }
-        return groups.mapIndexed { index, group -> DiagramColumn(index + 1, "${index + 1}", group.sum() / group.size) } to false
+        val clusters = groups.map { it.sum() / it.size }
+
+        if (header != null) {
+            val matches = header.mapNotNull { cell ->
+                val x = (cell.line.left + cell.line.right) / 2
+                val index = clusters.indices.minByOrNull { abs(clusters[it] - x) } ?: return@mapNotNull null
+                if (abs(clusters[index] - x) <= width) index to cell else null
+            }
+            val (offset, votes) = matches.groupingBy { (index, cell) -> cell.sequence - index }.eachCount()
+                .maxByOrNull { it.value }?.toPair() ?: (0 to 0)
+            if (offset >= 1 && votes >= 2 && votes * 2 > matches.size) {
+                val type = header.mapNotNull { it.type }.distinct().singleOrNull()
+                val roman = header.any { cell -> cell.line.text.trim().all { it.isLetter() } }
+                return clusters.mapIndexed { index, x ->
+                    val sequence = index + offset
+                    val label = matches.firstOrNull { (i, cell) -> i == index && cell.sequence == sequence }?.second?.line?.text?.trim()
+                        ?: if (roman) roman(sequence) else sequence.toString()
+                    DiagramColumn(sequence, label, x, type)
+                } to true
+            }
+        }
+        // Sin encabezados fiables: numeradas de izquierda a derecha, para revisar.
+        return clusters.mapIndexed { index, x -> DiagramColumn(index + 1, "${index + 1}", x) } to false
+    }
+
+    private fun roman(number: Int): String {
+        val values = listOf(10 to "X", 9 to "IX", 5 to "V", 4 to "IV", 1 to "I")
+        var rest = number
+        return buildString {
+            for ((value, symbol) in values) while (rest >= value) {
+                append(symbol)
+                rest -= value
+            }
+        }
     }
 
     private fun medianSpacing(centers: List<Int>): Float {

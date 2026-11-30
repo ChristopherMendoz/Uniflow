@@ -102,6 +102,24 @@ class DiagramReaderTest {
     }
 
     @Test
+    fun encabezadosUnidosOMalLeidos_lasColumnasSalenDeLosRecuadros() {
+        val (raster, lines) = sample()
+        val withoutHeaders = lines.filterNot { it.text in setOf("I", "II", "III") }
+        // Como lo devuelve el OCR del teléfono: «I II» en una sola línea (con sus palabras) y «III» leído como «IIII».
+        val merged = OcrLine("I II", 96, 140, 404, 154, 0.9f, words = listOf(line("I", 96, 140), line("II", 396, 140)))
+        val diagram = DiagramReader.read(raster, withoutHeaders + merged + line("IIII", 694, 140))!!
+        assertEquals(listOf(1, 2, 3), diagram.columns.map { it.sequence })
+        assertEquals(listOf("I", "II", "III"), diagram.columns.map { it.label })
+        assertTrue(diagram.columnsFromHeaders)
+        assertTrue(diagram.subjects.all { it.column != null })
+
+        // Solo se leyó «II»: no basta para numerar; se numeran por posición y se revisan.
+        val single = DiagramReader.read(raster, withoutHeaders + line("II", 396, 140))!!
+        assertEquals(listOf(1, 2, 3), single.columns.map { it.sequence })
+        assertFalse(single.columnsFromHeaders)
+    }
+
+    @Test
     fun pocosRecuadros_noEsUnDiagrama() {
         val canvas = Canvas(400, 200)
         canvas.box(40, 40, 160, 102, BLUE)

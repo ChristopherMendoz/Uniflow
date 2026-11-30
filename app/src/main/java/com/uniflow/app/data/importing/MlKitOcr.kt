@@ -92,11 +92,12 @@ class MlKitOcr @Inject constructor() {
         return heights.getOrNull(heights.size / 2)?.takeIf { heights.size >= DiagramReader.MIN_SUBJECTS }
     }
 
-    private fun OcrLine.scaled(factor: Float) = copy(
+    private fun OcrLine.scaled(factor: Float): OcrLine = copy(
         left = (left * factor).roundToInt(),
         top = (top * factor).roundToInt(),
         right = (right * factor).roundToInt(),
         bottom = (bottom * factor).roundToInt(),
+        words = words.map { it.scaled(factor) },
     )
 
     private suspend fun recognize(bitmap: Bitmap, rotation: Int): List<OcrLine> {
@@ -110,7 +111,10 @@ class MlKitOcr @Inject constructor() {
 
     private fun Text.Line.toOcrLine(): OcrLine? {
         val box = boundingBox ?: return null
-        return OcrLine(text, box.left, box.top, box.right, box.bottom, confidence, angle)
+        val words = elements.mapNotNull { element ->
+            element.boundingBox?.let { OcrLine(element.text, it.left, it.top, it.right, it.bottom, element.confidence, element.angle) }
+        }
+        return OcrLine(text, box.left, box.top, box.right, box.bottom, confidence, angle, words)
     }
 
     private suspend fun <T> com.google.android.gms.tasks.Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
