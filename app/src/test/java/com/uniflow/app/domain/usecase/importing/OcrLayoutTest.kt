@@ -51,6 +51,17 @@ class OcrLayoutTest {
     }
 
     @Test
+    fun plan_diagramaConTextoDigital_soloSiElTextoNoFormaUnPensum() {
+        // Nombres sueltos de una malla en diagrama (#124): sin períodos, se intenta leer la página como diagrama.
+        val loose = DocumentText(1, listOf(PageText(1, "MALLA CURRICULAR\nCalculo I\n(MA2101)\nFisica I\n(FI2102)\nQuimica\n(QU2103)", true)))
+        assertEquals(listOf(1), OcrPlan.digitalDiagramPages(loose))
+        // Un pensum en texto con sus períodos no se toca.
+        val table = DocumentText(1, listOf(PageText(1, "Semestre I\nMAT-101  Calculo I\nFIS-101  Fisica I\nSemestre II\nMAT-102  Calculo II", true)))
+        assertTrue(OcrPlan.digitalDiagramPages(table).isEmpty())
+        assertTrue("Sin texto útil no hay nada que leer", OcrPlan.digitalDiagramPages(DocumentText(1, listOf(PageText(1, "", false)))).isEmpty())
+    }
+
+    @Test
     fun plan_seQuedaConElOcrSoloSiAporta() {
         val digital = DocumentText(2, listOf(PageText(1, "Plan de estudios de prueba", true), PageText(2, "", false)))
         val ocr = listOf(

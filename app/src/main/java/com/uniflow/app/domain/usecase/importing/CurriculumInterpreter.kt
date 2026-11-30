@@ -221,8 +221,9 @@ object CurriculumInterpreter {
                 }
                 val extracted = ExtractedSubject(
                     key = keys.getValue(subject.key),
-                    // Las mallas en diagrama no suelen tener códigos: su ausencia no es un dato dudoso.
-                    code = ExtractedField(null, null, null, needsReview = false),
+                    // El código, si el recuadro lo trae (#124); su ausencia no es un dato dudoso.
+                    code = subject.code?.let { ExtractedField(it, FieldConfidence.HIGH, SourceRef(page.number, it), needsReview = subject.lowConfidence) }
+                        ?: ExtractedField(null, null, null, needsReview = false),
                     name = ExtractedField(
                         subject.name,
                         if (subject.lowConfidence) FieldConfidence.LOW else FieldConfidence.MEDIUM,
