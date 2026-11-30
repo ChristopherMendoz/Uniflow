@@ -1,5 +1,31 @@
 package com.uniflow.app.feature.settings
 
+import com.uniflow.app.domain.model.BackupPassword
+
+import androidx.compose.foundation.text.KeyboardOptions
+
+import androidx.compose.ui.text.input.KeyboardType
+
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+
+import androidx.compose.ui.semantics.Role
+
+import androidx.compose.foundation.selection.toggleable
+
+import androidx.compose.foundation.layout.heightIn
+
+import androidx.compose.foundation.layout.Row
+
+import androidx.compose.material3.OutlinedTextField
+
+import androidx.compose.material3.Switch
+
+import androidx.compose.runtime.setValue
+
+import androidx.compose.runtime.mutableStateOf
+
+import androidx.compose.runtime.LaunchedEffect
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +83,11 @@ data class SettingsActions(
     val onConfirmRestore: () -> Unit = {},
     val onCancelRestore: () -> Unit = {},
     val onDismissMessage: () -> Unit = {},
+    val onDismissExportOptions: () -> Unit = {},
+    /** `null`: sin cifrar. */
+    val onExportOptionsChosen: (CharArray?) -> Unit = {},
+    val onRestorePassword: (CharArray) -> Unit = {},
+    val onDismissPassword: () -> Unit = {},
 )
 
 @Composable
@@ -70,6 +101,12 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         viewModel.onRestoreSource(uri?.toString())
     }
+    LaunchedEffect(actionsState.pickExportDestination) {
+        if (actionsState.pickExportDestination) {
+            viewModel.onExportDestinationRequested()
+            exportLauncher.launch("uniflow-respaldo-${LocalDate.now()}.zip")
+        }
+    }
     SettingsContent(
         status = status,
         actionsState = actionsState,
@@ -77,12 +114,16 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
         appearanceSection = { AppearanceSection() },
         actions = SettingsActions(
             onBack = onBack,
-            onExport = { exportLauncher.launch("uniflow-respaldo-${LocalDate.now()}.zip") },
+            onExport = viewModel::onExport,
             onRestore = { restoreLauncher.launch(arrayOf(BACKUP_MIME, "application/octet-stream", "application/x-zip-compressed")) },
             onUndoRestore = viewModel::onUndoRestore,
             onConfirmRestore = viewModel::onConfirmRestore,
             onCancelRestore = viewModel::onCancelRestore,
             onDismissMessage = viewModel::dismissMessage,
+            onDismissExportOptions = viewModel::onDismissExportOptions,
+            onExportOptionsChosen = viewModel::onExportOptionsChosen,
+            onRestorePassword = viewModel::onRestorePassword,
+            onDismissPassword = viewModel::onDismissPassword,
         ),
     )
 }
@@ -141,6 +182,8 @@ fun SettingsContent(
     }
 
     actionsState.pendingRestore?.let { pending -> ConfirmRestoreDialog(pending, actions, formatter) }
+    if (actionsState.exportOptions) ExportOptionsDialog(actions)
+    actionsState.passwordPrompt?.let { prompt -> RestorePasswordDialog(prompt, actions) }
     actionsState.message?.let { message ->
         AlertDialog(
             onDismissRequest = actions.onDismissMessage,
@@ -165,7 +208,7 @@ private fun BackupSection(status: BackupStatus?, actionsState: SettingsActionsSt
         )
     }
     PrimaryButton(text = stringResource(R.string.backup_export), onClick = actions.onExport, enabled = enabled, modifier = Modifier.fillMaxWidth())
-    Text(stringResource(R.string.backup_not_encrypted), style = MaterialTheme.typography.bodySmall, color = secondary)
+    Text(stringResource(R.string.backup_encryption_note), style = MaterialTheme.typography.bodySmall, color = secondary)
 
     Text(
         stringResource(R.string.backup_restore_title),
@@ -192,6 +235,91 @@ private fun BackupSection(status: BackupStatus?, actionsState: SettingsActionsSt
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
+}
+
+/** Exportar con o sin contraseña (#54). La contraseña solo vive en esta pantalla y en memoria. */
+@Composable
+private fun ExportOptionsDialog(actions: SettingsActions) {
+    var protect by remember { mutableStateOf(false) }
+    var password by remember { mutableStateOf("") }
+    var repeat by remember { mutableStateOf("") }
+    val tooShort = password.length < BackupPassword.MIN_LENGTH || password.isBlank()
+    val mismatch = repeat.isNotEmpty() && repeat != password
+    val canContinue = !protect || (!tooShort && repeat == password)
+    AlertDialog(
+        onDismissRequest = actions.onDismissExportOptions,
+        title = { Text(stringResource(R.string.backup_export_options_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(UniFlowTheme.spacing.sm)) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = UniFlowTheme.spacing.minTouchTarget)
+                        .toggleable(value = protect, role = Role.Switch, onValueChange = { protect = it }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.backup_protect), Modifier.weight(1f))
+                    Switch(checked = protect, onCheckedChange = null)
+                }
+                if (protect) {
+                    PasswordField(password, { password = it }, stringResource(R.string.backup_password), stringResource(R.string.backup_password_hint, BackupPassword.MIN_LENGTH), isError = password.isNotEmpty() && tooShort)
+                    PasswordField(repeat, { repeat = it }, stringResource(R.string.backup_password_repeat), if (mismatch) stringResource(R.string.backup_password_mismatch) else null, isError = mismatch)
+                    Text(stringResource(R.string.backup_password_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                } else {
+                    Text(stringResource(R.string.backup_not_encrypted), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { actions.onExportOptionsChosen(if (protect) password.toCharArray() else null) }, enabled = canContinue) {
+                Text(stringResource(R.string.backup_export_continue))
+            }
+        },
+        dismissButton = { TextButton(onClick = actions.onDismissExportOptions) { Text(stringResource(R.string.dialog_cancel)) } },
+    )
+}
+
+/** Contraseña de un respaldo cifrado al restaurarlo (#54). */
+@Composable
+private fun RestorePasswordDialog(prompt: PasswordPrompt, actions: SettingsActions) {
+    var password by remember(prompt) { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = actions.onDismissPassword,
+        title = { Text(stringResource(R.string.backup_password_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(UniFlowTheme.spacing.sm)) {
+                Text(stringResource(R.string.backup_password_needed))
+                PasswordField(
+                    password,
+                    { password = it },
+                    stringResource(R.string.backup_password),
+                    if (prompt.wrong) stringResource(R.string.backup_problem_wrong_password) else null,
+                    isError = prompt.wrong,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { actions.onRestorePassword(password.toCharArray()) }, enabled = password.isNotEmpty()) {
+                Text(stringResource(R.string.backup_password_open))
+            }
+        },
+        dismissButton = { TextButton(onClick = actions.onDismissPassword) { Text(stringResource(R.string.dialog_cancel)) } },
+    )
+}
+
+@Composable
+private fun PasswordField(value: String, onChange: (String) -> Unit, label: String, supporting: String?, isError: Boolean) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        supportingText = supporting?.let { { Text(it) } },
+        isError = isError,
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -241,6 +369,7 @@ private fun messageText(message: SettingsMessage, formatter: DateTimeFormatter):
             BackupProblem.TOO_LARGE -> R.string.backup_problem_too_large
             BackupProblem.NEWER_VERSION -> R.string.backup_problem_newer
             BackupProblem.ENCRYPTED -> R.string.backup_problem_encrypted
+            BackupProblem.WRONG_PASSWORD -> R.string.backup_problem_wrong_password
             BackupProblem.UNREADABLE -> R.string.backup_problem_unreadable
         },
     )
