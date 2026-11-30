@@ -125,17 +125,13 @@ private fun ValidCard(check: DocumentCheck.Valid, state: ImportUiState, onRead: 
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (check.kind != DocumentKind.IMAGE) {
-                when {
-                    state.isReading -> {
-                        val reading = stringResource(R.string.import_reading)
-                        CircularProgressIndicator(Modifier.semantics { contentDescription = reading })
-                    }
-                    state.reading == null -> SecondaryButton(stringResource(R.string.import_read), onRead, Modifier.fillMaxWidth())
+            // Las imágenes también se leen, con OCR local (#47).
+            when {
+                state.isReading -> {
+                    val reading = stringResource(R.string.import_reading)
+                    CircularProgressIndicator(Modifier.semantics { contentDescription = reading })
                 }
-            } else {
-                // Las imágenes (OCR, #47) llegan con su adaptador; no se finge que ya existe.
-                Text(stringResource(R.string.import_kind_pending), style = MaterialTheme.typography.bodySmall)
+                state.reading == null -> SecondaryButton(stringResource(R.string.import_read), onRead, Modifier.fillMaxWidth())
             }
         }
     }
@@ -200,6 +196,12 @@ private fun ReadingResult(result: TextExtraction, interpretation: ExtractionResu
                         "⚠ ${stringResource(R.string.import_read_some_without_text, text.pagesNeedingOcr.joinToString(", "))}",
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                }
+                if (text.ocrPages.isNotEmpty()) {
+                    Text(pluralStringResource(R.plurals.import_read_ocr, text.ocrPages.size, text.ocrPages.size), style = MaterialTheme.typography.bodyMedium)
+                }
+                if (text.lowQualityPages.isNotEmpty()) {
+                    Text("⚠ ${stringResource(R.string.import_read_ocr_low_quality, text.lowQualityPages.joinToString(", "))}", style = MaterialTheme.typography.bodyMedium)
                 }
                 if (text.truncated) Text("⚠ ${stringResource(R.string.import_read_truncated)}", style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.import_next_step_pending), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -280,6 +282,7 @@ private fun readErrorMessage(code: ImportErrorCode): Int = when (code) {
     ImportErrorCode.FILE_NOT_ACCESSIBLE -> R.string.import_error_not_accessible
     ImportErrorCode.OUT_OF_MEMORY -> R.string.import_error_memory
     ImportErrorCode.UNSUPPORTED_FORMAT -> R.string.import_error_unknown_format
+    ImportErrorCode.OCR_UNAVAILABLE -> R.string.import_error_ocr
     else -> R.string.import_error_corrupt
 }
 

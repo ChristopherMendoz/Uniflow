@@ -760,7 +760,6 @@
     <string name="import_kind_image">Imagen</string>
     <string name="import_kind_size">%1$s · %2$s</string>
     <string name="import_next_step_pending">Revisar, corregir y guardar el pensum todavía no está disponible en esta versión de UniFlow.</string>
-    <string name="import_kind_pending">Leer el texto de imágenes todavía no está disponible en esta versión de UniFlow. Por ahora puedes usar un PDF o un documento de Word.</string>
     <string name="import_read">Leer documento</string>
     <string name="import_reading">Leyendo el documento</string>
     <string name="import_read_title">Texto leído</string>
@@ -768,11 +767,17 @@
         <item quantity="one">%1$d página, %2$d con texto.</item>
         <item quantity="other">%1$d páginas, %2$d con texto.</item>
     </plurals>
-    <string name="import_read_scanned">No tiene texto: parece un documento escaneado. Hará falta reconocer el texto de las imágenes (OCR), que llega en una próxima versión.</string>
+    <string name="import_read_scanned">No se encontró texto, ni siquiera reconociendo las imágenes. Prueba con una foto más nítida, bien iluminada y de frente.</string>
     <string name="import_read_only_headings">Solo tiene títulos o encabezados: el plan parece ser una imagen dentro del documento.</string>
-    <string name="import_read_some_without_text">Las páginas %1$s no tienen texto; puede que sean imágenes escaneadas.</string>
+    <string name="import_read_some_without_text">En las páginas %1$s no se encontró texto, ni siquiera reconociendo las imágenes.</string>
+    <plurals name="import_read_ocr">
+        <item quantity="one">El texto de %1$d página se reconoció a partir de una imagen: revisa el resultado con atención.</item>
+        <item quantity="other">El texto de %1$d páginas se reconoció a partir de imágenes: revisa el resultado con atención.</item>
+    </plurals>
+    <string name="import_read_ocr_low_quality">Se leyó con poca claridad (páginas %1$s): lo que salga de ellas se marcará para revisar.</string>
     <string name="import_read_truncated">El documento es muy largo: solo se leyeron las primeras 100 páginas.</string>
     <string name="import_error_protected">El PDF está protegido con contraseña. Ábrelo, quita la protección o expórtalo de nuevo sin contraseña, y vuelve a intentarlo.</string>
+    <string name="import_error_ocr">No se pudo reconocer el texto de las imágenes en este teléfono. Prueba con un PDF digital o un documento de Word.</string>
     <string name="import_error_corrupt">No se pudo leer el documento: parece dañado. Prueba a descargarlo o exportarlo de nuevo.</string>
     <string name="import_error_memory">El documento es demasiado pesado para leerlo en este teléfono. Prueba con un PDF más pequeño.</string>
     <string name="import_rejected_title">No se puede usar este archivo</string>
@@ -838,7 +843,7 @@
 
     <!-- Interpretación del pensum (#49) -->
     <string name="import_interpretation_title">Pensum encontrado</string>
-    <string name="import_interpretation_nothing_image">No se encontraron asignaturas porque están como imagen (por ejemplo, un PDF diseñado en Canva o escaneado). Leerlas requiere reconocer el texto de las imágenes (OCR), que llega en una próxima versión.</string>
+    <string name="import_interpretation_nothing_image">No se reconocieron asignaturas en la imagen. Si el plan es un diagrama de cuadros unidos por flechas, UniFlow todavía no sabe interpretarlo: puedes crear el pensum a mano.</string>
     <string name="import_interpretation_nothing">No se reconocieron períodos ni asignaturas en el texto. Puede que el documento no sea un plan de estudios o que tenga un formato poco común.</string>
     <plurals name="import_interpretation_periods">
         <item quantity="one">%d período</item>

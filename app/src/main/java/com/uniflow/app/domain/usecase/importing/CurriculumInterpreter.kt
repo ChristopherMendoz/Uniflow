@@ -154,6 +154,10 @@ object CurriculumInterpreter {
         val extracted = ExtractedCurriculum(curriculumName, extractedPeriods, unassigned.map { resolved.getValue(it.key) })
 
         warnings += validate(extracted)
+        // OCR poco fiable (#47): todo lo que salió de esas páginas se revisa, aunque el formato encajara.
+        val lowQualityPages = text.lowQualityPages.toSet()
+        lowQualityPages.forEach { warnings += ExtractionWarning(ExtractionWarningCode.LOW_QUALITY_TEXT, page = it) }
+        val curriculum = if (lowQualityPages.isEmpty()) extracted else markForReview(extracted, lowQualityPages)
         val partial = text.truncated || text.pagesNeedingOcr.isNotEmpty()
         if (partial) warnings += ExtractionWarning(ExtractionWarningCode.PARTIAL_EXTRACTION)
         // Mucho texto sin reconocer después de los títulos: probablemente el formato no es el esperado.
@@ -164,9 +168,28 @@ object CurriculumInterpreter {
             documentName = documentName,
             detectedLanguage = "es",
             pageCount = text.pageCount,
-            curriculum = extracted,
+            curriculum = curriculum,
             warnings = warnings.distinct(),
             isPartial = partial,
+        )
+    }
+
+    // ---- Calidad del OCR ----
+
+    private fun markForReview(curriculum: ExtractedCurriculum, pages: Set<Int>): ExtractedCurriculum {
+        fun <T> ExtractedField<T>.doubtful(): ExtractedField<T> =
+            if (source?.page in pages) copy(confidence = FieldConfidence.LOW, needsReview = true) else this
+        fun ExtractedSubject.doubtful(): ExtractedSubject = copy(
+            code = code.doubtful(),
+            name = name.doubtful(),
+            requirements = requirements.map { it.copy(reference = it.reference.doubtful()) },
+        )
+        return curriculum.copy(
+            name = curriculum.name.doubtful(),
+            periods = curriculum.periods.map { period ->
+                period.copy(name = period.name.doubtful(), subjects = period.subjects.map { it.doubtful() })
+            },
+            unassigned = curriculum.unassigned.map { it.doubtful() },
         )
     }
 

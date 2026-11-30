@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Recordatorios locales de tareas y exámenes (#41). En Android 13+ se pide al activar uno;
          negarlo no rompe la app. Sin alarmas exactas: WorkManager no necesita ese permiso. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- ML Kit (OCR, #47) los añade para enviar métricas de uso (datatransport). Se quitan: el OCR
+         funciona en el dispositivo y UniFlow no tiene acceso a la red (IMPORT_PIPELINE §4). -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <!--
         UniFlow es local-first: no se declara el permiso INTERNET ni permisos de almacenamiento.

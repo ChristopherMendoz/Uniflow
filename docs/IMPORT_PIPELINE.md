@@ -49,7 +49,7 @@ La importación es un asistente de captura, no una autoridad académica. Ningún
   - El texto se normaliza (saltos de línea y espacios finales) sin cambiar el contenido.
   - La normalización conserva los tabuladores, que separan columnas (#48).
   - Una página tiene texto útil si contiene al menos 20 letras y estas son la mitad o más de los caracteres visibles. Las páginas sin texto útil se marcan para OCR (#47), y si ninguna tiene texto el documento «parece escaneado».
-  - Si cada página con texto tiene menos de 600 letras y no se reconoce ninguna asignatura, el documento «solo tiene títulos»: el plan probablemente es una imagen dentro del PDF (p. ej. diseñado en Canva) y necesita OCR. PDFium (PdfiumAndroidKt) no informa las imágenes de una página, así que se infiere del poco texto. Solo cambia el mensaje, nunca descarta texto.
+  - Si cada página con texto tiene menos de 600 letras y no se reconoce ninguna asignatura, el documento «solo tiene títulos»: el plan probablemente es una imagen dentro del PDF (p. ej. diseñado en Canva) y pasa por OCR (#47). PDFium (PdfiumAndroidKt) no informa las imágenes de una página, así que se infiere del poco texto. Solo cambia el mensaje, nunca descarta texto.
   - Errores tipados: contraseña (`PROTECTED_DOCUMENT`), dañado (`CORRUPT_DOCUMENT`), inaccesible (`FILE_NOT_ACCESSIBLE`), sin memoria (`OUT_OF_MEMORY`) y demasiado grande si el tamaño no se conocía al elegirlo.
   - El texto no se guarda ni se registra en logs: pasa a la interpretación (#49). Hasta entonces, la pantalla muestra cuántas páginas tienen texto y el comienzo de la primera.
   - Pruebas instrumentadas (`androidTest`, en el dispositivo) con PDF de muestra no personales generados con Ghostscript: un pensum ficticio, uno sin texto, uno con contraseña y uno truncado.
@@ -97,7 +97,18 @@ Antes de publicar hay que limitar las arquitecturas (`abiFilters` arm64-v8a y ar
 
 - **Privacidad:** ML Kit procesa las imágenes en el dispositivo y no las envía. Sí envía métricas de uso y rendimiento a Google, y para eso sus dependencias (`datatransport`) añaden los permisos `INTERNET` y `ACCESS_NETWORK_STATE`.
 - **Decisión:** se quitan ambos permisos del manifiesto fusionado (`tools:node="remove"`). UniFlow sigue sin acceso a la red y las métricas no salen del teléfono. Si en el futuro se aceptara declarar `INTERNET`, habría que informar al usuario de esas métricas y declararlas en la sección de seguridad de datos de Google Play.
-- **Verificación pendiente en el dispositivo:** comprobar con el prototipo, en modo avión y sin esos permisos, que el OCR funciona. Si no funcionara, la alternativa es Tesseract (§3.1).
+- **Verificación pendiente en el dispositivo:** comprobar con la app (#47), en modo avión y sin esos permisos, que el OCR funciona. Si no funcionara, la alternativa es Tesseract (§3.1).
+
+Implementado (#47):
+
+- **Adaptador:** `MlKitOcr` (datos) reconoce un `Bitmap` y devuelve líneas con caja, confianza y ángulo. Las reglas viven en el dominio (`OcrLayout`, `OcrPlan`), puras y con pruebas sin el modelo.
+- **Cuándo se usa:** en imágenes (JPEG, PNG, WebP), siempre. En PDF, para las páginas sin texto útil y, si el documento «solo tiene títulos», también para las que lo tienen. Se queda con el OCR si la página digital no tenía texto o si el OCR leyó más letras. Máximo 30 páginas por documento; las demás quedan como extracción parcial.
+- **Imagen:** las páginas PDF se renderizan a 300 ppp sobre fondo blanco, una a la vez. Las imágenes se reducen al decodificarlas. En ambos casos el lado mayor no pasa de 4000 px, y las fotos se enderezan según su EXIF.
+- **Orientación:** si la mediana del ángulo de las líneas pasa de 45°, se vuelve a reconocer girando 90°, 180° o 270° (los dos sentidos cuando aplica) y se queda la orientación con más letras por confianza.
+- **Orden de lectura:** filas de arriba abajo y de izquierda a derecha. Dos líneas a la misma altura se unen con dos espacios (como celdas) solo si las separan como mucho 4 alturas de línea; más lejos son columnas distintas de un diagrama y no se mezclan.
+- **Baja calidad:** una página con confianza media (ponderada por letras) menor que 0,6 se marca como `lowQuality`. Todo lo que el intérprete saca de ella queda con confianza baja y `needsReview`, más la advertencia `LOW_QUALITY_TEXT` con su página.
+- **Errores:** si el motor no está disponible, una imagen falla con `OCR_UNAVAILABLE`. Un PDF conserva su texto digital y solo falla si no tenía ninguno.
+- **Limitación:** las mallas en forma de diagrama (cuadros por columna unidos por flechas) dan los nombres, pero no los períodos ni los requisitos. Interpretarlas sería un trabajo aparte.
 - No declarar offline un flujo que dependa de descargar el modelo en el momento de uso.
 
 ## 5. Contrato de extracción común
