@@ -38,6 +38,16 @@ class PdfTextReaderTest {
     }
 
     @Test
+    fun soloEncabezados_seIdentificaComoPocoTexto() {
+        // Como un PDF de diseño cuyo plan es una imagen: solo quedan el título, la leyenda y las columnas.
+        val headings = "Plan de estudios de prueba\nFormación general\nBásicas\nPrerrequisito\nI II III IV V VI VII VIII IX X"
+        assertTrue(PdfTextReader.read(FakePages(listOf(headings))).hasOnlySparseText)
+        assertFalse("Sin texto es escaneado, no poco texto", PdfTextReader.read(FakePages(listOf(""))).hasOnlySparseText)
+        val longPensum = (1..40).joinToString("\n") { "MAT-1$it  Asignatura de prueba número $it" }
+        assertFalse(PdfTextReader.read(FakePages(listOf(headings, longPensum))).hasOnlySparseText)
+    }
+
+    @Test
     fun documentoLargo_seLeeHastaElLimite() {
         val pages = FakePages(List(PdfTextReader.MAX_PAGES + 5) { pensum })
         val text = PdfTextReader.read(pages)

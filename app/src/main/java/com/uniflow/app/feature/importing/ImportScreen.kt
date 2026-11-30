@@ -191,8 +191,11 @@ private fun ReadingResult(result: TextExtraction, interpretation: ExtractionResu
                 Text(stringResource(R.string.import_read_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 val useful = text.pages.count { it.useful }
                 Text(pluralStringResource(R.plurals.import_read_pages, text.pageCount, text.pageCount, useful), style = MaterialTheme.typography.bodyMedium)
+                // Poco texto y nada reconocido: el contenido probablemente es una imagen (#47).
+                val onlyHeadings = text.hasOnlySparseText && interpretation?.curriculum?.allSubjects?.isEmpty() == true
                 when {
                     text.looksScanned -> Text("⚠ ${stringResource(R.string.import_read_scanned)}", style = MaterialTheme.typography.bodyMedium)
+                    onlyHeadings -> Text("⚠ ${stringResource(R.string.import_read_only_headings)}", style = MaterialTheme.typography.bodyMedium)
                     text.pagesNeedingOcr.isNotEmpty() -> Text(
                         "⚠ ${stringResource(R.string.import_read_some_without_text, text.pagesNeedingOcr.joinToString(", "))}",
                         style = MaterialTheme.typography.bodyMedium,
@@ -203,12 +206,15 @@ private fun ReadingResult(result: TextExtraction, interpretation: ExtractionResu
             }
         }
     }
-    if (result is TextExtraction.Success && interpretation != null) InterpretationSummary(interpretation)
+    if (result is TextExtraction.Success && interpretation != null) InterpretationSummary(interpretation, result.text.hasOnlySparseText)
 }
 
-/** Lo que se reconoció como pensum (#49): solo un resumen; la revisión y la confirmación son #50. */
+/**
+ * Lo que se reconoció como pensum (#49): solo un resumen; la revisión y la confirmación son #50.
+ * [sparseText]: el documento solo tiene títulos, así que si no se reconoció nada se explica por la imagen.
+ */
 @Composable
-private fun InterpretationSummary(result: ExtractionResult) {
+private fun InterpretationSummary(result: ExtractionResult, sparseText: Boolean) {
     val spacing = UniFlowTheme.spacing
     val curriculum = result.curriculum
     val subjects = curriculum.allSubjects
@@ -216,7 +222,8 @@ private fun InterpretationSummary(result: ExtractionResult) {
         Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             Text(stringResource(R.string.import_interpretation_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             if (subjects.isEmpty()) {
-                Text(stringResource(R.string.import_interpretation_nothing), style = MaterialTheme.typography.bodyMedium)
+                val nothing = if (sparseText) R.string.import_interpretation_nothing_image else R.string.import_interpretation_nothing
+                Text(stringResource(nothing), style = MaterialTheme.typography.bodyMedium)
                 return@Column
             }
             curriculum.name.value?.let { Text(it, style = MaterialTheme.typography.titleSmall) }

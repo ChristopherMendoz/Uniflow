@@ -22,6 +22,14 @@ data class DocumentText(val pageCount: Int, val pages: List<PageText>, val trunc
 
     /** Ninguna página tiene texto: probablemente es un documento escaneado. */
     val looksScanned: Boolean get() = !hasUsefulText
+
+    /**
+     * Hay texto, pero tan poco que solo pueden ser títulos o encabezados: el contenido
+     * probablemente es una imagen dentro del documento (p. ej. un PDF diseñado en Canva), que
+     * necesita OCR (#47). PDFium no informa qué imágenes tiene una página, así que se infiere
+     * del texto.
+     */
+    val hasOnlySparseText: Boolean get() = hasUsefulText && pages.filter { it.useful }.all { TextQuality.isSparse(it.text) }
 }
 
 sealed interface TextExtraction {
@@ -38,6 +46,14 @@ object TextQuality {
         val letters = text.count { it.isLetter() }
         return letters >= MIN_LETTERS && letters * 2 >= visible
     }
+
+    /**
+     * Menos letras de las que ocupa un pensum mínimo: solo da para títulos, leyendas o encabezados.
+     * Solo se usa para explicar por qué no se reconoció nada, nunca para descartar texto.
+     */
+    const val SPARSE_MAX_LETTERS = 600
+
+    fun isSparse(text: String): Boolean = text.count { it.isLetter() } < SPARSE_MAX_LETTERS
 
     /**
      * Une saltos de línea de Windows y quita espacios finales, sin tocar el contenido. Los
