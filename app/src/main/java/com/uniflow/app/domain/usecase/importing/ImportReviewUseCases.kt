@@ -346,48 +346,59 @@ class ConfirmImportUseCase @Inject constructor(
  */
 object ImportNameSuggestions {
 
-    private val TRAILING_NUMBER = Regex("""^(.*\S)\s+(\d{1,2}|[ivxIVX]{1,4})\.?$""")
+    /** Número al final del nombre. «|» y «l» sueltos son una I romana (o varias) mal leídas por el OCR. */
+    private val TRAILING_NUMBER = Regex("""^(.*\S)\s+(\d{1,2}|[ivxIVX|l]{1,4})\.?$""")
 
-    private data class Parsed(val base: String, val key: String, val number: Int?, val roman: Boolean)
+    /**
+     * @property number el número, si se pudo leer.
+     * @property reliable el número es seguro: con «|» o «l» no se sabe si era I, II…
+     */
+    private data class Parsed(val base: String, val key: String, val number: Int?, val reliable: Boolean, val roman: Boolean)
+
+    private data class Member(val subjectKey: String, val parsed: Parsed)
 
     private fun parse(name: String): Parsed? {
         val trimmed = name.trim()
         val match = TRAILING_NUMBER.matchEntire(trimmed)
-        val (base, number, roman) = if (match != null) {
+        val parsed = if (match != null) {
             val token = match.groupValues[2]
-            val value = token.toIntOrNull() ?: CurriculumInterpreter.sequenceOf(token.lowercase())
-            Triple(match.groupValues[1], value, token.toIntOrNull() == null)
+            val doubtful = token.any { it == '|' || it == 'l' }
+            val value = token.toIntOrNull() ?: CurriculumInterpreter.sequenceOf(token.lowercase().replace('|', 'i').replace('l', 'i'))
+            Parsed(match.groupValues[1], CurriculumInterpreter.plain(match.groupValues[1]), value, reliable = value != null && !doubtful, roman = token.toIntOrNull() == null)
         } else {
-            Triple(trimmed, null, true)
+            Parsed(trimmed, CurriculumInterpreter.plain(trimmed), null, reliable = false, roman = true)
         }
-        val key = CurriculumInterpreter.plain(base)
-        if (key.count { it.isLetter() } < 3) return null
-        return Parsed(base, key, number, roman)
+        return parsed.takeIf { it.key.count { c -> c.isLetter() } >= 3 }
     }
 
-    /** Nombre sugerido para [subjectKey], o `null` si su número ya encaja con la serie (o no hay serie). */
+    /**
+     * Nombre sugerido para [subjectKey], o `null` si su número ya encaja con la serie (o no hay serie).
+     *
+     * La serie son las asignaturas incluidas con el mismo nombre base (sin tildes ni mayúsculas),
+     * en orden de período. Si alguna otra tiene un número seguro, la más cercana fija la
+     * numeración; si ninguna lo tiene (p. ej. «Programación» y «Programación |»), se numeran por
+     * su orden: I, II…
+     */
     fun suggestion(draft: ExtractionResult, subjectKey: String): String? {
-        val periods = draft.curriculum.periods
-        val periodIndex = periods.indexOfFirst { p -> p.subjects.any { it.key == subjectKey } }
-        if (periodIndex < 0) return null
-        val subject = periods[periodIndex].subjects.first { it.key == subjectKey }
-        val current = parse(subject.name.value ?: return null) ?: return null
+        val members = draft.curriculum.periods
+            .flatMap { period -> period.subjects.filterNot { it.skipped } }
+            .mapNotNull { subject -> subject.name.value?.let(::parse)?.let { Member(subject.key, it) } }
+        val position = members.indexOfFirst { it.subjectKey == subjectKey }
+        if (position < 0) return null
+        val current = members[position].parsed
+        val series = members.withIndex().filter { it.value.parsed.key == current.key }
+        if (series.size < 2) return null
+        val order = series.indexOfFirst { it.index == position }
 
-        fun numbered(range: IntRange) = range.flatMap { i -> periods[i].subjects }
-            .filter { it.key != subjectKey && !it.skipped }
-            .mapNotNull { other -> other.name.value?.let(::parse) }
-            .filter { it.key == current.key && it.number != null }
+        val anchors = series.withIndex().filter { (i, member) -> i != order && member.value.parsed.reliable }
+        val anchor = anchors.minByOrNull { (i, _) -> kotlin.math.abs(i - order) }
+        val expected = anchor?.let { (i, member) -> member.value.parsed.number!! + (order - i) } ?: (order + 1)
+        if (expected < 1 || (current.reliable && current.number == expected)) return null
 
-        val earlier = numbered(0 until periodIndex)
-        val later = numbered(periodIndex + 1 until periods.size)
-        val (reference, expected) = when {
-            earlier.isNotEmpty() -> earlier.maxBy { it.number!! }.let { it to it.number!! + 1 }
-            later.isNotEmpty() -> later.minBy { it.number!! }.let { it to it.number!! - 1 }
-            else -> return null
-        }
-        if (expected < 1 || expected == current.number) return null
-        val number = if (reference.roman) roman(expected) else expected.toString()
-        return "${reference.base} $number"
+        val reference = anchor?.value?.value?.parsed
+        val digits = reference?.let { !it.roman } ?: series.any { it.value.parsed.reliable && !it.value.parsed.roman }
+        val base = reference?.base ?: current.base
+        return "$base ${if (digits) expected.toString() else roman(expected)}"
     }
 
     private fun roman(number: Int): String {

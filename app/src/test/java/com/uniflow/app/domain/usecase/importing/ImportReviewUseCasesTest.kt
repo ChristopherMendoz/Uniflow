@@ -268,4 +268,28 @@ class ImportReviewUseCasesTest {
         assertEquals("Se respeta el estilo arábigo", "Inglés 2", ImportNameSuggestions.suggestion(draft, "y"))
         assertNull(ImportNameSuggestions.suggestion(draft, "x"))
     }
+
+    @Test
+    fun sugerencias_numeroMalLeidoComoBarra() {
+        // El OCR leyó el número romano como «|»: no se sabe si era I o II, así que se numera por orden.
+        val draft = ExtractionResult(
+            documentName = "malla.pdf",
+            detectedLanguage = "es",
+            pageCount = 1,
+            curriculum = ExtractedCurriculum(
+                name = ExtractedField("Plan"),
+                periods = listOf(
+                    ExtractedPeriod("p1", ExtractedField("Semestre I"), ExtractedField(1), listOf(subject("a", "Programación")), PeriodType.SEMESTER),
+                    ExtractedPeriod("p2", ExtractedField("Semestre II"), ExtractedField(2), listOf(subject("b", "Programación |")), PeriodType.SEMESTER),
+                ),
+            ),
+        )
+        assertEquals("Programación I", ImportNameSuggestions.suggestion(draft, "a"))
+        assertEquals("Programación II", ImportNameSuggestions.suggestion(draft, "b"))
+
+        // Con la primera corregida, la barra se resuelve a partir de ella.
+        val corrected = ImportDraftEditor.editSubject(draft, "a", "Programación I", null)
+        assertNull(ImportNameSuggestions.suggestion(corrected, "a"))
+        assertEquals("Programación II", ImportNameSuggestions.suggestion(corrected, "b"))
+    }
 }
