@@ -23,9 +23,9 @@ La arquitectura debe permitir incorporar en el futuro sincronización o proveedo
 | Navegación | Navigation Compose |
 | Trabajo diferido | WorkManager |
 | Imágenes | Coil |
-| OCR | ML Kit Text Recognition, verificando modelo incluido/offline |
-| PDF | Android PdfRenderer y extractor compatible |
-| DOCX | Parser compatible con Android, sujeto a validación |
+| OCR | ML Kit Text Recognition v2 con modelo incluido, sin permisos de red (#43, IMPORT_PIPELINE §4) |
+| PDF | PdfiumAndroidKt 2.0.3 (PDFium) para texto y renderizado (#43, #46; IMPORT_PIPELINE §3) |
+| DOCX | Parser propio con `java.util.zip` y `XmlPullParser`, sin dependencias (#43) |
 | Pruebas | JUnit, herramientas AndroidX y pruebas Compose |
 | Control de versiones | Git |
 
@@ -137,10 +137,12 @@ UniFlow/
 │   ├── local/
 │   ├── repository/
 │   ├── backup/             # respaldo ZIP y restauración segura (#51–#53)
+│   ├── reminder/           # recordatorios con WorkManager y notificaciones locales (#41)
 │   └── mapper/
 ├── feature/
 │   ├── onboarding/
-│   ├── dashboard/
+│   ├── home/               # inicio y panel del programa actual (#42)
+│   ├── more/               # pestaña «Más» de la barra inferior (#4)
 │   ├── programs/
 │   ├── catalog/
 │   ├── curriculum/
@@ -150,7 +152,7 @@ UniFlow/
 │   ├── import/
 │   ├── planning/           # planificación en períodos futuros (#33) y estimación de graduación (#36)
 │   ├── schedule/           # horario por período: vistas semanal y diaria y bloques (#37, #38)
-│   ├── tasks/
+│   ├── organization/       # tareas, entregas y exámenes (#39, #40)
 │   └── settings/           # Ajustes: respaldo y restauración (#52, #53)
 └── importengine/
     ├── documentreader/
@@ -189,6 +191,7 @@ Implementado en la issue #6:
   |---|---|---|
   | `onboarding_completed` | Boolean | `false` |
   | `active_program_id` | String | sin valor (`null`) |
+  | `reminders_enabled` | Boolean | `true` (#41; ajuste del dispositivo, no viaja en el respaldo) |
 
   Son claves persistidas: no deben renombrarse sin migrar el valor.
 - **`active_program_id` es solo una referencia guardada.** Puede apuntar a un programa archivado o eliminado; nunca se usa directamente, sino a través de `ObserveActiveProgramUseCase` (§7.2). DataStore nunca es fuente de verdad de datos académicos.
@@ -198,6 +201,20 @@ Implementado en la issue #6:
   - Un archivo corrupto se sustituye por uno vacío (`ReplaceFileCorruptionHandler`). Es aceptable porque solo contiene preferencias simples; la alternativa es que la app no pueda arrancar.
 - **Nuevas preferencias:** solo valores simples sin relaciones (tema, opciones de visualización…). Cualquier dato que deba consultarse o relacionarse va en Room.
 - **Copias:** el archivo queda excluido del backup automático de Android, igual que la base (§2.1).
+
+### 6.2 Recordatorios locales (#41)
+
+- **Mecanismo:** WorkManager (decisión del usuario). No pide el permiso de alarmas exactas y conserva los trabajos tras reiniciar el dispositivo. Android puede retrasarlos unos minutos en modo de ahorro, y la app no promete precisión exacta (PROJECT_DEFINITION §7.9).
+- **Capas:**
+  - el dominio define el puerto `domain/common/ReminderScheduler` y la lógica: `ReminderRule` calcula el momento del aviso y `ReminderSync` decide qué programar o cancelar;
+  - `data/reminder` lo implementa con `WorkManagerReminderScheduler`, que crea un trabajo único por tarea o examen (`ExistingWorkPolicy.REPLACE`, etiqueta `uniflow-reminder`);
+  - `ReminderWorker` obtiene sus dependencias con un `EntryPoint` de Hilt, sin fábrica propia, y comprueba con la base que el aviso siga correspondiendo;
+  - `ReminderNotifier` muestra la notificación en el canal «Recordatorios».
+- **Sincronización:**
+  - guardar, completar, reabrir o borrar actualiza el aviso del elemento;
+  - al arrancar, `ReminderSync.syncAll()` rehace todos los avisos, lo que cubre una base restaurada y un cambio de zona horaria;
+  - un fallo al programar no impide guardar.
+- **Permiso `POST_NOTIFICATIONS`** (Android 13+): se pide al elegir un recordatorio o al activar el ajuste. Si se niega, la app sigue funcionando, avisa en el formulario y en Ajustes, y ofrece abrir los ajustes de notificaciones.
 
 ## 7. Estado y UI
 

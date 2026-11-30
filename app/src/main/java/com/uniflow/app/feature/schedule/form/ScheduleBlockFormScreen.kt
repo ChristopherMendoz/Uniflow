@@ -1,6 +1,5 @@
 package com.uniflow.app.feature.schedule.form
 
-import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,9 +33,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,7 +43,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -60,18 +56,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uniflow.app.R
+import com.uniflow.app.core.designsystem.component.ClockTimePickerDialog
 import com.uniflow.app.core.designsystem.component.ErrorState
+import com.uniflow.app.core.designsystem.component.formatMinute
 import com.uniflow.app.core.designsystem.component.LoadingState
 import com.uniflow.app.core.designsystem.component.PrimaryButton
 import com.uniflow.app.core.designsystem.component.SecondaryButton
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
-import com.uniflow.app.domain.model.ScheduleConflicts
 import com.uniflow.app.domain.usecase.schedule.SubjectHint
 import com.uniflow.app.domain.usecase.schedule.SubjectOption
 import com.uniflow.app.feature.schedule.dayName
 import com.uniflow.app.feature.schedule.dayShortName
 import com.uniflow.app.feature.schedule.entryName
-import com.uniflow.app.feature.schedule.formatMinute
 import com.uniflow.app.feature.schedule.timeRange
 import java.time.DayOfWeek
 
@@ -169,7 +165,7 @@ fun ScheduleBlockFormContent(state: BlockFormUiState, onClose: () -> Unit, actio
         }
     }
     pickingTime?.let { field ->
-        TimeDialog(
+        ClockTimePickerDialog(
             initial = if (field == TimeField.START) state.fields.startMinute else state.fields.endMinute,
             onDismiss = { pickingTime = null },
             onConfirm = { minute ->
@@ -418,23 +414,5 @@ private fun SubjectDialog(subjects: List<SubjectOption>, selectedId: String?, on
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TimeDialog(initial: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
-    val context = LocalContext.current
-    val clamped = initial.coerceIn(0, ScheduleConflicts.MINUTES_PER_DAY - 1)
-    val pickerState = rememberTimePickerState(
-        initialHour = clamped / 60,
-        initialMinute = clamped % 60,
-        is24Hour = DateFormat.is24HourFormat(context),
-    )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        text = { TimePicker(state = pickerState) },
-        confirmButton = { TextButton(onClick = { onConfirm(pickerState.hour * 60 + pickerState.minute) }) { Text(stringResource(R.string.dialog_accept)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
     )
 }

@@ -24,7 +24,13 @@
 
     <!-- Onboarding (primer uso) -->
     <string name="onboarding_title">Bienvenido a UniFlow</string>
-    <string name="onboarding_message">Organiza tu trayectoria académica sin crear una cuenta. Todo se guarda solo en este dispositivo y funciona sin conexión.</string>
+    <string name="onboarding_message">Sin crear una cuenta: todo se guarda solo en este teléfono.</string>
+    <string name="onboarding_feature_progress_title">Gestiona tu avance</string>
+    <string name="onboarding_feature_progress_text">Lleva el control de tus materias y tu progreso académico.</string>
+    <string name="onboarding_feature_planning_title">Planifica con facilidad</string>
+    <string name="onboarding_feature_planning_text">Organiza tus períodos, horarios y tareas.</string>
+    <string name="onboarding_feature_offline_title">Funciona sin internet</string>
+    <string name="onboarding_feature_offline_text">Toda tu información, disponible en cualquier momento.</string>
     <string name="onboarding_name_label">¿Cómo quieres que te llamemos?</string>
     <string name="onboarding_name_supporting">Puedes cambiarlo más adelante.</string>
     <string name="onboarding_name_error_required">Escribe un nombre para continuar.</string>
@@ -99,6 +105,12 @@
     <string name="program_form_archive_dialog_message">Dejará de aparecer entre tus programas activos. No se elimina ningún dato y puedes restaurarlo desde Archivados.</string>
     <string name="program_form_archive_dialog_message_unsaved">Dejará de aparecer entre tus programas activos y se descartarán los cambios sin guardar. No se elimina ningún dato guardado y puedes restaurarlo desde Archivados.</string>
     <string name="program_form_archive_confirm">Archivar</string>
+    <string name="program_form_delete">Eliminar programa</string>
+    <string name="program_form_delete_dialog_title">¿Eliminar este programa?</string>
+    <string name="program_form_delete_dialog_message">Se borrará para siempre, junto con los documentos que hayas intentado importar en él. No tiene pensum, así que no se pierde ningún registro académico. Esta acción no se puede deshacer.</string>
+    <string name="program_form_delete_confirm">Eliminar</string>
+    <string name="program_form_delete_failed">No se pudo eliminar el programa. Inténtalo de nuevo.</string>
+    <string name="program_form_delete_has_data">No se puede eliminar porque ya tiene datos (pensum, períodos, tareas o exámenes). Puedes archivarlo.</string>
     <string name="program_form_discard_dialog_title">¿Descartar los cambios?</string>
     <string name="program_form_discard_dialog_message">Los cambios que no guardaste se perderán.</string>
     <string name="program_form_discard_confirm">Descartar</string>
@@ -107,7 +119,6 @@
     <string name="dialog_accept">Aceptar</string>
 
     <!-- Plan curricular -->
-    <string name="home_open_plan">Ver plan de estudios</string>
     <string name="plan_title">Plan de estudios</string>
     <string name="plan_loading">Cargando tu plan de estudios…</string>
     <string name="plan_error_title">No se pudo cargar el plan</string>
@@ -115,7 +126,34 @@
     <string name="plan_no_program_title">No hay un programa actual</string>
     <string name="plan_no_program_message">Elige en el inicio con qué programa quieres trabajar para ver su plan de estudios.</string>
     <string name="plan_no_curriculum_title">Este programa no tiene pensum</string>
-    <string name="plan_no_curriculum_message">Crea un pensum personal para registrar sus períodos y asignaturas. Más adelante también podrás elegir uno del catálogo.</string>
+    <string name="plan_no_curriculum_message">Crea un pensum personal para registrar sus períodos y asignaturas, o impórtalo desde un documento.</string>
+    <string name="plan_no_curriculum_message_catalog">Elige el pensum de tu carrera en el catálogo. Si no está, crea uno personal o impórtalo desde un documento.</string>
+    <string name="plan_choose_catalog">Elegir del catálogo</string>
+
+    <!-- Elegir pensum del catálogo (#22) -->
+    <string name="catalog_title">Pensum del catálogo</string>
+    <string name="catalog_step_country">Elige el país</string>
+    <string name="catalog_step_university">Elige la universidad</string>
+    <string name="catalog_step_faculty">Elige la facultad</string>
+    <string name="catalog_step_program">Elige la carrera</string>
+    <string name="catalog_step_version">Elige el pensum y su versión</string>
+    <string name="catalog_search">Buscar</string>
+    <string name="catalog_clear_search">Borrar la búsqueda</string>
+    <string name="catalog_all_faculties">Todas las facultades</string>
+    <string name="catalog_no_results">Ningún resultado para «%1$s».</string>
+    <string name="catalog_empty_step">El catálogo no tiene opciones para esta selección.</string>
+    <string name="catalog_not_found">No encuentro mi pensum</string>
+    <string name="catalog_not_found_hint">Si tu pensum no está, vuelve y crea uno personal o impórtalo desde un documento.</string>
+    <string name="catalog_version">Versión %1$s</string>
+    <string name="catalog_version_since">Versión %1$s · desde %2$s</string>
+    <string name="catalog_confirm_title">¿Usar este pensum?</string>
+    <string name="catalog_confirm_message">«%1$s», versión %2$s, será el pensum de este programa. Tu avance se guarda en tu programa: el catálogo no cambia.</string>
+    <string name="catalog_confirm">Usar este pensum</string>
+    <string name="catalog_adopting">Asociando…</string>
+    <string name="catalog_adopt_failed">No se pudo asociar el pensum. Inténtalo de nuevo.</string>
+    <string name="catalog_withdrawn">Esa versión ya no está disponible en el catálogo. Elige otra.</string>
+    <string name="catalog_error">No se pudo leer el catálogo.</string>
+    <string name="catalog_loading">Cargando el catálogo…</string>
     <string name="plan_create_personal">Crear pensum personal</string>
     <string name="plan_create_personal_failed">No se pudo crear el pensum. Inténtalo de nuevo.</string>
     <string name="plan_personal_version_label">Personal</string>
@@ -145,6 +183,7 @@
     <string name="subject_requirement_option">Opción %1$d</string>
     <string name="subject_condition_passed">Haber aprobado %1$s</string>
     <string name="subject_condition_taken">Haber cursado %1$s (correquisito)</string>
+    <string name="subject_condition_concurrent">Cursar a la vez con %1$s, o haberla cursado antes</string>
     <string name="subject_equivalences_title">Equivalencias</string>
     <string name="subject_equivalence">Cuenta como esta asignatura: %1$s</string>
 
@@ -212,11 +251,13 @@
     <string name="requirements_delete_message">Se quitarán sus condiciones. Las asignaturas no se modifican.</string>
     <string name="requirements_editor_new">Nueva opción</string>
     <string name="requirements_editor_edit">Editar opción</string>
-    <string name="requirements_editor_hint">Marca las asignaturas que exige esta opción: «Aprobada» si debe estar aprobada (prerrequisito) o «Cursada» si basta con haberla cursado antes (correquisito).</string>
+    <string name="requirements_editor_hint">Marca las asignaturas que exige esta opción: «Aprobada» si debe estar aprobada (prerrequisito), «Cursada» si basta con haberla cursado antes (correquisito) o «A la vez» si hay que llevarlas en el mismo período (o haberla cursado antes).</string>
     <string name="requirements_kind_passed">Aprobada</string>
     <string name="requirements_kind_taken">Cursada</string>
     <string name="requirements_kind_passed_for">Aprobada: %1$s</string>
     <string name="requirements_kind_taken_for">Cursada: %1$s</string>
+    <string name="requirements_kind_concurrent">A la vez</string>
+    <string name="requirements_kind_concurrent_for">A la vez: %1$s</string>
     <string name="requirements_no_candidates">No hay otras asignaturas en este pensum. Añádelas primero en el editor.</string>
     <string name="requirements_error_empty">Marca al menos una asignatura.</string>
     <string name="requirements_error_cycle">No se puede guardar porque se formaría un ciclo: %1$s. Una asignatura no puede requerir, directa o indirectamente, a otra que la requiere a ella.</string>
@@ -352,7 +393,6 @@
         <item quantity="many">%1$d %% · %2$d de %3$d asignaturas aprobadas</item>
         <item quantity="other">%1$d %% · %2$d de %3$d asignaturas aprobadas</item>
     </plurals>
-    <string name="home_progress_breakdown">En curso: %1$d · Por repetir: %2$d · Pendientes: %3$d</string>
     <string name="home_progress_criterion">Calculado con las asignaturas aprobadas o exoneradas del plan actual; cada asignatura cuenta una vez aunque la hayas repetido.</string>
     <string name="home_progress_no_plan">Crea o adopta un plan de estudios para ver tu avance.</string>
     <string name="home_progress_empty_plan">Tu plan aún no tiene asignaturas, así que no se puede calcular el avance.</string>
@@ -366,12 +406,14 @@
     <string name="eligibility_tab_blocked">Bloqueadas (%1$d)</string>
     <string name="eligibility_tab_in_progress">En curso (%1$d)</string>
     <string name="eligibility_tab_approved">Aprobadas (%1$d)</string>
-    <string name="eligibility_criterion">Según los requisitos de tu plan y lo que has registrado. Un correquisito se cumple con un intento terminado, aunque lo hayas reprobado; un retiro o un intento en curso no cuentan.</string>
+    <string name="eligibility_criterion">Según los requisitos de tu plan y lo que has registrado. Un correquisito se cumple con un intento terminado, aunque lo hayas reprobado; un retiro o un intento en curso no cuentan. Las que deben cursarse a la vez aparecen disponibles si puedes llevarlas juntas.</string>
     <string name="eligibility_last_result">Último resultado:</string>
     <string name="eligibility_missing">Te falta:</string>
     <string name="eligibility_missing_closest">Te falta (opción de requisitos más cercana):</string>
     <string name="eligibility_need_passed">Aprobar %1$s</string>
     <string name="eligibility_need_taken">Haber cursado %1$s</string>
+    <string name="eligibility_need_concurrent">Cursar a la vez con %1$s</string>
+    <string name="eligibility_together">Llévala en el mismo período que %1$s.</string>
     <string name="eligibility_need_with_status">%1$s (%2$s)</string>
     <string name="eligibility_required_never">sin cursar</string>
     <string name="eligibility_required_in_progress">en curso: aún no cuenta</string>
@@ -386,7 +428,6 @@
     <string name="eligibility_error">No se pudo calcular qué asignaturas puedes cursar.</string>
 
     <!-- Planificación (#33) -->
-    <string name="home_open_planning">Planificación</string>
     <string name="planning_title">Planificación</string>
     <string name="planning_intro">Planifica qué asignaturas cursarás en tus períodos futuros. Solo puedes añadir una asignatura si cumples sus requisitos o los planificaste en un período anterior (se supone que los apruebas). Es solo una guía: no registra intentos ni cambia tu historial.</string>
     <plurals name="planning_count">
@@ -401,6 +442,9 @@
     <string name="planning_outside_plan">Asignatura fuera del plan actual</string>
     <string name="planning_warning_passed">Falta aprobar %1$s</string>
     <string name="planning_warning_taken">Falta haber cursado %1$s</string>
+    <string name="planning_warning_concurrent">Falta llevar a la vez %1$s</string>
+    <string name="planning_warning_planned_elsewhere">planificada para %1$s: deben ir en el mismo período</string>
+    <string name="planning_together">Junto con %1$s</string>
     <string name="planning_warning_planned_not_earlier">planificada para %1$s, que no es un período anterior: muévela antes o quita esta</string>
     <string name="planning_sheet_title">Añadir a %1$s</string>
     <string name="planning_no_candidates">No hay asignaturas que puedas añadir a este período: las demás están aprobadas, en curso o planificadas, no se ofrecen en esta parte del año o aún no cumples sus requisitos.</string>
@@ -415,9 +459,9 @@
         <item quantity="other">Se planificaron %1$d asignaturas.</item>
     </plurals>
     <plurals name="planning_skipped">
-        <item quantity="one">Se omitió %1$d porque ya estaba aprobada, en curso o planificada, no se ofrece en este período o no cumple sus requisitos.</item>
-        <item quantity="many">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, no se ofrecen en este período o no cumplen sus requisitos.</item>
-        <item quantity="other">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, no se ofrecen en este período o no cumplen sus requisitos.</item>
+        <item quantity="one">Se omitió %1$d porque ya estaba aprobada, en curso o planificada, no se ofrece en este período, no cumple sus requisitos o debe llevarse junto con otra que no elegiste.</item>
+        <item quantity="many">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, no se ofrecen en este período, no cumplen sus requisitos o deben llevarse junto con otras que no elegiste.</item>
+        <item quantity="other">Se omitieron %1$d porque ya estaban aprobadas, en curso o planificadas, no se ofrecen en este período, no cumplen sus requisitos o deben llevarse junto con otras que no elegiste.</item>
     </plurals>
     <string name="planning_failed">No se pudo guardar la planificación. Inténtalo de nuevo.</string>
     <string name="planning_no_periods_title">No tienes períodos futuros</string>
@@ -654,4 +698,317 @@
     <string name="schedule_block_delete_title">¿Eliminar este bloque?</string>
     <string name="schedule_block_delete_message">Se quitará del horario. Tu historial y tu planificación no cambian.</string>
     <string name="schedule_block_delete_failed">No se pudo eliminar el bloque.</string>
+
+    <!-- Tareas y exámenes (#39, #40) -->
+    <string name="home_open_organization">Tareas y exámenes</string>
+    <string name="organization_title">Tareas y exámenes</string>
+    <string name="organization_error">No se pudieron cargar tus tareas y exámenes.</string>
+    <string name="organization_tab_tasks">Tareas</string>
+    <string name="organization_tab_exams">Exámenes</string>
+    <string name="organization_add_task">Añadir tarea</string>
+    <string name="organization_add_exam">Añadir examen</string>
+    <string name="organization_tasks_empty">Aún no hay tareas. Usa «Añadir tarea» para anotar trabajos, entregas o pendientes.</string>
+    <string name="organization_exams_empty">Aún no hay exámenes. Usa «Añadir examen» para anotar parciales, finales o pruebas.</string>
+    <string name="organization_section_overdue">Vencidas</string>
+    <string name="organization_section_upcoming">Próximos</string>
+    <string name="organization_section_undated">Sin fecha</string>
+    <string name="organization_section_done">Completadas</string>
+    <string name="organization_section_past">Pasados</string>
+    <string name="organization_today">Hoy</string>
+    <string name="organization_tomorrow">Mañana</string>
+    <string name="organization_date_time">%1$s, %2$s</string>
+    <string name="organization_due">Entrega: %1$s</string>
+    <string name="organization_overdue">Vencida</string>
+    <string name="organization_mark_done">Marcar «%1$s» como completada</string>
+    <string name="organization_mark_pending">Marcar «%1$s» como pendiente</string>
+    <string name="organization_toggle_failed">No se pudo actualizar la tarea. Inténtalo de nuevo.</string>
+    <string name="organization_priority">Prioridad</string>
+    <string name="organization_priority_low">Prioridad baja</string>
+    <string name="organization_priority_medium">Prioridad media</string>
+    <string name="organization_priority_high">Prioridad alta</string>
+    <string name="organization_priority_low_short">Baja</string>
+    <string name="organization_priority_medium_short">Media</string>
+    <string name="organization_priority_high_short">Alta</string>
+    <string name="organization_task_new_title">Nueva tarea</string>
+    <string name="organization_task_edit_title">Editar tarea</string>
+    <string name="organization_exam_new_title">Nuevo examen</string>
+    <string name="organization_exam_edit_title">Editar examen</string>
+    <string name="organization_form_load_error">No se pudo cargar. Puede que se haya eliminado.</string>
+    <string name="organization_task_title">Tarea o entrega</string>
+    <string name="organization_task_title_hint">Por ejemplo: Informe de laboratorio.</string>
+    <string name="organization_exam_title">Examen</string>
+    <string name="organization_exam_title_hint">Por ejemplo: Primer parcial.</string>
+    <string name="organization_title_required">Escribe un nombre.</string>
+    <string name="organization_subject">Asignatura relacionada</string>
+    <string name="organization_no_subject">Sin asignatura</string>
+    <string name="organization_due_date">Fecha de entrega</string>
+    <string name="organization_due_time">Hora de entrega</string>
+    <string name="organization_exam_date">Fecha</string>
+    <string name="organization_exam_time">Hora</string>
+    <string name="organization_no_time">sin hora</string>
+    <string name="organization_description">Descripción</string>
+    <string name="organization_save_failed">No se pudo guardar. Inténtalo de nuevo.</string>
+    <string name="organization_delete_failed">No se pudo eliminar.</string>
+    <string name="organization_task_delete">Eliminar tarea</string>
+    <string name="organization_exam_delete">Eliminar examen</string>
+    <string name="organization_task_delete_title">¿Eliminar esta tarea?</string>
+    <string name="organization_exam_delete_title">¿Eliminar este examen?</string>
+    <string name="organization_delete_message">No se puede deshacer. Tu historial académico no cambia.</string>
+
+    <!-- Recordatorios (#41) -->
+    <string name="reminder_label">Recordatorio</string>
+    <string name="reminder_none">Sin recordatorio</string>
+    <string name="reminder_at_time">A la hora</string>
+    <string name="reminder_hour_before">1 hora antes</string>
+    <string name="reminder_day_before">1 día antes</string>
+    <string name="reminder_week_before">1 semana antes</string>
+    <string name="reminder_summary">Aviso: %1$s</string>
+    <string name="reminder_preview">Te avisaremos el %1$s.</string>
+    <string name="reminder_preview_default_time">Te avisaremos el %1$s (sin hora indicada, se toma como las 8:00).</string>
+    <string name="reminder_in_past">Ese momento ya pasó: no se enviará el aviso.</string>
+    <string name="reminder_disabled_in_settings">Los recordatorios están desactivados en Ajustes.</string>
+    <string name="reminder_notifications_off">Las notificaciones de UniFlow están desactivadas en Android: no recibirás avisos.</string>
+    <string name="reminder_enable_notifications">Activar notificaciones</string>
+    <string name="reminder_settings_title">Recordatorios</string>
+    <string name="reminder_settings_toggle">Avisos de tareas y exámenes</string>
+    <string name="reminder_settings_hint">Se envían en este teléfono, sin conexión. Android puede retrasarlos unos minutos para ahorrar batería.</string>
+    <string name="reminder_settings_failed">No se pudo cambiar el ajuste. Inténtalo de nuevo.</string>
+    <string name="reminder_channel_name">Recordatorios</string>
+    <string name="reminder_channel_description">Avisos de tareas, entregas y exámenes</string>
+    <string name="reminder_notification_task">Entrega: %1$s</string>
+    <string name="reminder_notification_exam">Examen: %1$s</string>
+
+    <!-- Panel principal (#42) -->
+    <string name="home_see_all">Ver todo</string>
+    <string name="home_today_conflict">Se solapa con otro bloque</string>
+    <plurals name="home_tasks_more">
+        <item quantity="one">Y %d tarea pendiente más.</item>
+        <item quantity="other">Y %d tareas pendientes más.</item>
+    </plurals>
+
+    <!-- Importación: selección del documento (#45) -->
+    <string name="plan_import_document">Importar desde un documento</string>
+    <string name="import_title">Importar pensum</string>
+    <string name="import_intro">Elige el documento de tu plan de estudios. UniFlow lo leerá en este teléfono y te mostrará lo que encontró para que lo revises antes de guardar nada.</string>
+    <string name="import_formats">Formatos: PDF, Word (.docx) o una foto (JPEG, PNG o WebP). Hasta 30 MB en PDF y 20 MB en Word o imagen.</string>
+    <string name="import_privacy">El documento no sale de tu teléfono y UniFlow no guarda una copia.</string>
+    <string name="import_pick">Elegir documento</string>
+    <string name="import_pick_other">Elegir otro documento</string>
+    <string name="import_checking">Revisando el documento</string>
+    <string name="import_valid_title">Documento válido</string>
+    <string name="import_kind_pdf">PDF</string>
+    <string name="import_kind_docx">Documento de Word</string>
+    <string name="import_kind_image">Imagen</string>
+    <string name="import_kind_size">%1$s · %2$s</string>
+    <string name="import_read">Leer documento</string>
+    <string name="import_reading">Leyendo el documento</string>
+    <string name="import_read_title">Texto leído</string>
+    <plurals name="import_read_pages">
+        <item quantity="one">%1$d página, %2$d con texto.</item>
+        <item quantity="other">%1$d páginas, %2$d con texto.</item>
+    </plurals>
+    <string name="import_read_scanned">No se encontró texto, ni siquiera reconociendo las imágenes. Prueba con una foto más nítida, bien iluminada y de frente.</string>
+    <string name="import_read_only_headings">Solo tiene títulos o encabezados: el plan parece ser una imagen dentro del documento.</string>
+    <string name="import_read_some_without_text">En las páginas %1$s no se encontró texto, ni siquiera reconociendo las imágenes.</string>
+    <plurals name="import_read_ocr">
+        <item quantity="one">El texto de %1$d página se reconoció a partir de una imagen: revisa el resultado con atención.</item>
+        <item quantity="other">El texto de %1$d páginas se reconoció a partir de imágenes: revisa el resultado con atención.</item>
+    </plurals>
+    <string name="import_read_ocr_low_quality">Se leyó con poca claridad (páginas %1$s): lo que salga de ellas se marcará para revisar.</string>
+    <string name="import_read_truncated">El documento es muy largo: solo se leyeron las primeras 100 páginas.</string>
+    <string name="import_error_protected">El PDF está protegido con contraseña. Ábrelo, quita la protección o expórtalo de nuevo sin contraseña, y vuelve a intentarlo.</string>
+    <string name="import_error_ocr">No se pudo reconocer el texto de las imágenes en este teléfono. Prueba con un PDF digital o un documento de Word.</string>
+    <string name="import_error_corrupt">No se pudo leer el documento: parece dañado. Prueba a descargarlo o exportarlo de nuevo.</string>
+    <string name="import_error_memory">El documento es demasiado pesado para leerlo en este teléfono. Prueba con un PDF más pequeño.</string>
+    <string name="import_rejected_title">No se puede usar este archivo</string>
+    <string name="import_error_not_accessible">No se pudo abrir el archivo. Puede que se haya movido o borrado, o que la app que lo guarda no permita leerlo. Elige otro.</string>
+    <string name="import_error_empty">El archivo está vacío.</string>
+    <string name="import_error_too_large">El archivo es demasiado grande. El máximo para este formato es %1$s.</string>
+    <string name="import_error_legacy_word">Es un documento de Word antiguo (.doc). Ábrelo en Word o Google Docs y guárdalo como .docx o PDF.</string>
+    <string name="import_error_unknown_format">Este formato no es compatible. Usa un PDF, un .docx o una foto.</string>
+    <string name="import_error_mismatch">El contenido del archivo no corresponde a su tipo; puede estar dañado. Prueba a exportarlo de nuevo.</string>
+
+    <!-- Identidad y navegación (#4) -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_plan">Pensum</string>
+    <string name="nav_planning">Planificación</string>
+    <string name="nav_more">Más</string>
+    <string name="more_title">Más</string>
+    <string name="more_section_academic">Tu programa</string>
+    <string name="more_section_general">General</string>
+    <string name="more_schedule_hint">Clases y actividades de cada período</string>
+    <string name="more_organization_hint">Entregas, pendientes y exámenes</string>
+    <string name="more_eligibility_hint">Asignaturas disponibles y qué falta para las bloqueadas</string>
+    <string name="more_periods_hint">Semestres y otros períodos reales</string>
+    <string name="more_programs_hint">Ver, añadir o cambiar de programa</string>
+    <string name="more_settings_hint">Tema, recordatorios y respaldo</string>
+    <string name="brand_tagline">Tu trayectoria académica, en tus manos</string>
+
+    <!-- Inicio rediseñado (#4) -->
+    <string name="home_program_active">Programa activo</string>
+    <string name="home_progress_percent">%1$d %%</string>
+    <string name="home_progress_completed">Completado</string>
+    <string name="home_stat_approved">Aprobadas</string>
+    <string name="home_stat_in_progress">En curso</string>
+    <string name="home_stat_pending">Por cursar</string>
+    <plurals name="home_stat_to_retake">
+        <item quantity="one">%d de las que faltan es para repetir.</item>
+        <item quantity="other">%d de las que faltan son para repetir.</item>
+    </plurals>
+    <string name="home_quick_actions">Acciones rápidas</string>
+    <string name="home_events_title">Próximos eventos</string>
+    <string name="home_events_empty">No tienes clases hoy ni tareas o exámenes próximos.</string>
+    <string name="home_events_empty_no_period">No tienes tareas ni exámenes próximos. Para ver aquí tus clases del día, marca un período como «en curso» en Períodos académicos.</string>
+    <string name="event_kind_class">Clase</string>
+    <string name="event_kind_task">Tarea</string>
+    <string name="event_kind_exam">Examen</string>
+
+    <!-- Apariencia (#4) -->
+    <string name="appearance_title">Apariencia</string>
+    <string name="appearance_system">Sistema</string>
+    <string name="appearance_light">Claro</string>
+    <string name="appearance_dark">Oscuro</string>
+    <string name="appearance_hint">«Sistema» sigue el tema claro u oscuro del teléfono.</string>
+    <string name="appearance_failed">No se pudo cambiar el tema. Inténtalo de nuevo.</string>
+
+    <!-- Pensum como línea de tiempo (#4, parte 2) -->
+    <string name="plan_timeline_title">Por períodos</string>
+    <string name="plan_overall_progress">Avance total</string>
+    <string name="plan_period_complete">Completado</string>
+    <string name="plan_period_in_progress">En curso</string>
+    <string name="plan_period_partial">Parcial</string>
+    <string name="plan_period_pending">Pendiente</string>
+    <string name="plan_period_expand">Mostrar asignaturas</string>
+    <string name="plan_period_collapse">Ocultar asignaturas</string>
+
+    <!-- Interpretación del pensum (#49) -->
+    <!-- Revisión del pensum importado (#50) -->
+    <string name="import_review_open">Revisar y guardar</string>
+    <string name="import_review_preparing">Preparando la revisión…</string>
+    <string name="import_review_open_failed">No se pudo preparar la revisión. Comprueba que tengas un programa elegido e inténtalo de nuevo.</string>
+    <string name="import_review_title">Revisar pensum</string>
+    <string name="import_review_close">Cerrar la revisión</string>
+    <string name="import_review_loading">Cargando el borrador</string>
+    <string name="import_review_not_found_title">Esta revisión ya terminó</string>
+    <string name="import_review_not_found_message">El pensum ya se guardó o la importación se descartó.</string>
+    <string name="import_review_back">Volver</string>
+    <string name="import_review_error_title">No se pudo abrir el borrador</string>
+    <string name="import_review_error_message">El borrador guardado no se pudo leer. Inténtalo de nuevo o descártalo e importa el documento otra vez.</string>
+    <string name="import_review_discard_title">¿Descartar la importación?</string>
+    <string name="import_review_discard_message">Se borrará este borrador con lo que hayas corregido. Tu pensum no cambia.</string>
+    <string name="import_review_discard_confirm">Descartar</string>
+    <string name="import_review_keep">Seguir revisando</string>
+    <string name="import_review_confirm_title">¿Guardar este pensum?</string>
+    <string name="import_review_confirm_message">Se creará con %1$d períodos, %2$d asignaturas y %3$d requisitos, y pasará a ser el pensum de este programa. Si ya tenía uno, el anterior se conserva en el historial. Después podrás editarlo desde el plan.</string>
+    <string name="import_review_save">Guardar pensum</string>
+    <string name="import_review_saving">Guardando…</string>
+    <string name="import_review_confirm_failed">No se pudo guardar el pensum y no se guardó nada. Inténtalo de nuevo.</string>
+    <string name="import_review_save_failed">La última corrección no se pudo guardar en el teléfono; se volverá a intentar con la siguiente.</string>
+    <plurals name="import_review_resolve">
+        <item quantity="one">Resuelve %1$d punto para poder guardar.</item>
+        <item quantity="other">Resuelve %1$d puntos para poder guardar.</item>
+    </plurals>
+    <plurals name="import_review_flagged">
+        <item quantity="one">%1$d asignatura para revisar.</item>
+        <item quantity="other">%1$d asignaturas para revisar.</item>
+    </plurals>
+    <string name="import_review_intro">Leído de «%1$s». Revisa lo marcado y corrige lo que haga falta: nada se guarda hasta que confirmes.</string>
+    <string name="import_review_curriculum_name">Nombre del pensum</string>
+    <string name="import_review_problems_title">Antes de guardar</string>
+    <string name="import_review_more">y %1$d más</string>
+    <string name="import_review_warnings_title">Avisos de la lectura</string>
+    <string name="import_review_types_title">¿Cómo se organiza el plan?</string>
+    <string name="import_review_types_message">Algunos períodos no indican si son semestres, cuatrimestres u otra cosa. Elige el tipo para todos ellos; luego puedes cambiar cada uno.</string>
+    <string name="import_review_type_missing">Tipo sin indicar</string>
+    <string name="import_review_edit_period">Editar %1$s</string>
+    <string name="import_review_unassigned">Sin período</string>
+    <string name="import_review_no_name">Sin nombre</string>
+    <string name="import_review_skipped">Omitida</string>
+    <string name="import_review_check">Revisar</string>
+    <string name="import_review_requires">Requiere: %1$s</string>
+    <string name="import_review_period_title">Período</string>
+    <string name="import_review_period_name">Nombre</string>
+    <string name="import_review_period_type">Tipo</string>
+    <string name="import_review_subject_title">Asignatura</string>
+    <string name="import_review_code">Código (opcional)</string>
+    <string name="import_review_period_of">Período: %1$s</string>
+    <string name="import_review_source">Página %1$d: «%2$s»</string>
+    <string name="import_review_requirements">Requisitos</string>
+    <string name="import_review_no_requirements">Sin requisitos.</string>
+    <string name="import_review_option">Opción %1$d</string>
+    <string name="import_review_unresolved">«%1$s» no se encontró</string>
+    <string name="import_review_remove_requirement">Quitar el requisito %1$s</string>
+    <string name="import_review_choose_subject">Elegir asignatura</string>
+    <string name="import_review_change_subject">Cambiar</string>
+    <string name="import_review_add_requirement">Añadir requisito</string>
+    <string name="import_review_skip">Omitir esta asignatura</string>
+    <string name="import_review_include">Incluirla de nuevo</string>
+    <string name="import_review_looks_good">Está bien así</string>
+    <string name="import_review_suggestion">¿Será «%1$s»?</string>
+    <string name="import_review_use_suggestion">Usar «%1$s»</string>
+    <string name="import_review_close_dialog">Cerrar</string>
+    <string name="import_problem_curriculum_name">Escribe el nombre del pensum.</string>
+    <string name="import_problem_nothing">No queda ninguna asignatura para importar.</string>
+    <string name="import_problem_period_name">Hay un período sin nombre.</string>
+    <string name="import_problem_period_type">Indica el tipo de «%1$s».</string>
+    <string name="import_problem_subject_name">Hay una asignatura sin nombre.</string>
+    <string name="import_problem_unresolved">«%1$s» tiene un requisito que no se encontró: elige la asignatura o quítalo.</string>
+    <string name="import_problem_requires_skipped">«%1$s» requiere «%2$s», que está omitida: inclúyela o quita el requisito.</string>
+    <string name="import_problem_self">«%1$s» se requiere a sí misma.</string>
+    <string name="import_problem_duplicate_code">«%1$s» repite el código de otra asignatura.</string>
+    <string name="import_problem_duplicate_name">«%1$s» está repetida en el mismo período.</string>
+    <string name="import_problem_cycle">Requisitos en círculo: %1$s. Quita alguno para que se puedan cursar.</string>
+    <string name="import_interpretation_title">Pensum encontrado</string>
+    <string name="import_interpretation_nothing_image">No se reconocieron asignaturas en la imagen. Si el plan es un diagrama de cuadros unidos por flechas, UniFlow todavía no sabe interpretarlo: puedes crear el pensum a mano.</string>
+    <string name="import_interpretation_nothing">No se reconocieron períodos ni asignaturas en el texto. Puede que el documento no sea un plan de estudios o que tenga un formato poco común.</string>
+    <plurals name="import_interpretation_periods">
+        <item quantity="one">%d período</item>
+        <item quantity="other">%d períodos</item>
+    </plurals>
+    <plurals name="import_interpretation_subjects">
+        <item quantity="one">%d asignatura</item>
+        <item quantity="other">%d asignaturas</item>
+    </plurals>
+    <plurals name="import_interpretation_requirements">
+        <item quantity="one">%d requisito</item>
+        <item quantity="other">%d requisitos</item>
+    </plurals>
+    <string name="import_interpretation_period">%1$s: %2$d asignaturas</string>
+    <string name="import_interpretation_more_periods">y %1$d períodos más</string>
+    <plurals name="import_interpretation_unassigned">
+        <item quantity="one">%d asignatura sin período.</item>
+        <item quantity="other">%d asignaturas sin período.</item>
+    </plurals>
+    <plurals name="import_interpretation_doubtful">
+        <item quantity="one">%d asignatura tiene datos dudosos que habrá que revisar.</item>
+        <item quantity="other">%d asignaturas tienen datos dudosos que habrá que revisar.</item>
+    </plurals>
+    <plurals name="import_warning_without_name">
+        <item quantity="one">%d asignatura sin nombre.</item>
+        <item quantity="other">%d asignaturas sin nombre.</item>
+    </plurals>
+    <plurals name="import_warning_duplicate_code">
+        <item quantity="one">%d código repetido.</item>
+        <item quantity="other">%d códigos repetidos.</item>
+    </plurals>
+    <plurals name="import_warning_duplicate_name">
+        <item quantity="one">%d asignatura posiblemente duplicada.</item>
+        <item quantity="other">%d asignaturas posiblemente duplicadas.</item>
+    </plurals>
+    <plurals name="import_warning_period_sequence">
+        <item quantity="one">%d período sin número.</item>
+        <item quantity="other">%d períodos sin número.</item>
+    </plurals>
+    <plurals name="import_warning_unknown_requirement">
+        <item quantity="one">%d asignatura tiene un requisito que no está en el documento.</item>
+        <item quantity="other">%d asignaturas tienen requisitos que no están en el documento.</item>
+    </plurals>
+    <plurals name="import_warning_cycle">
+        <item quantity="one">%d asignatura está en un ciclo de requisitos.</item>
+        <item quantity="other">%d asignaturas están en un ciclo de requisitos.</item>
+    </plurals>
+    <string name="import_warning_unreadable_link">Algunas flechas del diagrama no se pudieron seguir: revisa los requisitos.</string>
+    <string name="import_warning_low_quality">Gran parte del texto no se pudo interpretar: revisa el resultado con cuidado.</string>
+    <string name="import_warning_misaligned">Algunas filas de tabla no tienen las mismas columnas que sus títulos.</string>
+    <string name="import_warning_partial">La lectura fue parcial: hay páginas sin texto o el documento es muy largo.</string>
 </resources>

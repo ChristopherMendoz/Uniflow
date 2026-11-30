@@ -6,6 +6,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.uniflow.app.feature.curriculum.navigation.curriculumScreens
+import com.uniflow.app.feature.curriculum.navigation.navigateToCatalogPicker
 import com.uniflow.app.feature.curriculum.navigation.navigateToCurriculumEditor
 import com.uniflow.app.feature.curriculum.navigation.navigateToCurriculumPlan
 import com.uniflow.app.feature.curriculum.navigation.navigateToSubjectForm
@@ -14,6 +15,11 @@ import com.uniflow.app.feature.curriculum.navigation.navigateToCurriculumSubject
 import com.uniflow.app.feature.eligibility.navigation.eligibilityScreen
 import com.uniflow.app.feature.eligibility.navigation.navigateToEligibility
 import com.uniflow.app.feature.home.navigation.homeScreen
+import com.uniflow.app.feature.more.MoreActions
+import com.uniflow.app.feature.more.navigation.moreScreen
+import com.uniflow.app.feature.importing.navigation.importScreen
+import com.uniflow.app.feature.importing.navigation.navigateToImport
+import com.uniflow.app.feature.importing.navigation.navigateToImportReview
 import com.uniflow.app.feature.home.navigation.navigateToHome
 import com.uniflow.app.feature.onboarding.navigation.OnboardingRoute
 import com.uniflow.app.feature.periods.navigation.academicPeriodScreens
@@ -29,6 +35,9 @@ import com.uniflow.app.feature.programs.navigation.programsScreens
 import com.uniflow.app.feature.records.navigation.navigateToAttemptForm
 import com.uniflow.app.feature.records.navigation.navigateToTransferForm
 import com.uniflow.app.feature.records.navigation.recordsScreens
+import com.uniflow.app.feature.organization.navigation.navigateToOrganization
+import com.uniflow.app.feature.organization.navigation.navigateToOrganizationForm
+import com.uniflow.app.feature.organization.navigation.organizationScreens
 import com.uniflow.app.feature.schedule.navigation.navigateToSchedule
 import com.uniflow.app.feature.schedule.navigation.navigateToScheduleBlockForm
 import com.uniflow.app.feature.schedule.navigation.scheduleScreens
@@ -73,12 +82,27 @@ fun UniFlowNavHost(
             onOpenEligibility = navController::navigateToEligibility,
             onOpenPlanning = navController::navigateToPlanning,
             onOpenSchedule = navController::navigateToSchedule,
+            onOpenOrganization = navController::navigateToOrganization,
             onOpenSettings = navController::navigateToSettings,
+        )
+        organizationScreens(
+            onBack = { navController.popBackStack() },
+            onOpenForm = { programId, kind, itemId -> navController.navigateToOrganizationForm(programId, kind, itemId) },
         )
         scheduleScreens(
             onBack = { navController.popBackStack() },
             onOpenPeriods = navController::navigateToAcademicPeriods,
             onOpenBlock = { programId, periodId, blockId, day -> navController.navigateToScheduleBlockForm(programId, periodId, blockId, day) },
+        )
+        moreScreen(
+            MoreActions(
+                onOpenSchedule = navController::navigateToSchedule,
+                onOpenOrganization = navController::navigateToOrganization,
+                onOpenEligibility = navController::navigateToEligibility,
+                onOpenPeriods = navController::navigateToAcademicPeriods,
+                onOpenPrograms = navController::navigateToProgramList,
+                onOpenSettings = navController::navigateToSettings,
+            ),
         )
         settingsScreen(onBack = { navController.popBackStack() })
         planningScreen(
@@ -102,7 +126,10 @@ fun UniFlowNavHost(
             onEditRequirements = navController::navigateToSubjectRequirements,
             onOpenAttempt = { programId, subjectId, attemptId -> navController.navigateToAttemptForm(programId, subjectId, attemptId) },
             onOpenTransfer = { programId, subjectId -> navController.navigateToTransferForm(programId, subjectId) },
+            onImport = navController::navigateToImport,
+            onOpenCatalog = navController::navigateToCatalogPicker,
         )
+        importScreen(onBack = { navController.popBackStack() }, onOpenReview = navController::navigateToImportReview)
         recordsScreens(onBack = { navController.popBackStack() })
         programsScreens(
             onBack = { navController.popBackStack() },

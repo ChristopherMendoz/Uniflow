@@ -13,6 +13,8 @@ import com.uniflow.app.data.local.profile.StudentProfileDao
 import com.uniflow.app.data.local.transfer.CreditTransferDao
 import com.uniflow.app.data.local.record.AcademicRecordDao
 import com.uniflow.app.data.local.program.StudentProgramDao
+import com.uniflow.app.data.local.importing.ImportDao
+import com.uniflow.app.data.local.organization.OrganizationDao
 import com.uniflow.app.data.local.schedule.ScheduleDao
 import dagger.Module
 import dagger.Provides
@@ -69,4 +71,10 @@ internal object DatabaseModule {
 
     @Provides
     fun provideScheduleDao(database: AppDatabase): ScheduleDao = database.scheduleDao()
+
+    @Provides
+    fun provideOrganizationDao(database: AppDatabase): OrganizationDao = database.organizationDao()
+
+    @Provides
+    fun provideImportDao(database: AppDatabase): ImportDao = database.importDao()
 }

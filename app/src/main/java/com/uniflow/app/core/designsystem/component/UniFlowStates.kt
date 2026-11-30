@@ -65,11 +65,17 @@ fun EmptyState(
     message: String,
     modifier: Modifier = Modifier,
     action: StateAction? = null,
+    /** Alternativa a [action], debajo de ella (p. ej. importar en vez de crear). */
+    secondaryAction: StateAction? = null,
+    /** Otra alternativa, debajo de [secondaryAction]. */
+    tertiaryAction: StateAction? = null,
 ) {
     StateLayout(modifier = modifier) {
         StateTitle(title)
         StateMessage(message)
         action?.let { PrimaryButton(text = it.label, onClick = it.onClick) }
+        secondaryAction?.let { SecondaryButton(text = it.label, onClick = it.onClick) }
+        tertiaryAction?.let { SecondaryButton(text = it.label, onClick = it.onClick) }
     }
 }
 

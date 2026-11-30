@@ -609,14 +609,14 @@ No se debe interpretar una extracción documental exitosa como garantía de exac
 Las siguientes decisiones deben cerrarse cuando exista información suficiente; no deben resolverse mediante suposiciones silenciosas:
 
 1. ~~Versión mínima de Android y niveles de SDK objetivo.~~ **Resuelta (2026-11-24):** minSdk 26, targetSdk 36, compileSdk 37.2. Ver `ARCHITECTURE.md` §2.1.
-2. Paleta de marca definitiva y detalles de identidad visual.
+2. ~~Paleta de marca definitiva y detalles de identidad visual.~~ **Resuelta (2026-11-29, #4):** identidad azul y violeta con verde para el progreso, Plus Jakarta Sans y tema claro y oscuro. Ver `DESIGN_SYSTEM.md` §3.5.
 3. ~~Formato exacto y estructura de los archivos de catálogo.~~ **Resuelta (2026-11-24):** JSON versionado (esquema 1). Ver `CATALOG_AND_BACKUP.md` §1.1.
 4. Fuentes institucionales verificadas para los primeros planes de estudio. *(Pendiente: el catálogo incluido no publica universidades ni pensums hasta contar con ellas.)*
-5. Bibliotecas concretas para extracción PDF y DOCX, verificando compatibilidad y licencias.
-6. Estrategia final de OCR offline y tamaño del modelo integrado.
+5. ~~Bibliotecas concretas para extracción PDF y DOCX, verificando compatibilidad y licencias.~~ **Resuelta (2026-11-28, #43):** PdfiumAndroidKt para PDF y parser propio para DOCX. Ver `IMPORT_PIPELINE.md` §3.1.
+6. ~~Estrategia final de OCR offline y tamaño del modelo integrado.~~ **Resuelta (2026-11-28, #43):** ML Kit con el modelo incluido (~10,6 MB por arquitectura) y sin permisos de red. Falta verificarlo en el dispositivo. Ver `IMPORT_PIPELINE.md` §4.
 7. ~~Reglas de cálculo de promedio y créditos para universidades con criterios diferentes.~~ **Resuelta (2026-11-25):** UniFlow no registra notas ni calcula promedios; el progreso se mide por asignaturas aprobadas. Tampoco maneja créditos (2026-11-25, #28). Ver `PRODUCT_SPEC.md` §5.3 y §6.8.
 8. Política de cifrado y recuperación de respaldos.
-9. Comportamiento exacto de notificaciones según versiones y permisos de Android.
+9. ~~Comportamiento exacto de notificaciones según versiones y permisos de Android.~~ **Resuelta (2026-11-28, #41):** WorkManager sin alarmas exactas, permiso `POST_NOTIFICATIONS` pedido al usarlo y tolerancia a que se niegue. Ver `ARCHITECTURE.md` §6.2.
 10. Si `CourseOffering` forma parte del primer alcance o se pospone. *(`GradeComponent` queda descartado con la decisión 7.)*
 
 Toda decisión que afecte el modelo de datos debe reflejarse también en `DATABASE_SCHEMA.md` y, cuando corresponda, en `ARCHITECTURE.md`.

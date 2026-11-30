@@ -5,12 +5,9 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.uniflow.app.R
-import com.uniflow.app.domain.model.ScheduleConflicts
+import com.uniflow.app.core.designsystem.component.formatMinute
 import com.uniflow.app.domain.usecase.schedule.ScheduleEntry
 import java.time.DayOfWeek
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -29,14 +26,6 @@ fun dayName(day: DayOfWeek): String = day.getDisplayName(TextStyle.FULL, locale(
 @Composable
 @ReadOnlyComposable
 fun dayShortName(day: DayOfWeek): String = day.getDisplayName(TextStyle.SHORT, locale()).trimEnd('.').replaceFirstChar { it.titlecase(locale()) }
-
-/** Hora en el formato corto del dispositivo; las 24:00 se muestran como el último minuto del día. */
-@Composable
-@ReadOnlyComposable
-fun formatMinute(minute: Int): String {
-    val time = if (minute >= ScheduleConflicts.MINUTES_PER_DAY) LocalTime.of(23, 59) else LocalTime.of(minute / 60, minute % 60)
-    return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale()).format(time)
-}
 
 @Composable
 @ReadOnlyComposable

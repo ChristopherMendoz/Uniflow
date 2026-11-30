@@ -643,6 +643,137 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion16A17_creaTareasYExamenesSinTocarLosHorarios() {
+        helper.createDatabase(TEST_DB, 16).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
+                    "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id, max_subjects_per_period) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Programa', 'saturday', 'active', NULL, NULL, 3000, 3000, NULL, NULL, NULL, NULL, NULL)",
+            )
+            execSQL(
+                "INSERT INTO academic_period (id, student_program_id, name, period_type, start_date, end_date, status, created_at, updated_at, term_of_year) " +
+                    "VALUES ('p1', 'prog-1', '2026 – I', 'semester', NULL, NULL, 'in_progress', 1, 1, 1)",
+            )
+            execSQL("INSERT INTO schedule (id, student_program_id, academic_period_id, status, created_at, updated_at) VALUES ('h1', 'prog-1', 'p1', 'confirmed', 1, 1)")
+            execSQL(
+                "INSERT INTO subject (id, origin, owner_program_id, code, name, description, default_credits) " +
+                    "VALUES ('mat', 'custom', 'prog-1', NULL, 'Matemática', NULL, NULL)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 17, true, Migration16To17)
+
+        db.query("SELECT status FROM schedule").use { it.moveToFirst(); assertEquals("confirmed", it.getString(0)) }
+        db.execSQL("PRAGMA foreign_keys = ON")
+        db.execSQL(
+            "INSERT INTO task (id, student_program_id, subject_id, title, description, due_date, due_minute, priority, status, completed_at, created_at, updated_at) " +
+                "VALUES ('t1', 'prog-1', 'mat', 'Informe', NULL, 20500, 1439, 'high', 'pending', NULL, 1, 1)",
+        )
+        db.execSQL(
+            "INSERT INTO exam (id, student_program_id, subject_id, title, exam_date, start_minute, location, notes, created_at, updated_at) " +
+                "VALUES ('e1', 'prog-1', 'mat', 'Parcial', 20510, 480, 'Aula 2', NULL, 1, 1)",
+        )
+        assertThrows(SQLiteConstraintException::class.java) {
+            db.execSQL(
+                "INSERT INTO task (id, student_program_id, subject_id, title, description, due_date, due_minute, priority, status, completed_at, created_at, updated_at) " +
+                    "VALUES ('t2', 'nadie', NULL, 'X', NULL, NULL, NULL, 'low', 'pending', NULL, 1, 1)",
+            )
+        }
+        assertThrows("El programa no se borra con tareas", SQLiteConstraintException::class.java) { db.execSQL("DELETE FROM student_program WHERE id = 'prog-1'") }
+
+        // Borrar la asignatura conserva la tarea y el examen, sin asignatura.
+        db.execSQL("DELETE FROM subject WHERE id = 'mat'")
+        db.query("SELECT subject_id, title FROM task").use { it.moveToFirst(); assertTrue(it.isNull(0)); assertEquals("Informe", it.getString(1)) }
+        db.query("SELECT subject_id FROM exam").use { it.moveToFirst(); assertTrue(it.isNull(0)) }
+        db.close()
+    }
+
+    @Test
+    fun migracion17A18_anadeElRecordatorioSinAvisoParaLoExistente() {
+        helper.createDatabase(TEST_DB, 17).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
+                    "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id, max_subjects_per_period) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Programa', 'saturday', 'active', NULL, NULL, 3000, 3000, NULL, NULL, NULL, NULL, NULL)",
+            )
+            execSQL(
+                "INSERT INTO task (id, student_program_id, subject_id, title, description, due_date, due_minute, priority, status, completed_at, created_at, updated_at) " +
+                    "VALUES ('t1', 'prog-1', NULL, 'Informe', NULL, 20500, 1439, 'high', 'pending', NULL, 1, 1)",
+            )
+            execSQL(
+                "INSERT INTO exam (id, student_program_id, subject_id, title, exam_date, start_minute, location, notes, created_at, updated_at) " +
+                    "VALUES ('e1', 'prog-1', NULL, 'Parcial', 20510, 480, 'Aula 2', NULL, 1, 1)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 18, true, Migration17To18)
+
+        db.query("SELECT title, due_minute, reminder_minutes FROM task").use {
+            it.moveToFirst()
+            assertEquals("Informe", it.getString(0))
+            assertEquals(1439, it.getInt(1))
+            assertTrue("Sin recordatorio", it.isNull(2))
+        }
+        db.query("SELECT location, reminder_minutes FROM exam").use {
+            it.moveToFirst()
+            assertEquals("Aula 2", it.getString(0))
+            assertTrue(it.isNull(1))
+        }
+        db.close()
+    }
+
+    @Test
+    fun migracion18A19_creaLasTablasDeImportacionSinTocarLoExistente() {
+        helper.createDatabase(TEST_DB, 18).apply {
+            execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
+            execSQL(
+                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
+                    "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id, max_subjects_per_period) " +
+                    "VALUES ('prog-1', 'perfil-1', 'Programa', 'saturday', 'active', NULL, NULL, 3000, 3000, NULL, NULL, NULL, NULL, NULL)",
+            )
+            execSQL(
+                "INSERT INTO task (id, student_program_id, subject_id, title, description, due_date, due_minute, priority, status, completed_at, created_at, updated_at, reminder_minutes) " +
+                    "VALUES ('t1', 'prog-1', NULL, 'Informe', NULL, 20500, NULL, 'medium', 'pending', NULL, 1, 1, 1440)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 19, true, Migration18To19)
+
+        db.query("SELECT reminder_minutes FROM task").use { it.moveToFirst(); assertEquals(1440, it.getInt(0)) }
+        db.execSQL("PRAGMA foreign_keys = ON")
+        db.execSQL("INSERT INTO imported_document (id, student_program_id, display_name, mime_type, size_bytes, source_uri, retained_locally, created_at) VALUES ('d1', 'prog-1', 'pensum.pdf', 'application/pdf', 10, NULL, 0, 1)")
+        db.execSQL("INSERT INTO import_job (id, imported_document_id, status, started_at, finished_at, error_code) VALUES ('j1', 'd1', 'succeeded', 1, 2, NULL)")
+        db.execSQL("INSERT INTO import_review (id, import_job_id, status, draft_format_version, draft_json, created_at, updated_at, confirmed_at) VALUES ('r1', 'j1', 'in_review', 1, '{}', 1, 1, NULL)")
+        assertThrows("Una revisión por ejecución", SQLiteConstraintException::class.java) {
+            db.execSQL("INSERT INTO import_review (id, import_job_id, status, draft_format_version, draft_json, created_at, updated_at, confirmed_at) VALUES ('r2', 'j1', 'in_review', 1, '{}', 1, 1, NULL)")
+        }
+        db.execSQL("DELETE FROM imported_document WHERE id = 'd1'")
+        db.query("SELECT (SELECT COUNT(*) FROM import_job) + (SELECT COUNT(*) FROM import_review)").use { it.moveToFirst(); assertEquals("En cascada", 0, it.getInt(0)) }
+        db.close()
+    }
+
+    @Test
+    fun migracion19A20_conservaLosRequisitosYAdmiteCursarALaVez() {
+        helper.createDatabase(TEST_DB, 19).apply {
+            // Sin claves foráneas activas: solo interesa que la fila sobreviva tal cual.
+            execSQL("INSERT INTO requirement_condition (id, group_id, kind, required_curriculum_subject_id) VALUES ('c1', 'g1', 'taken', 's1')")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 20, true, Migration19To20)
+
+        db.query("SELECT kind FROM requirement_condition WHERE id = 'c1'").use { it.moveToFirst(); assertEquals("taken", it.getString(0)) }
+        db.execSQL("INSERT INTO requirement_condition (id, group_id, kind, required_curriculum_subject_id) VALUES ('c2', 'g1', 'concurrent', 's2')")
+        db.query("SELECT COUNT(*) FROM requirement_condition").use { it.moveToFirst(); assertEquals(2, it.getInt(0)) }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(

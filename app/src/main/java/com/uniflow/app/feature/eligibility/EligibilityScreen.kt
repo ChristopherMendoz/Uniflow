@@ -236,6 +236,9 @@ private fun EligibilityCard(row: EligibilityRowUi, onClick: () -> Unit, modifier
                     color = secondary,
                 )
             }
+            if (row.togetherWith.isNotEmpty()) {
+                Text(stringResource(R.string.eligibility_together, row.togetherWith.joinToString(", ")), style = MaterialTheme.typography.bodySmall)
+            }
             if (row.missing.isNotEmpty()) {
                 Text(
                     stringResource(if (row.alternativeCount > 1) R.string.eligibility_missing_closest else R.string.eligibility_missing),
@@ -255,6 +258,7 @@ private fun missingText(condition: MissingConditionUi): String {
         when (condition.kind) {
             RequirementKind.PASSED -> R.string.eligibility_need_passed
             RequirementKind.TAKEN -> R.string.eligibility_need_taken
+            RequirementKind.CONCURRENT -> R.string.eligibility_need_concurrent
         },
         condition.requiredName,
     )

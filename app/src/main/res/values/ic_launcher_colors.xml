@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Provisional hasta definir la identidad de marca (docs/DESIGN_SYSTEM.md §16). -->
-    <color name="ic_launcher_background">#FF6750A4</color>
+    <!-- Azul noche de la marca (#4, docs/DESIGN_SYSTEM.md §3). -->
+    <color name="ic_launcher_background">#FF0B1537</color>
+    <color name="brand_navy">#FF0B1537</color>
 </resources>

@@ -215,7 +215,11 @@ private fun RequirementsBody(data: SubjectRequirements, busy: Boolean, actions: 
                             val name = data.nameOf(condition.requiredCurriculumSubjectId).orEmpty()
                             Text(
                                 text = stringResource(
-                                    if (condition.kind == RequirementKind.PASSED) R.string.subject_condition_passed else R.string.subject_condition_taken,
+                                    when (condition.kind) {
+                                        RequirementKind.PASSED -> R.string.subject_condition_passed
+                                        RequirementKind.TAKEN -> R.string.subject_condition_taken
+                                        RequirementKind.CONCURRENT -> R.string.subject_condition_concurrent
+                                    },
                                     name,
                                 ),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -285,6 +289,7 @@ private fun AlternativeEditorDialog(data: SubjectRequirements, editor: Alternati
                             // La descripción incluye la asignatura: TalkBack no lee solo "Aprobada" o "Cursada".
                             val passedFor = stringResource(R.string.requirements_kind_passed_for, candidate.subject.name)
                             val takenFor = stringResource(R.string.requirements_kind_taken_for, candidate.subject.name)
+                            val concurrentFor = stringResource(R.string.requirements_kind_concurrent_for, candidate.subject.name)
                             FilterChip(
                                 selected = selected == RequirementKind.PASSED,
                                 onClick = { actions.onToggle(id, RequirementKind.PASSED) },
@@ -296,6 +301,12 @@ private fun AlternativeEditorDialog(data: SubjectRequirements, editor: Alternati
                                 onClick = { actions.onToggle(id, RequirementKind.TAKEN) },
                                 label = { Text(stringResource(R.string.requirements_kind_taken)) },
                                 modifier = Modifier.semantics { contentDescription = takenFor },
+                            )
+                            FilterChip(
+                                selected = selected == RequirementKind.CONCURRENT,
+                                onClick = { actions.onToggle(id, RequirementKind.CONCURRENT) },
+                                label = { Text(stringResource(R.string.requirements_kind_concurrent)) },
+                                modifier = Modifier.semantics { contentDescription = concurrentFor },
                             )
                         }
                     }

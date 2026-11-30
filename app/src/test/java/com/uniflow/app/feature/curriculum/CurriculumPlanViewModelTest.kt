@@ -46,7 +46,7 @@ class CurriculumPlanViewModelTest {
     }
 
     private fun TestScope.viewModel(): CurriculumPlanViewModel {
-        val vm = mainDispatcherRule.track(CurriculumPlanViewModel(env.observePlan, env.createAndAdopt, env.observeProgramPeriods, env.registerAttemptsInBulk))
+        val vm = mainDispatcherRule.track(CurriculumPlanViewModel(env.observePlan, env.createAndAdopt, env.observeProgramPeriods, env.registerAttemptsInBulk, env.catalogAvailability))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }
@@ -76,6 +76,16 @@ class CurriculumPlanViewModelTest {
         assertEquals("Personal", content.plan.versionLabel)
         assertTrue(content.plan.isEmpty)
         assertFalse(vm.actionState.value.isCreating)
+    }
+
+    @Test
+    fun sinPensum_ofreceElCatalogoSoloSiTieneDatos() = runTest {
+        env.createProfileAndProgram()
+        env.selectProgram("prog")
+        val vm = viewModel()
+        assertEquals(false, (vm.awaitState { it is CurriculumPlanUiState.NoCurriculum } as CurriculumPlanUiState.NoCurriculum).catalogAvailable)
+        env.installTestCatalog()
+        vm.awaitState { (it as? CurriculumPlanUiState.NoCurriculum)?.catalogAvailable == true }
     }
 
     @Test

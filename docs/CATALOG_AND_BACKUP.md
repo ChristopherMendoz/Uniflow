@@ -43,7 +43,7 @@ La fuente ejecutable es `data/catalog/CatalogFormat.kt`; la validación está en
   - `periods`: `id`, `name`, `sequence` y `type`;
   - `subjects`: `id`, `name`, `code?`, `periodId?` y `order` (sin créditos: UniFlow no los maneja; una clave `credits` hace inválido el archivo);
   - `requirements`: `subjectId`, más `options`, que es una lista de alternativas (OR), cada una con condiciones (AND) `{ subjectId, kind }`.
-- Las claves de tipo y estado son las mismas que guarda la base: `semester`, `passed`, `taken`, `verified`…
+- Las claves de tipo y estado son las mismas que guarda la base: `semester`, `passed`, `taken`, `concurrent`, `verified`…
 - Ver un ejemplo completo en las pruebas (`CatalogFixtures`).
 
 **Reglas:**
@@ -73,6 +73,19 @@ La fuente ejecutable es `data/catalog/CatalogFormat.kt`; la validación está en
 2. Añadirlo a `files`.
 3. Subir `catalogVersion`.
 4. Ejecutar las pruebas: `CatalogInstallerTest` valida y carga el manifiesto incluido.
+
+### 1.2 Elegir un pensum del catálogo (#22)
+
+- **Dónde:** en el plan de un programa sin pensum, «Elegir del catálogo» aparece solo si el catálogo instalado tiene datos (al menos un país). Si no, se ofrecen crear un pensum personal o importarlo.
+- **Pasos:** país, universidad, facultad, carrera y versión.
+  - Cada paso tiene búsqueda, sin distinguir tildes ni mayúsculas.
+  - «Todas las facultades» va primero, porque una carrera puede no tener facultad. Si la universidad no tiene facultades, el paso se salta.
+  - Atrás vuelve al paso anterior y, desde el primero, al plan.
+  - La selección sobrevive a la recreación del proceso.
+  - «No encuentro mi pensum» vuelve al plan, donde se puede crear uno personal o importarlo.
+- **Versiones:** solo las vigentes; las retiradas no se ofrecen para nuevas adopciones. Se ordenan por pensum y, dentro de cada uno, la más reciente primero.
+- **Adopción:** pide confirmación y usa el caso de uso de asociación (`AdoptCatalogVersionUseCase`, que solo acepta versiones del catálogo). Se crea la asociación personal y el catálogo no cambia; el pensum del catálogo se ve en el plan pero no se edita.
+- **Catálogo incluido:** hoy el manifiesto no trae archivos, así que la opción no aparece hasta que se publiquen pensums.
 
 ## 2. Actualizaciones opcionales
 
@@ -199,6 +212,8 @@ Las copias temporales viven en la caché privada y se borran al terminar.
 
    Cada paso es idempotente: si el proceso muere a medias, el siguiente arranque lo retoma.
 9. **Volver atrás:** mientras exista `files/restore/previous/`, Ajustes ofrece volver a los datos anteriores a la última restauración, con el mismo procedimiento.
+
+Los recordatorios (#41) no viajan en el respaldo como trabajos del sistema. Tras restaurar, el arranque los vuelve a programar a partir de la base restaurada.
 
 No destruir los datos actuales antes de comprobar que el respaldo es válido. Un archivo corrupto, ajeno o de una versión más nueva se rechaza sin tocar nada.
 

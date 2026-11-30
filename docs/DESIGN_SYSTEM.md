@@ -53,7 +53,7 @@ app/src/main/java/<package>/
 
 La implementación real puede variar según la estructura existente. Claude Code debe inspeccionar el proyecto antes de crear o mover archivos.
 
-**Ubicación implementada:** `app/src/main/java/com/uniflow/app/core/designsystem/theme/`, alineada con la capa `core/designsystem` de `ARCHITECTURE.md` §5. Contiene `Color.kt`, `Type.kt`, `Shape.kt`, `Spacing.kt` y `UniFlowTheme.kt`. Mientras la paleta siga pendiente se usan los roles predeterminados de Material 3, sin color dinámico. La escala de espaciado se consume con `UniFlowTheme.spacing`.
+**Ubicación implementada:** `app/src/main/java/com/uniflow/app/core/designsystem/theme/`, alineada con la capa `core/designsystem` de `ARCHITECTURE.md` §5. Contiene `Color.kt`, `Type.kt`, `Shape.kt`, `Spacing.kt` y `UniFlowTheme.kt`. La identidad de marca está aprobada e implementada (#4, §3.5). No usa color dinámico. La escala de espaciado se consume con `UniFlowTheme.spacing` y los roles semánticos con `UniFlowTheme.semantic`.
 
 Los componentes compartidos están en `core/designsystem/component/` (ver §7.5).
 
@@ -103,7 +103,7 @@ Los estados no deben comunicarse únicamente mediante color. Acompañarlos con t
 | Estado | Icono | Color provisional |
 |---|---|---|
 | En curso | `schedule` | `primary` |
-| Aprobada / exonerada | `check` / `done_all` | `tertiary` |
+| Aprobada / exonerada | `check` / `done_all` | `semantic.successText` (verde, #4) |
 | Reprobada | `close` | `error` |
 | Retirada | `remove` | `onSurfaceVariant` (neutro) |
 
@@ -139,11 +139,35 @@ Cada combinación excepcional debe documentarse con su motivo y comprobarse. No 
 
 Agregar pruebas automatizadas de contraste para los pares principales del tema y revisión visual de estados en modo claro y oscuro.
 
+**Implementado (#4):** `ColorContrastTest` comprueba, en claro y oscuro:
+- los pares `on*`/contenedor;
+- el texto de color (primary, error, tertiary, éxito y advertencia) sobre el fondo y sobre las tarjetas;
+- los indicadores (éxito, advertencia y `outline`) a 3:1;
+- el texto blanco sobre los botones y la cabecera de marca.
+
+### 3.5 Identidad aprobada (#4, 2026-11-29)
+
+Identidad **moderna y tecnológica**, basada en azul y violeta, con verde para el progreso académico. Se definió a partir de las vistas de referencia del usuario.
+
+| Color | Valor | Uso |
+|---|---|---|
+| Azul eléctrico | `#2563EB` | Acciones principales; `primary` en tema claro; inicio del degradado de los botones |
+| Azul noche | `#0B1537` | Fondo del tema oscuro, cabecera de marca y bienvenida (en ambos temas) |
+| Violeta | `#7C3AED` | Acentos; `tertiary` en tema claro; exámenes y equivalencias |
+| Verde | `#16A34A` | Progreso y aprobadas (`semantic.success`) |
+| Blanco | `#FFFFFF` | Tarjetas en tema claro |
+| Gris claro | `#F1F5F9` | Fondo del tema claro |
+
+- **Tema oscuro con paleta propia:** fondo azul noche y tarjetas `#1C2E63`. `primary` pasa a `#60A5FA` para que los enlaces sobre fondo oscuro superen 4.5:1. Los botones principales siguen con el degradado de marca y texto blanco.
+- **Roles semánticos** (`SemanticColors`): `success` y `warning` (indicadores, ≥ 3:1), `successText` y `warningText` (texto, ≥ 4.5:1), y sus contenedores.
+- **Colores de marca fijos** (`BrandColors`): degradado del logo (cian, azul y violeta) y degradado de acción (azul eléctrico a índigo). Solo se usan en los componentes de marca de §7.6.
+- **Categorías de eventos:** las clases van en azul (`primaryContainer`), las tareas en verde (`successContainer`) y los exámenes en violeta (`tertiaryContainer`). Siempre llevan su etiqueta de texto.
+
 ## 4. Tipografía
 
 Priorizar la legibilidad y las escalas tipográficas de Material 3.
 
-- Utilizar inicialmente las fuentes del sistema y la tipografía de Material 3.
+- **Decisión (#4): Plus Jakarta Sans**, una sans geométrica de la identidad aprobada, con licencia SIL OFL 1.1 (`assets/licenses/PlusJakartaSans-OFL.txt`). Va incluida en el APK, con cuatro pesos (regular, medium, semibold y bold, unos 515 KB), sobre la escala de Material 3. Los títulos van en bold, los subtítulos en semibold y el cuerpo en regular.
 - No descargar fuentes de Google Fonts ni depender de un proveedor externo para mostrar texto.
 - Incorporar una familia tipográfica personalizada solo si existe una decisión de marca justificada, licencia compatible y beneficio visual real.
 - Si se agrega una fuente, incluir sus licencias y archivos necesarios en el repositorio.
@@ -198,6 +222,8 @@ Reglas:
 ## 6. Formas, superficies y elevación
 
 Material 3 proporciona formas y elevaciones base. UniFlow debe definir una escala pequeña y consistente.
+
+**Implementado (#4):** `extraSmall` 10 dp (campos de texto y menús), `small` 10 dp, `medium` 14 dp, `large` 20 dp (tarjetas) y `extraLarge` 28 dp. Los botones son píldoras. La cabecera de Inicio tiene las esquinas inferiores de 32 dp.
 
 Usos recomendados:
 
@@ -290,6 +316,8 @@ En `core/designsystem/component/` (issue #3). Las pantallas deben reutilizarlos 
 | `ErrorState` | — | Error recuperable con reintento, o sin reintento cuando requiere otra intervención |
 | `DateRow`, `CalendarDatePickerDialog`, `rememberDateFormatter` | `DatePickerDialog` | Fechas de calendario opcionales en formularios (#24); formato según el idioma del dispositivo |
 
+Con la identidad de #4, `PrimaryButton` es una píldora con el degradado de acción y texto blanco, y admite un icono final. `SecondaryButton` y `DestructiveButton` también son píldoras.
+
 Reglas de implementación:
 
 - Solo usan `MaterialTheme` y `UniFlowTheme.spacing`; el ancho máximo de los bloques de texto es `spacing.maxContentWidth` (480 dp).
@@ -298,9 +326,49 @@ Reglas de implementación:
 - Los textos predeterminados ("Cargando…", "Reintentar") están en `strings.xml`. Los títulos y mensajes los aporta cada pantalla.
 - No incluyen iconos. Los iconos son vectores de Material Icons en `res/drawable` (sin dependencia extra), con su licencia anotada en cada archivo (§8).
 
+### 7.6 Componentes de marca (#4)
+
+En `core/designsystem/component/UniFlowBrand.kt`:
+
+| Componente | Uso |
+|---|---|
+| `UniFlowLogo` | Birrete con degradado (`ic_uniflow_logo`). Decorativo |
+| `UniFlowWordmark` | «Uni» en el color del contenido y «Flow» con el degradado. TalkBack lee «UniFlow» |
+| `BrandBackground` | Fondo azul noche con formas curvas azul y violeta. Bienvenida y cabecera de Inicio |
+| `ProgressRing` | Anillo de avance con el verde de progreso; el texto accesible lo aporta quien lo usa |
+| `IconCircle` | Icono decorativo en un círculo de color |
+| `StatusPill` | Etiqueta píldora con texto (tipo de evento, estado del programa) |
+| `Modifier.actionGradient` | Tarjeta destacada con el degradado de acción (programa actual) |
+| `LightStatusBarIcons` (`SystemBars.kt`) | Iconos claros en la barra de estado sobre la cabecera oscura |
+
+Los adornos se ocultan a TalkBack, y ningún estado se comunica solo con color.
+
+**Pantallas con la disposición de la identidad (#4):**
+- **Bienvenida e Inicio** (parte 1).
+- **Pensum** (parte 2):
+  - tarjeta de resumen con el programa, la versión y el anillo de avance total (aprobadas, en curso y por cursar);
+  - debajo, los períodos como **línea de tiempo**: un punto ✓ verde si está completado, azul con anillo si está en curso, violeta si es parcial y gris si está pendiente, siempre con su etiqueta de texto y «x de y aprobadas»;
+  - el período en curso lleva borde azul;
+  - los completados empiezan plegados y el resto abiertos; tocar el período los pliega o abre;
+  - en el modo de selección se abren todos.
+- **Mis programas** (parte 2): tarjeta con icono y, en el programa actual, la etiqueta «Actual» y una ✓ verde. Se dice «Actual» y no «Activo» porque en la app «activo» significa «no archivado».
+- El resto de pantallas usa la paleta, la tipografía, las formas y los botones nuevos con su disposición anterior.
+
+**Icono de la app:** birrete sobre azul noche (icono adaptable, con versión monocroma para los iconos temáticos). La pantalla de inicio del sistema (Android 12+) usa el azul noche.
+
+**No se adoptaron** elementos de las vistas de referencia que la app no tiene o que contradicen sus reglas:
+- inicio de sesión (no hay cuentas);
+- centro de notificaciones y foto de perfil;
+- calificaciones;
+- estadísticas y ayuda;
+- universidad de ejemplo;
+- banners promocionales.
+
+Las ilustraciones (persona y libros) quedan fuera: son ilustraciones rasterizadas que pesarían en el APK.
+
 ## 8. Iconografía e ilustraciones
 
-- Preferir iconos consistentes de Material Symbols/Material Icons disponibles en el proyecto.
+- Preferir iconos consistentes de Material Symbols/Material Icons disponibles en el proyecto. Con #4 se usan los **Material Icons Round** (Apache 2.0, en `res/drawable`), cuyas formas redondeadas encajan con la identidad.
 - No mezclar familias visuales de iconos sin justificación.
 - Mantener tamaños y alineación coherentes.
 - Los iconos decorativos deben ser semánticamente ocultos para lectores de pantalla.
@@ -330,6 +398,12 @@ El movimiento debe confirmar una acción, mostrar una transición espacial o ayu
 - Los objetivos táctiles deben ser de al menos **48 × 48 dp** cuando sea posible.
 - La navegación debe comunicar dónde está el usuario y permitir volver sin perder cambios.
 
+**Navegación inferior (#4, decisión del usuario):**
+- `UniFlowBottomBar`, con cuatro destinos: **Inicio · Pensum · Planificación · Más**.
+- Solo se muestra en esos cuatro destinos; formularios y detalles ocupan toda la pantalla.
+- Cambiar de pestaña vuelve sobre Inicio y guarda y restaura el estado de cada pestaña.
+- **Más** agrupa Horario, Tareas y exámenes, ¿Qué puedo cursar?, Períodos, Mis programas y Ajustes.
+
 ## 11. Accesibilidad
 
 Checklist mínimo por pantalla:
@@ -349,6 +423,7 @@ Checklist mínimo por pantalla:
 
 - Soportar tema claro y oscuro de forma coherente.
 - Considerar una opción de seguir el sistema y, si el alcance lo permite, selección explícita claro/oscuro.
+- **Implementado (#4):** por defecto sigue al sistema. **Ajustes → Apariencia** permite elegir Sistema, Claro u Oscuro, y la elección se guarda en DataStore (`theme_mode`). La bienvenida y la cabecera de Inicio son siempre oscuras (marca).
 - Guardar preferencias simples en DataStore.
 - La selección de tema no debe alterar datos académicos ni requerir conexión.
 - Revisar todos los estados semánticos en ambos temas.
@@ -437,3 +512,10 @@ Antes de fijar valores definitivos, deben decidirse y probarse:
 - Si la aplicación ofrecerá tema claro, oscuro y seguimiento del sistema desde el MVP.
 
 Mientras estas decisiones no estén aprobadas, utilizar los roles predeterminados de Material 3 de forma coherente y mantener todos los valores centralizados.
+
+**Resueltas (#4, 2026-11-29):**
+- color principal (azul eléctrico) y paletas clara y oscura (§3.5);
+- identidad moderna y tecnológica;
+- familia local Plus Jakarta Sans (§4);
+- tema claro, oscuro y seguir al sistema con selector (§12);
+- sin ilustraciones por ahora (§7.6).

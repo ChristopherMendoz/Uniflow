@@ -39,13 +39,15 @@ data class EligibilityInputs(
     val histories: Map<String, AcademicHistory>,
     val plan: CurriculumPlan,
 ) {
-    fun evaluate(assumedApproved: Set<String> = emptySet()): Map<String, SubjectEligibility> = EligibilityEngine.evaluate(
+    /** [together]: asignaturas llevadas en el mismo período (ver [EligibilityEngine.evaluate]). */
+    fun evaluate(assumedApproved: Set<String> = emptySet(), together: Set<String>? = null): Map<String, SubjectEligibility> = EligibilityEngine.evaluate(
         entries = entries,
         groups = plan.requirementsBySubject,
         equivalentSubjects = equivalents,
         histories = histories,
         transferredSubjects = plan.transferredSubjects,
         assumedApproved = assumedApproved,
+        together = together,
     )
 }
 

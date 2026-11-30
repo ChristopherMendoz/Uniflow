@@ -33,6 +33,13 @@ import com.uniflow.app.data.local.record.AcademicRecordEntity
 import com.uniflow.app.data.local.record.CourseAttemptEntity
 import com.uniflow.app.data.local.profile.StudentProfileEntity
 import com.uniflow.app.data.local.program.StudentProgramDao
+import com.uniflow.app.data.local.importing.ImportDao
+import com.uniflow.app.data.local.importing.ImportJobEntity
+import com.uniflow.app.data.local.importing.ImportReviewEntity
+import com.uniflow.app.data.local.importing.ImportedDocumentEntity
+import com.uniflow.app.data.local.organization.ExamEntity
+import com.uniflow.app.data.local.organization.OrganizationDao
+import com.uniflow.app.data.local.organization.TaskEntity
 import com.uniflow.app.data.local.program.StudentProgramEntity
 import com.uniflow.app.data.local.schedule.ScheduleBlockEntity
 import com.uniflow.app.data.local.schedule.ScheduleDao
@@ -72,6 +79,11 @@ import com.uniflow.app.data.local.schedule.ScheduleEntity
         CreditTransferEntity::class,
         ScheduleEntity::class,
         ScheduleBlockEntity::class,
+        TaskEntity::class,
+        ExamEntity::class,
+        ImportedDocumentEntity::class,
+        ImportJobEntity::class,
+        ImportReviewEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -102,8 +114,12 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun scheduleDao(): ScheduleDao
 
+    abstract fun organizationDao(): OrganizationDao
+
+    abstract fun importDao(): ImportDao
+
     companion object {
-        const val VERSION = 16
+        const val VERSION = 20
         const val NAME = "uniflow.db"
     }
 }

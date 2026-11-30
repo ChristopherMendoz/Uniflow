@@ -3,6 +3,7 @@ package com.uniflow.app.feature.curriculum.navigation
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.uniflow.app.feature.curriculum.catalog.CatalogPickerScreen
 import com.uniflow.app.feature.curriculum.editor.CurriculumEditorScreen
 import com.uniflow.app.feature.curriculum.plan.CurriculumPlanScreen
 import com.uniflow.app.feature.curriculum.requirements.SubjectRequirementsScreen
@@ -51,6 +52,17 @@ data class SubjectRequirementsRoute(val curriculumSubjectId: String) {
     }
 }
 
+/** Elegir del catálogo el pensum del programa [programId] (#22). */
+@Serializable
+data class CatalogPickerRoute(val programId: String) {
+    companion object {
+        /** Nombre del argumento en `SavedStateHandle`; debe coincidir con la propiedad. */
+        const val ARG_PROGRAM_ID = "programId"
+    }
+}
+
+fun NavController.navigateToCatalogPicker(programId: String) = navigate(CatalogPickerRoute(programId))
+
 fun NavController.navigateToSubjectRequirements(curriculumSubjectId: String) = navigate(SubjectRequirementsRoute(curriculumSubjectId))
 
 fun NavController.navigateToCurriculumEditor() = navigate(CurriculumEditorRoute)
@@ -71,9 +83,14 @@ fun NavGraphBuilder.curriculumScreens(
     onEditRequirements: (curriculumSubjectId: String) -> Unit,
     onOpenAttempt: (programId: String, subjectId: String, attemptId: String?) -> Unit,
     onOpenTransfer: (programId: String, subjectId: String) -> Unit,
+    onImport: () -> Unit = {},
+    onOpenCatalog: (programId: String) -> Unit = {},
 ) {
     composable<CurriculumPlanRoute> {
-        CurriculumPlanScreen(onBack = onBack, onOpenSubject = onOpenSubject, onEdit = onOpenEditor)
+        CurriculumPlanScreen(onBack = onBack, onOpenSubject = onOpenSubject, onEdit = onOpenEditor, onImport = onImport, onOpenCatalog = onOpenCatalog)
+    }
+    composable<CatalogPickerRoute> {
+        CatalogPickerScreen(onClose = onBack)
     }
     composable<CurriculumEditorRoute> {
         CurriculumEditorScreen(onBack = onBack, onAddSubject = onAddSubject, onEditSubject = onEditSubject)

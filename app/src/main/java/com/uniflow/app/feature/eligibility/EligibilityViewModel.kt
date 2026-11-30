@@ -52,6 +52,8 @@ data class EligibilityRowUi(
     val periodType: PeriodType? = null,
     /** Convalidada (#27). */
     val transferred: Boolean = false,
+    /** Disponible solo si se lleva en el mismo período con estas (cursar a la vez, #122). */
+    val togetherWith: List<String> = emptyList(),
 )
 
 sealed interface EligibilityUiState {
@@ -90,6 +92,7 @@ internal fun EligibilityState.Ready.toRows(): List<EligibilityRowUi> {
                 MissingConditionUi(it.kind, namesById[it.requiredCurriculumSubjectId].orEmpty(), it.requiredStatus, it.requiredInProgress)
             },
             alternativeCount = result.alternatives.size,
+            togetherWith = result.togetherWith.map { namesById[it].orEmpty() },
             viaEquivalence = result.standing.approvedViaEquivalence ||
                 (result.eligibility == Eligibility.AVAILABLE && result.explainingAlternative?.conditions?.any { it.viaEquivalence } == true),
         )

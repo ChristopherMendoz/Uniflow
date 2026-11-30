@@ -8,6 +8,7 @@ import com.uniflow.app.domain.model.PlacedSubject
 import com.uniflow.app.domain.model.RequirementCondition
 import com.uniflow.app.domain.model.RequirementGroup
 import com.uniflow.app.domain.model.RequirementKind
+import com.uniflow.app.domain.model.RequirementKind.CONCURRENT
 import com.uniflow.app.domain.model.RequirementKind.PASSED
 import com.uniflow.app.domain.model.RequirementKind.TAKEN
 import com.uniflow.app.domain.model.Subject
@@ -95,5 +96,30 @@ class RequirementValidatorTest {
             listOf(RequirementWarning.RequiredNotBefore("B")),
             validate("A", listOf(c("B"))).warnings,
         )
+    }
+
+    // ---- Cursar a la vez (#122) ----
+
+    @Test
+    fun aLaVezMutuo_esValidoYSinAvisoPorMismoPeriodo() {
+        // A y B son del semestre 1: una flecha de doble punta se guarda como dos condiciones.
+        val result = validate("A", listOf(c("B", CONCURRENT)), groups = listOf(group("g1", "B", "A" to CONCURRENT)))
+        assertTrue(result.isValid)
+        assertTrue(result.warnings.isEmpty())
+    }
+
+    @Test
+    fun aLaVezConUnaCondicionDeAntes_formaUnCicloImposible() {
+        // B se cursa a la vez con A, pero A exige haber aprobado B antes: imposible.
+        val result = validate("A", listOf(c("B")), groups = listOf(group("g1", "B", "A" to CONCURRENT)))
+        val cycle = result.errors.single() as RequirementError.Cycle
+        assertEquals(listOf("A", "B", "A"), cycle.path)
+    }
+
+    @Test
+    fun cadenaDeALaVez_conUnPrerrequisitoHaciaFuera_esValida() {
+        // A ↔ B a la vez y B requiere aprobar C (de un semestre anterior en un plan real): sin ciclo.
+        val result = validate("B", listOf(c("A", CONCURRENT), c("C")), groups = listOf(group("g1", "A", "B" to CONCURRENT)))
+        assertTrue(result.errors.isEmpty())
     }
 }

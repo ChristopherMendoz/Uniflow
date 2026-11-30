@@ -50,8 +50,8 @@ data class RequirementValidation(
 /**
  * Validación pura de un grupo de requisitos dentro de una versión (docs/DATABASE_SCHEMA.md §7.3).
  *
- * Todas las condiciones (prerrequisito y correquisito) exigen cursar la requerida **antes** que
- * la objetivo, así que juntas forman un grafo dirigido que debe ser acíclico.
+ * Prerrequisito y correquisito exigen cursar la requerida **antes** que la objetivo, así que no
+ * pueden formar ciclos; cursar a la vez (#122) sí puede ser mutuo ([RequirementCycles]).
  */
 object RequirementValidator {
 
@@ -84,20 +84,19 @@ object RequirementValidator {
         if (errors.isNotEmpty()) return RequirementValidation(errors, warnings)
 
         // Grafo "requiere a" con los grupos existentes más el nuevo.
-        val edges = mutableMapOf<String, MutableSet<String>>()
-        otherGroups.forEach { group ->
-            group.conditions.forEach { edges.getOrPut(group.targetCurriculumSubjectId) { mutableSetOf() } += it.requiredCurriculumSubjectId }
-        }
-        edges.getOrPut(targetCurriculumSubjectId) { mutableSetOf() } += requiredIds
+        val edges = otherGroups.flatMap { group ->
+            group.conditions.map { RequirementEdge(group.targetCurriculumSubjectId, it.requiredCurriculumSubjectId, it.kind) }
+        } + conditions.map { RequirementEdge(targetCurriculumSubjectId, it.requiredCurriculumSubjectId, it.kind) }
 
-        findCycleThrough(targetCurriculumSubjectId, edges)?.let { path ->
+        RequirementCycles.through(targetCurriculumSubjectId, edges)?.let { path ->
             errors += RequirementError.Cycle(path, path.map { byId.getValue(it).subject.name })
         }
 
         val sequenceOf = periods.associate { it.id to it.sequence }
         val targetSequence = byId.getValue(targetCurriculumSubjectId).placement.curriculumPeriodId?.let(sequenceOf::get)
         if (targetSequence != null) {
-            requiredIds.forEach { id ->
+            // Cursar a la vez espera el mismo período: no se avisa.
+            conditions.filter { it.kind != RequirementKind.CONCURRENT }.map { it.requiredCurriculumSubjectId }.forEach { id ->
                 val requiredSequence = byId.getValue(id).placement.curriculumPeriodId?.let(sequenceOf::get)
                 if (requiredSequence != null && requiredSequence >= targetSequence) {
                     warnings += RequirementWarning.RequiredNotBefore(id)
@@ -105,18 +104,5 @@ object RequirementValidator {
             }
         }
         return RequirementValidation(errors, warnings)
-    }
-
-    /** Camino que sale de [start] y vuelve a él siguiendo [edges], o `null` si no hay ciclo. */
-    private fun findCycleThrough(start: String, edges: Map<String, Set<String>>): List<String>? {
-        val visited = mutableSetOf<String>()
-        fun dfs(node: String, path: List<String>): List<String>? {
-            for (next in edges[node].orEmpty().sorted()) {
-                if (next == start) return path + next
-                if (visited.add(next)) dfs(next, path + next)?.let { return it }
-            }
-            return null
-        }
-        return dfs(start, listOf(start))
     }
 }

@@ -4,7 +4,13 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.uniflow.app.core.database.AppDatabase
+import com.uniflow.app.data.catalog.CatalogFixtures
+import com.uniflow.app.data.catalog.CatalogInstaller
 import com.uniflow.app.data.local.RoomTransactionRunner
+import com.uniflow.app.data.repository.LocalCatalogRepository
+import com.uniflow.app.domain.usecase.catalog.AdoptCatalogVersionUseCase
+import com.uniflow.app.domain.usecase.catalog.BrowseCatalogUseCase
+import com.uniflow.app.domain.usecase.catalog.ObserveCatalogAvailabilityUseCase
 import com.uniflow.app.data.repository.LocalAcademicPeriodRepository
 import com.uniflow.app.data.repository.LocalAcademicRecordRepository
 import com.uniflow.app.data.repository.LocalCreditTransferRepository
@@ -14,6 +20,33 @@ import com.uniflow.app.domain.usecase.transfer.RegisterCreditTransferUseCase
 import com.uniflow.app.domain.usecase.transfer.UpdateCreditTransferUseCase
 import com.uniflow.app.data.repository.LocalPlannedCourseRepository
 import com.uniflow.app.data.repository.LocalScheduleRepository
+import com.uniflow.app.data.repository.LocalOrganizationRepository
+import com.uniflow.app.data.repository.LocalImportRepository
+import com.uniflow.app.domain.usecase.importing.CancelImportUseCase
+import com.uniflow.app.domain.usecase.importing.CompleteExtractionUseCase
+import com.uniflow.app.domain.usecase.importing.DiscardImportUseCase
+import com.uniflow.app.domain.usecase.importing.FailImportUseCase
+import com.uniflow.app.domain.usecase.importing.GetImportReviewUseCase
+import com.uniflow.app.domain.usecase.importing.ObserveImportsUseCase
+import com.uniflow.app.domain.usecase.importing.ConfirmImportUseCase
+import com.uniflow.app.domain.usecase.importing.DiscardImportReviewUseCase
+import com.uniflow.app.domain.usecase.importing.StartImportReviewUseCase
+import com.uniflow.app.domain.usecase.importing.SaveImportDraftUseCase
+import com.uniflow.app.domain.usecase.importing.StartImportUseCase
+import com.uniflow.app.domain.usecase.organization.DeleteExamUseCase
+import com.uniflow.app.domain.usecase.organization.DeleteTaskUseCase
+import com.uniflow.app.domain.usecase.organization.GetExamUseCase
+import com.uniflow.app.domain.usecase.organization.GetOrganizationSubjectsUseCase
+import com.uniflow.app.domain.usecase.organization.GetTaskUseCase
+import com.uniflow.app.domain.usecase.organization.ObserveOrganizationUseCase
+import com.uniflow.app.domain.usecase.organization.SaveExamUseCase
+import com.uniflow.app.domain.usecase.organization.SaveTaskUseCase
+import com.uniflow.app.domain.usecase.organization.SetTaskDoneUseCase
+import com.uniflow.app.domain.usecase.dashboard.ObserveDashboardUseCase
+import com.uniflow.app.domain.usecase.organization.GetReminderNoticeUseCase
+import com.uniflow.app.domain.usecase.organization.ObserveRemindersEnabledUseCase
+import com.uniflow.app.domain.usecase.organization.ReminderSync
+import com.uniflow.app.domain.usecase.organization.SetRemindersEnabledUseCase
 import com.uniflow.app.domain.usecase.schedule.CountScheduleBlocksInPeriodUseCase
 import com.uniflow.app.domain.usecase.schedule.DeleteScheduleBlockUseCase
 import com.uniflow.app.domain.usecase.schedule.GetScheduleBlockFormUseCase
@@ -186,6 +219,41 @@ internal class CurriculumTestEnvironment(
     val setScheduleStatus = SetScheduleStatusUseCase(periods, schedules, RoomTransactionRunner(database), ids, clock)
     val countScheduleBlocks = CountScheduleBlocksInPeriodUseCase(schedules)
 
+    // Tareas y exámenes (#39, #40). Hoy = 2026-11-24, 12:00 (UTC).
+    val organization = LocalOrganizationRepository(database.organizationDao(), io)
+    val observeOrganization = ObserveOrganizationUseCase(observePlan, organization, clock, ZoneOffset.UTC)
+    val getOrganizationSubjects = GetOrganizationSubjectsUseCase(observePlan)
+    val getTask = GetTaskUseCase(organization)
+    val getExam = GetExamUseCase(organization)
+    // Recordatorios (#41): planificador en memoria.
+    val reminderScheduler = FakeReminderScheduler()
+    val reminderSync = ReminderSync(reminderScheduler, organization, preferences, clock, ZoneOffset.UTC)
+    val getReminderNotice = GetReminderNoticeUseCase(organization, preferences)
+    val setRemindersEnabled = SetRemindersEnabledUseCase(preferences, reminderSync)
+    val observeRemindersEnabled = ObserveRemindersEnabledUseCase(preferences)
+    val saveTask = SaveTaskUseCase(observePlan, organization, reminderSync, ids, clock)
+    val setTaskDone = SetTaskDoneUseCase(organization, reminderSync, clock)
+    val deleteTask = DeleteTaskUseCase(organization, reminderSync)
+    val saveExam = SaveExamUseCase(observePlan, organization, reminderSync, ids, clock)
+    val deleteExam = DeleteExamUseCase(organization, reminderSync)
+
+    // Panel principal (#42)
+    val observeDashboard by lazy { ObserveDashboardUseCase(observeOrganization, observeSchedule) }
+
+    // Importación (#44)
+    val imports = LocalImportRepository(database.importDao(), io)
+    val startImport = StartImportUseCase(programs, imports, RoomTransactionRunner(database), ids, clock)
+    val completeExtraction = CompleteExtractionUseCase(imports, RoomTransactionRunner(database), ids, clock)
+    val failImport = FailImportUseCase(imports, clock)
+    val cancelImport = CancelImportUseCase(imports, clock)
+    val getImportReview = GetImportReviewUseCase(imports)
+    val saveImportDraft = SaveImportDraftUseCase(getImportReview, imports, clock)
+    val discardImport = DiscardImportUseCase(imports)
+    val observeImports = ObserveImportsUseCase(imports)
+    val startImportReview = StartImportReviewUseCase(startImport, completeExtraction, failImport)
+    val discardImportReview = DiscardImportReviewUseCase(imports, discardImport)
+    val confirmImport = ConfirmImportUseCase(getImportReview, imports, createCurriculum, addPeriod, addSubject, addRequirement, adopt, RoomTransactionRunner(database), clock)
+
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {
         if (profiles.getProfile() == null) profiles.createProfile(StudentProfile("perfil", "Ana", now, now))
         programs.createProgram(StudentProgram(programId, "perfil", name, StudyMode.SATURDAY, null, ProgramStatus.ACTIVE, null, null, now, now))
@@ -206,6 +274,15 @@ internal class CurriculumTestEnvironment(
     suspend fun requirement(target: String, vararg required: Pair<String, RequirementKind>) {
         check(addRequirement(target, required.map { ConditionInput(it.first, it.second) }) is RequirementResult.Success)
     }
+
+    // ---- Catálogo (#22) ----
+    val catalog = LocalCatalogRepository(database.catalogDao(), io)
+    val catalogAvailability = ObserveCatalogAvailabilityUseCase(catalog)
+    val browseCatalog = BrowseCatalogUseCase(catalog, curricula)
+    val adoptCatalogVersion = AdoptCatalogVersionUseCase(curricula, adopt)
+
+    /** Instala el catálogo **ficticio** de pruebas ([CatalogFixtures]). */
+    suspend fun installTestCatalog() = CatalogInstaller(CatalogFixtures.source(), database.catalogImportDao(), RoomTransactionRunner(database), clock).installBundled()
 
     fun close() = database.close()
 }

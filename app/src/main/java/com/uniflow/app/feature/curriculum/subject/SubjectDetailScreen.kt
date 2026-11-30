@@ -144,6 +144,7 @@ private fun Detail(
                                         when (condition.kind) {
                                             RequirementKind.PASSED -> R.string.subject_condition_passed
                                             RequirementKind.TAKEN -> R.string.subject_condition_taken
+                                            RequirementKind.CONCURRENT -> R.string.subject_condition_concurrent
                                         },
                                         condition.requiredName,
                                     ),

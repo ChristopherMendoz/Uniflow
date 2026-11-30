@@ -17,6 +17,13 @@ enum class RequirementKind {
      * aprobada o no. Lo cumple cualquier intento anterior, aunque después se repita.
      */
     TAKEN,
+
+    /**
+     * Cursar a la vez (#122): la requerida se lleva en el **mismo período** que la objetivo, o ya
+     * se cursó antes (cualquier intento terminado, como [TAKEN]). Las mallas lo marcan entre
+     * asignaturas del mismo semestre que no se pueden inscribir por separado.
+     */
+    CONCURRENT,
 }
 
 data class RequirementCondition(

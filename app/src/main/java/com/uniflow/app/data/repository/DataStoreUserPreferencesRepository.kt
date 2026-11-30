@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.uniflow.app.domain.model.ThemeMode
 import com.uniflow.app.domain.model.UserPreferences
 import com.uniflow.app.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.Flow
@@ -37,14 +38,27 @@ internal class DataStoreUserPreferencesRepository @Inject constructor(
         }
     }
 
+    override suspend fun setRemindersEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.REMINDERS_ENABLED] = enabled }
+    }
+
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        dataStore.edit { it[Keys.THEME_MODE] = mode.name.lowercase() }
+    }
+
     private fun Preferences.toUserPreferences() = UserPreferences(
         onboardingCompleted = this[Keys.ONBOARDING_COMPLETED] ?: UserPreferences.DEFAULT.onboardingCompleted,
         activeProgramId = this[Keys.ACTIVE_PROGRAM_ID] ?: UserPreferences.DEFAULT.activeProgramId,
+        remindersEnabled = this[Keys.REMINDERS_ENABLED] ?: UserPreferences.DEFAULT.remindersEnabled,
+        // Un valor desconocido (p. ej. de una versión futura) vuelve a seguir al sistema.
+        themeMode = this[Keys.THEME_MODE]?.let { key -> ThemeMode.entries.firstOrNull { it.name.lowercase() == key } } ?: UserPreferences.DEFAULT.themeMode,
     )
 
     /** Claves persistidas: no renombrar, porque se perdería el valor guardado. */
     private object Keys {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val ACTIVE_PROGRAM_ID = stringPreferencesKey("active_program_id")
+        val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 }

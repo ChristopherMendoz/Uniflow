@@ -158,6 +158,8 @@ Aceptación:
 - Las notificaciones respetan permisos y configuración Android.
 - Las estadísticas usan datos reales.
 
+Estado: tareas y exámenes (#39, #40, esquema v17) y recordatorios locales con WorkManager (#41, esquema v18) y panel principal en Inicio (#42) implementados. Estadísticas adicionales (alertas, resumen del período) quedan para más adelante.
+
 ## Fase 8 — Catálogo y actualizaciones
 
 Implementar:

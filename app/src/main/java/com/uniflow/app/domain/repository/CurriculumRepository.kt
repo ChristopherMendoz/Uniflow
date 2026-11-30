@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.Flow
  */
 interface CurriculumRepository {
     fun observeCustomCurricula(ownerProgramId: String): Flow<List<Curriculum>>
+    /** Pensums del catálogo de una carrera (#22), por nombre. */
+    fun observeCatalogCurricula(academicProgramId: String): Flow<List<Curriculum>>
     fun observeVersions(curriculumId: String): Flow<List<CurriculumVersion>>
     fun observePeriods(versionId: String): Flow<List<CurriculumPeriod>>
 

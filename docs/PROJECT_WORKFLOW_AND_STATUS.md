@@ -249,9 +249,22 @@ Por tanto:
   - #36: estimación de graduación en Planificación, con supuestos visibles y sin estimar cuando faltan datos.
   - #51–#53: respaldo local en ZIP (formato 1, sin cifrar) y restauración segura que reemplaza todo, con vuelta atrás, desde la nueva pantalla de Ajustes.
   - #37, #38: horario por período (provisional o confirmado) con bloques de asignatura o actividad, aviso de solapamientos y vistas semanal y diaria (esquema v16).
+  - #39, #40: tareas y entregas (pendiente o completada, prioridad, fecha y hora opcionales) y exámenes por programa (esquema v17).
+  - #41: recordatorios locales con WorkManager, uno por tarea o examen, con ajuste global en Ajustes (esquema v18).
+  - #42: panel principal en Inicio con clases de hoy, tareas y exámenes próximos y cuadrícula de accesos.
+  - #4 (parte 1): identidad visual. Paleta clara y oscura con pruebas de contraste, Plus Jakarta Sans, logo e icono, componentes de marca, barra inferior (Inicio · Pensum · Planificación · Más), selector de tema, bienvenida e Inicio rediseñados. Parte 2: pensum como línea de tiempo con resumen de avance y Mis programas con el programa actual marcado.
+  - #49: interpretación del pensum por reglas (períodos, asignaturas, requisitos AND/OR y advertencias), con resumen en la pantalla de importación.
+  - #48: texto de documentos de Word (DOCX) sin dependencias, con tablas en orden y columnas por tabulador.
+  - #46: texto de PDF digitales con PDFium, página por página, con detección de páginas sin texto y errores tipados. Primeras pruebas instrumentadas (`androidTest`).
+  - #45: selección del documento con SAF y validación por firma, tipo, extensión y tamaño, desde el plan sin pensum.
+  - #22: elegir el pensum del catálogo (país, universidad, facultad, carrera y versión) desde un programa sin pensum; solo se ofrece si el catálogo tiene datos.
+  - #124: mallas en diagrama con texto digital (formato 2026): códigos, créditos ignorados, encabezados «IS…», recuadro alto, saltos en los cruces, doble escala y flechas de doble punta como «cursar a la vez».
+  - #122: requisito «cursar a la vez» en elegibilidad, planificación y estimación (esquema v20).
+  - #44: contrato de extracción versionado (JSON `uniflow-import-draft` 1) y tablas de importación aisladas del pensum (esquema v19).
+  - #43 (decisión): PdfiumAndroidKt para PDF, ML Kit con modelo incluido y sin permisos de red para OCR, y parser propio para DOCX (`IMPORT_PIPELINE.md` §3.1 y §4). Falta verificar el OCR sin red en el dispositivo.
   - Validación de IDs de período únicos en todo el catálogo, para admitir varios planes de una misma carrera.
 - **Decisión de producto (2026-11-25):** UniFlow no registra calificaciones ni calcula promedios; cada intento guarda solo su resultado. Se descartan #23 y #30.
-- **Esquema Room actual:** v16. Historial y migraciones en `DATABASE_SCHEMA.md` §8.
+- **Esquema Room actual:** v20 (#122: valor `concurrent` para cursar a la vez, sin cambios de tablas). Historial y migraciones en `DATABASE_SCHEMA.md` §8.
 - **Validación:**
   - Cada PR se valida con `testDebugUnitTest`, `assembleDebug` y `lintDebug` desde un clon limpio y sin caché.
   - #7: GitHub Actions ejecuta esas mismas tareas en cada PR hacia `main` (`GITHUB_WORKFLOW.md` §8.1).
@@ -259,7 +272,7 @@ Por tanto:
 - **GitHub:**
   - Existen los milestones M1–M9, los labels de `GITHUB_WORKFLOW.md` §2 y las issues #1–#62.
   - Las issues con `status: needs-decision` requieren una decisión del usuario.
-- **Siguiente:** M6: organización personal (#39–#42). Cifrado opcional del respaldo (#54) cuando se priorice. #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
+- **Siguiente:** M7: revisión y confirmación del pensum importado (#50) y OCR (#47), este último tras verificar en el dispositivo que ML Kit funciona sin red. Cifrado del respaldo (#54) cuando se priorice. Cifrado opcional del respaldo (#54) cuando se priorice. #22 (selección de pensum del catálogo) queda pendiente hasta que el catálogo incluya planes verificados.
 
 ### 3.3 Próximo paso de referencia
 

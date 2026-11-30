@@ -138,7 +138,7 @@ class BulkAttemptsTest {
     // ---- Modo de selección del plan ----
 
     private fun TestScope.planVm(): CurriculumPlanViewModel {
-        val vm = mainDispatcherRule.track(CurriculumPlanViewModel(env.observePlan, env.createAndAdopt, env.observeProgramPeriods, env.registerAttemptsInBulk))
+        val vm = mainDispatcherRule.track(CurriculumPlanViewModel(env.observePlan, env.createAndAdopt, env.observeProgramPeriods, env.registerAttemptsInBulk, env.catalogAvailability))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }

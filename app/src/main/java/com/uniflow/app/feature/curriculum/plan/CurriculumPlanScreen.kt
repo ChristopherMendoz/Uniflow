@@ -18,6 +18,33 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.semantics.Role
 import com.uniflow.app.domain.model.AttemptStatus
 import androidx.compose.foundation.layout.Arrangement
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
+import com.uniflow.app.core.designsystem.component.ProgressRing
+import com.uniflow.app.core.designsystem.component.StatusPill
+import com.uniflow.app.core.designsystem.component.actionGradient
+import com.uniflow.app.core.designsystem.theme.BrandColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,6 +90,8 @@ fun CurriculumPlanScreen(
     onBack: () -> Unit,
     onOpenSubject: (String) -> Unit,
     onEdit: () -> Unit,
+    onImport: () -> Unit = {},
+    onOpenCatalog: (programId: String) -> Unit = {},
     viewModel: CurriculumPlanViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,6 +107,8 @@ fun CurriculumPlanScreen(
         onCreatePersonal = { viewModel.createPersonalCurriculum(fallbackName, versionLabel) },
         onRetry = viewModel::retry,
         onEdit = onEdit,
+        onImport = onImport,
+        onOpenCatalog = onOpenCatalog,
         selection = selection,
         selectionActions = PlanSelectionActions(
             onStart = viewModel::startSelection,
@@ -121,6 +152,10 @@ fun CurriculumPlanContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onEdit: () -> Unit = {},
+    /** Importar el pensum desde un documento (#45). */
+    onImport: () -> Unit = {},
+    /** Elegir el pensum del catálogo (#22). */
+    onOpenCatalog: (programId: String) -> Unit = {},
     selection: PlanSelectionState = PlanSelectionState(),
     selectionActions: PlanSelectionActions = PlanSelectionActions(),
 ) {
@@ -193,7 +228,8 @@ fun CurriculumPlanContent(
                 action = StateAction(stringResource(R.string.action_back), onBack),
                 modifier = contentModifier,
             )
-            is CurriculumPlanUiState.NoCurriculum -> NoCurriculum(actionState, onCreatePersonal, contentModifier)
+            is CurriculumPlanUiState.NoCurriculum ->
+                NoCurriculum(state, actionState, onCreatePersonal, onImport, { onOpenCatalog(state.programId) }, contentModifier)
             is CurriculumPlanUiState.Content -> if (state.plan.isEmpty) {
                 Column(contentModifier) {
                     PlanHeader(state.plan, Modifier.padding(UniFlowTheme.spacing.md))
@@ -317,7 +353,14 @@ private fun SheetOption(selected: Boolean, enabled: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun NoCurriculum(actionState: PlanActionState, onCreatePersonal: () -> Unit, modifier: Modifier) {
+private fun NoCurriculum(
+    state: CurriculumPlanUiState.NoCurriculum,
+    actionState: PlanActionState,
+    onCreatePersonal: () -> Unit,
+    onImport: () -> Unit,
+    onOpenCatalog: () -> Unit,
+    modifier: Modifier,
+) {
     Column(modifier) {
         if (actionState.createFailed) {
             Text(
@@ -329,10 +372,21 @@ private fun NoCurriculum(actionState: PlanActionState, onCreatePersonal: () -> U
                     .semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
+        val create = StateAction(stringResource(R.string.plan_create_personal), onCreatePersonal)
+        val import = StateAction(stringResource(R.string.plan_import_document), onImport)
+        // Con catálogo, elegir de él va primero; crear e importar quedan como alternativas (#22).
+        val actions = if (state.catalogAvailable) {
+            listOf(StateAction(stringResource(R.string.plan_choose_catalog), onOpenCatalog), create, import)
+        } else {
+            listOf(create, import)
+        }
         EmptyState(
             title = stringResource(R.string.plan_no_curriculum_title),
-            message = stringResource(R.string.plan_no_curriculum_message),
-            action = StateAction(stringResource(R.string.plan_create_personal), onCreatePersonal).takeIf { !actionState.isCreating },
+            message = stringResource(if (state.catalogAvailable) R.string.plan_no_curriculum_message_catalog else R.string.plan_no_curriculum_message),
+            action = actions.first().takeIf { !actionState.isCreating },
+            // Dentro del estado vacío: fuera de él quedaba debajo de la pantalla, porque ocupa toda la altura.
+            secondaryAction = actions[1].takeIf { !actionState.isCreating },
+            tertiaryAction = actions.getOrNull(2)?.takeIf { !actionState.isCreating },
         )
     }
 }
@@ -361,38 +415,94 @@ private fun PlanList(
     selectionActions: PlanSelectionActions = PlanSelectionActions(),
 ) {
     val spacing = UniFlowTheme.spacing
+    // Plegados o abiertos a mano; por defecto, los completados se pliegan (#4).
+    var toggled by rememberSaveable { mutableStateOf(setOf<Int>()) }
+    val lastIndex = plan.sections.lastIndex
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(spacing.md),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        item { PlanHeader(plan, Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()) }
+        val width = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()
+        item { PlanOverview(plan, width) }
+        item {
+            Text(
+                stringResource(R.string.plan_timeline_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = width.padding(top = spacing.sm).semantics { heading() },
+            )
+        }
         plan.sections.forEachIndexed { index, section ->
+            val defaultExpanded = section.progress != PeriodProgress.COMPLETE
+            // En el modo de selección se ven todas las asignaturas.
+            val expanded = selection != null || (defaultExpanded xor (index in toggled))
+            val continues = index < lastIndex
             item(key = "section-$index") {
-                SectionHeader(
-                    section,
-                    Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth().padding(top = spacing.md),
-                    selection = selection,
-                    onToggleSection = { selectionActions.onToggleSection(index) },
-                )
-            }
-            if (section.subjects.isEmpty()) {
-                item(key = "section-$index-empty") {
-                    Text(
-                        text = stringResource(R.string.plan_section_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth(),
+                TimelineRow(dot = section.progress, lineAbove = index > 0, lineBelow = continues || expanded, modifier = width) {
+                    SectionCard(
+                        section = section,
+                        expanded = expanded,
+                        onToggleExpanded = { toggled = if (index in toggled) toggled - index else toggled + index }.takeIf { selection == null },
+                        selection = selection,
+                        onToggleSection = { selectionActions.onToggleSection(index) },
                     )
                 }
             }
-            items(section.subjects, key = { it.curriculumSubjectId }) { subject ->
-                val itemModifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()
-                if (selection == null) {
-                    SubjectCard(subject, { onOpenSubject(subject.curriculumSubjectId) }, itemModifier)
-                } else {
-                    SelectableSubjectCard(subject, subject.curriculumSubjectId in selection.selected, { selectionActions.onToggleSubject(subject.curriculumSubjectId) }, itemModifier)
+            if (expanded) {
+                if (section.subjects.isEmpty()) {
+                    item(key = "section-$index-empty") {
+                        TimelineRow(dot = null, lineAbove = true, lineBelow = continues, modifier = width) {
+                            Text(
+                                text = stringResource(R.string.plan_section_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                itemsIndexed(section.subjects, key = { _, subject -> subject.curriculumSubjectId }) { subjectIndex, subject ->
+                    TimelineRow(dot = null, lineAbove = true, lineBelow = continues || subjectIndex < section.subjects.lastIndex, modifier = width) {
+                        if (selection == null) {
+                            SubjectCard(subject, { onOpenSubject(subject.curriculumSubjectId) }, Modifier.fillMaxWidth())
+                        } else {
+                            SelectableSubjectCard(subject, subject.curriculumSubjectId in selection.selected, { selectionActions.onToggleSubject(subject.curriculumSubjectId) }, Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Resumen del pensum (#4): programa, versión y avance con el anillo de progreso. */
+@Composable
+private fun PlanOverview(plan: CurriculumPlanUi, modifier: Modifier) {
+    val spacing = UniFlowTheme.spacing
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    Card(modifier) {
+        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                Box(Modifier.size(56.dp).actionGradient(MaterialTheme.shapes.medium), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_school), contentDescription = null, tint = BrandColors.White, modifier = Modifier.size(30.dp))
+                }
+                PlanHeader(plan, Modifier.weight(1f))
+            }
+            if (!plan.isEmpty) {
+                val percent = (plan.approvedFraction * 100).toInt()
+                val summary = pluralStringResource(R.plurals.home_progress_summary, plan.totalSubjects, percent, plan.approvedCount, plan.totalSubjects)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
+                    ProgressRing(plan.approvedFraction, description = summary, size = 104.dp, strokeWidth = 10.dp) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(stringResource(R.string.home_progress_percent, percent), style = MaterialTheme.typography.titleLarge)
+                            Text(stringResource(R.string.plan_overall_progress), style = MaterialTheme.typography.labelSmall, color = secondary)
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        OverviewStat(R.drawable.ic_check_circle, UniFlowTheme.semantic.success, plan.approvedCount, R.string.home_stat_approved)
+                        OverviewStat(R.drawable.ic_hourglass_empty, MaterialTheme.colorScheme.tertiary, plan.inProgressCount, R.string.home_stat_in_progress)
+                        OverviewStat(R.drawable.ic_schedule, UniFlowTheme.semantic.warning, plan.totalSubjects - plan.approvedCount - plan.inProgressCount, R.string.home_stat_pending)
+                    }
                 }
             }
         }
@@ -400,33 +510,122 @@ private fun PlanList(
 }
 
 @Composable
-private fun SectionHeader(
+private fun OverviewStat(@DrawableRes icon: Int, tint: Color, value: Int, @StringRes label: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UniFlowTheme.spacing.xs)) {
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Text("$value", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * Fila de la línea de tiempo: a la izquierda, el trazo vertical y (en los períodos) el punto de
+ * estado; a la derecha, el contenido. El punto es decorativo: el estado va escrito en la tarjeta.
+ */
+@Composable
+private fun TimelineRow(dot: PeriodProgress?, lineAbove: Boolean, lineBelow: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+    val lineColor = MaterialTheme.colorScheme.outlineVariant
+    Row(modifier.height(IntrinsicSize.Min)) {
+        Box(Modifier.width(32.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val x = size.width / 2
+                val stroke = 2.dp.toPx()
+                if (lineAbove) drawLine(lineColor, Offset(x, -12.dp.toPx()), Offset(x, size.height / 2), stroke)
+                if (lineBelow) drawLine(lineColor, Offset(x, size.height / 2), Offset(x, size.height + 12.dp.toPx()), stroke)
+            }
+            dot?.let { TimelineDot(it) }
+        }
+        Box(Modifier.weight(1f).padding(start = UniFlowTheme.spacing.xs)) { content() }
+    }
+}
+
+@Composable
+private fun TimelineDot(progress: PeriodProgress) {
+    when (progress) {
+        PeriodProgress.COMPLETE -> Box(Modifier.size(24.dp).clip(CircleShape).background(UniFlowTheme.semantic.success), contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = BrandColors.White, modifier = Modifier.size(16.dp))
+        }
+        PeriodProgress.IN_PROGRESS -> Box(
+            Modifier.size(20.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary)
+                .border(4.dp, MaterialTheme.colorScheme.primaryContainer, CircleShape),
+        )
+        PeriodProgress.PARTIAL -> Box(Modifier.size(18.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary))
+        PeriodProgress.PENDING, PeriodProgress.EMPTY -> Box(Modifier.size(16.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outline))
+    }
+}
+
+@Composable
+private fun SectionCard(
     section: PlanSectionUi,
-    modifier: Modifier,
+    expanded: Boolean,
+    onToggleExpanded: (() -> Unit)?,
     selection: PlanSelectionState? = null,
     onToggleSection: () -> Unit = {},
 ) {
-    Column(modifier) {
-        Text(
-            text = section.periodName ?: stringResource(R.string.plan_unplaced_section),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.semantics { heading() },
-        )
-        if (section.subjects.isNotEmpty()) {
-            Text(
-                text = pluralStringResource(R.plurals.plan_section_approved, section.subjects.size, section.approvedCount, section.subjects.size),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        val selectable = section.subjects.filter { it.isSelectable }.map { it.curriculumSubjectId }
-        if (selection != null && selectable.isNotEmpty()) {
-            val allSelected = selection.selected.containsAll(selectable)
-            TextButton(onClick = onToggleSection) {
-                Text(stringResource(if (allSelected) R.string.plan_select_section_none else R.string.plan_select_section_all))
+    val spacing = UniFlowTheme.spacing
+    val current = section.progress == PeriodProgress.IN_PROGRESS
+    val expandLabel = stringResource(if (expanded) R.string.plan_period_collapse else R.string.plan_period_expand)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (current) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large) else Modifier)
+            .then(
+                if (onToggleExpanded != null) {
+                    Modifier.clickable(onClickLabel = expandLabel, role = Role.Button, onClick = onToggleExpanded)
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
+        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                // El nombre ocupa lo que necesita; la etiqueta va a su lado y la flecha al final.
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    Text(
+                        text = section.periodName ?: stringResource(R.string.plan_unplaced_section),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+                    )
+                    PeriodPill(section.progress)
+                }
+                if (onToggleExpanded != null) {
+                    Icon(
+                        painterResource(R.drawable.ic_chevron_right),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.rotate(if (expanded) 90f else 0f),
+                    )
+                }
+            }
+            if (section.subjects.isNotEmpty()) {
+                Text(
+                    text = pluralStringResource(R.plurals.plan_section_approved, section.subjects.size, section.approvedCount, section.subjects.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            val selectable = section.subjects.filter { it.isSelectable }.map { it.curriculumSubjectId }
+            if (selection != null && selectable.isNotEmpty()) {
+                val allSelected = selection.selected.containsAll(selectable)
+                TextButton(onClick = onToggleSection) {
+                    Text(stringResource(if (allSelected) R.string.plan_select_section_none else R.string.plan_select_section_all))
+                }
             }
         }
+    }
+}
+
+/** Estado del período con texto (no solo color). Un período vacío no muestra etiqueta. */
+@Composable
+private fun PeriodPill(progress: PeriodProgress) {
+    val semantic = UniFlowTheme.semantic
+    val scheme = MaterialTheme.colorScheme
+    when (progress) {
+        PeriodProgress.COMPLETE -> StatusPill(stringResource(R.string.plan_period_complete), semantic.successContainer, semantic.onSuccessContainer)
+        PeriodProgress.IN_PROGRESS -> StatusPill(stringResource(R.string.plan_period_in_progress), scheme.primaryContainer, scheme.onPrimaryContainer)
+        PeriodProgress.PARTIAL -> StatusPill(stringResource(R.string.plan_period_partial), scheme.tertiaryContainer, scheme.onTertiaryContainer)
+        PeriodProgress.PENDING -> StatusPill(stringResource(R.string.plan_period_pending), scheme.surfaceVariant, scheme.onSurfaceVariant)
+        PeriodProgress.EMPTY -> Unit
     }
 }
 

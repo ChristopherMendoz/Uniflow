@@ -1,5 +1,6 @@
 package com.uniflow.app.domain.repository
 
+import com.uniflow.app.domain.common.DeleteOutcome
 import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProgram
 import kotlinx.coroutines.flow.Flow
@@ -20,4 +21,13 @@ interface StudentProgramRepository {
 
     /** Actualiza un programa existente. Devuelve `false` si no existía. */
     suspend fun updateProgram(program: StudentProgram): Boolean
+
+    /** Tiene un pensum adoptado (activo o histórico) o uno personal propio. */
+    suspend fun hasCurriculum(id: String): Boolean
+
+    /**
+     * Borra un programa sin datos asociados. [DeleteOutcome.BLOCKED] si algo lo referencia
+     * (pensum, períodos, tareas, exámenes…): no se borra nada. Sus importaciones se borran con él.
+     */
+    suspend fun deleteProgram(id: String): DeleteOutcome
 }

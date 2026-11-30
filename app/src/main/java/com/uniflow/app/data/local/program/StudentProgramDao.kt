@@ -7,7 +7,10 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
-/** Sin operaciones de borrado: los programas se archivan cambiando `status`. */
+/**
+ * Los programas se archivan cambiando `status`. Solo se borra uno vacío (sin pensum ni otros
+ * datos): las FK `RESTRICT` de las tablas que lo referencian impiden borrar uno con datos.
+ */
 @Dao
 interface StudentProgramDao {
 
@@ -26,4 +29,15 @@ interface StudentProgramDao {
     /** Devuelve el número de filas actualizadas (0 si el programa no existe). */
     @Update
     suspend fun update(program: StudentProgramEntity): Int
+
+    /** Pensum adoptado (activo o histórico) o pensum personal propio. */
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM student_curriculum WHERE student_program_id = :id) " +
+            "OR EXISTS(SELECT 1 FROM curriculum WHERE owner_program_id = :id)",
+    )
+    suspend fun hasCurriculum(id: String): Boolean
+
+    /** Lanza `SQLiteConstraintException` si otra tabla lo referencia (pensum, períodos, tareas…). */
+    @Query("DELETE FROM student_program WHERE id = :id")
+    suspend fun delete(id: String): Int
 }

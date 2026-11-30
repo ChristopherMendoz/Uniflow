@@ -5,6 +5,7 @@ import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProfile
 import com.uniflow.app.domain.model.StudyMode
 import com.uniflow.app.domain.usecase.program.CreateStudentProgramUseCase
+import com.uniflow.app.domain.usecase.program.ObserveActiveProgramUseCase
 import com.uniflow.app.domain.usecase.program.ObserveStudentProgramsUseCase
 import com.uniflow.app.domain.usecase.program.ProgramInput
 import com.uniflow.app.domain.usecase.program.SetStudentProgramStatusUseCase
@@ -36,12 +37,14 @@ class ProgramListViewModelTest {
     private val programs = FakeStudentProgramRepository()
     private var nextId = 0
     private val clock = Clock.systemUTC()
-    private val create = CreateStudentProgramUseCase(profiles, programs, FakeUserPreferencesRepository(), { "prog-${++nextId}" }, clock)
+    private val preferences = FakeUserPreferencesRepository()
+    private val create = CreateStudentProgramUseCase(profiles, programs, preferences, { "prog-${++nextId}" }, clock)
 
     private fun TestScope.viewModel(handle: SavedStateHandle = SavedStateHandle()): ProgramListViewModel {
         val vm = ProgramListViewModel(
             ObserveStudentProgramsUseCase(profiles, programs),
             SetStudentProgramStatusUseCase(programs, clock),
+            ObserveActiveProgramUseCase(profiles, programs, preferences),
             handle,
         )
         // uiState se comparte mientras hay suscriptores, como en la pantalla.

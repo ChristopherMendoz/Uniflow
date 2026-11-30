@@ -215,9 +215,10 @@ Validar `startMinute < endMinute` y detectar solapamientos. Se admiten bloques s
 - `subjectId?`
 - `title`
 - `description?`
-- `dueAt?`
-- `priority`
-- `status`
+- `dueDate?` (día) y `dueMinute?` (hora, solo con fecha)
+- `priority` (`low`, `medium`, `high`)
+- `status` (`pending`, `done`)
+- `completedAt?`
 - `createdAt`
 - `updatedAt`
 
@@ -226,9 +227,13 @@ Validar `startMinute < endMinute` y detectar solapamientos. Se admiten bloques s
 - `studentProgramId`
 - `subjectId?`
 - `title`
-- `startsAt?`
+- `date?` y `startMinute?` (hora, solo con fecha)
 - `location?`
 - `notes?`
+- `createdAt`
+- `updatedAt`
+
+`Task` y `Exam` están implementados en la versión 17 (§8). `dueAt` y `startsAt` se dividieron en fecha y hora locales: ambas son opcionales y la hora solo existe con fecha (decisión del usuario).
 
 `Reminder`
 - `id`
@@ -238,6 +243,8 @@ Validar `startMinute < endMinute` y detectar solapamientos. Se admiten bloques s
 - `scheduledAt`
 - `status`
 - `notificationKey?`
+
+No se implementó como tabla. Con un recordatorio por elemento (decisión del usuario, #41), basta la columna `reminder_minutes` en `task` y `exam` (v18). El momento del aviso se calcula, y los trabajos programados viven en WorkManager, no en la base.
 
 ### 3.10 Importación
 `ImportedDocument`
@@ -269,6 +276,8 @@ No conservar el documento original permanentemente por defecto. La URI puede dej
 - `confirmedAt?`
 
 Los datos extraídos pueden mantenerse en tablas temporales o JSON versionado validado; deben quedar aislados de las tablas definitivas hasta la confirmación.
+
+Implementado en la versión 19 (§8) con **JSON versionado** (`import_review.draft_json`, formato `uniflow-import-draft` 1). `ImportedDocument.studentProgramId` es obligatorio, porque una importación siempre crea el pensum de un programa, y `ImportJob.errorMessage` se omite: el mensaje lo compone la app a partir de `errorCode`, sin guardar texto del documento.
 
 ### 3.11 Catálogo colaborativo y procedencia
 `CatalogSource`
@@ -338,7 +347,7 @@ StudentProgram 1 ── N Curriculum / Subject personales (origin = custom)
 - `CurriculumSubject.curriculumVersionId`.
 - `CurriculumSubject.subjectId`.
 - `ScheduleBlock.scheduleId`.
-- `Task.studentProgramId` y `Task.dueAt`.
+- `Task.studentProgramId` y `Task.dueDate` (índice compuesto en la v17; también `Exam`).
 
 Restricciones:
 - Unicidad de `attemptNumber` dentro de un `AcademicRecord`.
@@ -368,7 +377,7 @@ Diseño concreto de las tablas curriculares de M3 (issues #13–#22), aprobado p
 | Tema | Decisión | Motivo |
 |---|---|---|
 | Requisitos AND/OR | **Grupos alternativos.** Basta cumplir un grupo (OR); dentro de un grupo, todas sus condiciones (AND) | Cubre los pensums reales ("A y B, o C"). Son dos tablas simples, fáciles de editar, validar, importar y explicar. Un árbol lógico anidado no lo requiere ningún caso documentado |
-| Tipos de condición | **Por condición**, no por grupo, para poder mezclarlos en un mismo grupo ("haber aprobado A **y** haber cursado B"): <br>• `passed` (**prerrequisito**): la asignatura requerida debe estar **aprobada**. <br>• `taken` (**correquisito**): la asignatura requerida debe haberse **cursado en un período anterior**, aprobada o no. Cursarla en el mismo período no basta. Lo cumple **cualquier intento anterior**, también uno reprobado, y repetir después la asignatura requerida (aunque sea en el mismo período que la objetivo) no lo invalida | Definición del usuario. El correquisito no exige aprobar, pero sí haber cursado antes, aunque la asignatura objetivo esté uno o dos períodos después |
+| Tipos de condición | **Por condición**, no por grupo, para poder mezclarlos en un mismo grupo ("haber aprobado A **y** haber cursado B"): <br>• `passed` (**prerrequisito**): la asignatura requerida debe estar **aprobada**. <br>• `taken` (**correquisito**): la asignatura requerida debe haberse **cursado en un período anterior**, aprobada o no. Cursarla en el mismo período no basta. Lo cumple **cualquier intento anterior**, también uno reprobado, y repetir después la asignatura requerida (aunque sea en el mismo período que la objetivo) no lo invalida <br>• `concurrent` (**cursar a la vez**, #122): la requerida se lleva en el **mismo período** que la objetivo o ya se cursó antes (como `taken`) | Definición del usuario. El correquisito no exige aprobar, pero sí haber cursado antes, aunque la asignatura objetivo esté uno o dos períodos después. Cursar a la vez (v20) es el correquisito de las mallas que obligan a inscribir juntas dos asignaturas del mismo semestre |
 | Requisitos por créditos | **Fuera de alcance.** Solo hay condiciones por asignatura | Decisión del usuario. Si se necesitan, se añadirá un nuevo `kind` con migración |
 | Pensum personalizado | **Mismas tablas que el catálogo**, con `origin` = `catalog` o `custom` | Un solo código para la vista, los requisitos y el historial, sin relaciones polimórficas. El aislamiento se garantiza con reglas, no con tablas espejo |
 | Cambios de pensum | **Los pensums del catálogo nunca se editan.** "Personalizar" crea una **copia personal** (`custom`) vinculada a su origen. Los pensums personales se editan directamente, pero no se puede borrar nada con historial. Las actualizaciones del catálogo añaden versiones nuevas; cambiar de versión es una acción explícita | Cumple la invariante de §6 ("nueva versión o copia personal, no mutación silenciosa") sin multiplicar versiones en cada edición personal |
@@ -463,7 +472,7 @@ Las tablas del catálogo institucional (`country`, `university`, `faculty`, `aca
 |---|---|---|---|
 | `id` | TEXT | No | PK |
 | `group_id` | TEXT | No | FK → `requirement_group.id`, `CASCADE`. `UNIQUE(group_id, required_curriculum_subject_id)` |
-| `kind` | TEXT | No | `passed` (prerrequisito) o `taken` (correquisito) |
+| `kind` | TEXT | No | `passed` (prerrequisito), `taken` (correquisito) o `concurrent` (cursar a la vez, v20) |
 | `required_curriculum_subject_id` | TEXT | No | FK → `curriculum_subject.id`, `NO ACTION`: no se puede borrar una asignatura que es requisito de otra sin quitar antes el requisito (ver §8, versión 7) |
 
 `curriculum_subject_equivalence`
@@ -503,7 +512,7 @@ Todas las columnas FK llevan índice (los `UNIQUE` compuestos cubren su primera 
   - Una asignatura no puede requerirse a sí misma.
   - No hay grupos vacíos: un grupo se crea o borra junto con sus condiciones en una transacción.
   - `origin` y `owner_program_id` son coherentes entre `curriculum`, `subject` y `curriculum_subject`.
-  - **Sin ciclos:** las condiciones `passed` y `taken` exigen haber cursado la requerida antes que la objetivo, así que todas forman un grafo dirigido que debe ser acíclico dentro de la versión. El validador (#16) lo comprueba con un recorrido en profundidad al guardar requisitos y al importar o cargar un pensum, e indica qué asignaturas forman el ciclo.
+  - **Sin ciclos:** las condiciones `passed` y `taken` exigen haber cursado la requerida antes que la objetivo, así que forman un grafo dirigido que debe ser acíclico dentro de la versión. `concurrent` une asignaturas del mismo período en ambos sentidos: puede ser mutuo, pero un ciclo que pase por alguna condición `passed` o `taken` es imposible (`RequirementCycles`, #122). El validador (#16) lo comprueba con un recorrido en profundidad al guardar requisitos y al importar o cargar un pensum, e indica qué asignaturas forman el ciclo.
   - Si una asignatura requerida está en un período curricular igual o posterior al de la objetivo, se muestra una **advertencia**, no un error: el pensum oficial puede tenerlo así.
 
 ### 7.4 Diferido fuera de M3 (no bloquea M3)
@@ -552,6 +561,10 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 14 | `credit_transfer` (issue #27) | `Migration13To14`: crea la tabla vacía y sus índices; no modifica las existentes |
 | 15 | `student_program.max_subjects_per_period` (issue #35) | `Migration14To15`: `ALTER TABLE … ADD COLUMN`; los programas existentes quedan sin límite (`NULL`) |
 | 16 | `schedule` y `schedule_block` (issue #37) | `Migration15To16`: crea las dos tablas vacías y sus índices; no modifica las existentes |
+| 17 | `task` y `exam` (issues #39 y #40) | `Migration16To17`: crea las dos tablas vacías y sus índices; no modifica las existentes |
+| 18 | `task.reminder_minutes` y `exam.reminder_minutes` (issue #41) | `Migration17To18`: dos `ALTER TABLE … ADD COLUMN`; lo existente queda sin recordatorio (`NULL`) |
+| 19 | `imported_document`, `import_job` e `import_review` (issue #44) | `Migration18To19`: crea las tres tablas vacías y sus índices; no modifica las existentes |
+| 20 | Valor `concurrent` en `requirement_condition.kind` (issue #122) | `Migration19To20`: sin cambios de tablas. Sube la versión para que una app anterior rechace un respaldo con el valor nuevo («esquema más nuevo») en vez de fallar al leerlo |
 
 ### Versión 1
 
@@ -584,7 +597,8 @@ En UniFlow 0.1 cada instalación gestiona **un único perfil local**: el DAO dev
 
 Decisiones:
 
-- **Archivar en lugar de borrar.** El DAO no ofrece borrado; archivar cambia `status` y conserva el programa y sus datos. `RESTRICT` impide que borrar el perfil elimine programas en cascada.
+- **Archivar en lugar de borrar.** Archivar cambia `status` y conserva el programa y sus datos. `RESTRICT` impide que borrar el perfil elimine programas en cascada.
+- **Borrar solo un programa vacío** (p. ej. creado por error). Se ofrece únicamente si no tiene pensum, ni adoptado (activo o histórico) ni personal propio. Si otra tabla lo referencia (períodos, tareas, exámenes…), las FK `RESTRICT` lo impiden y el repositorio lo traduce a `DeleteOutcome.BLOCKED` sin borrar nada. Solo se van con él sus importaciones (`imported_document`, `CASCADE`). Si era el programa actual, se olvida la selección.
 - **`status` solo distingue activo y archivado.** Los estados académicos de un programa (graduado, en pausa...) no están definidos en `PRODUCT_SPEC.md` y no se infieren. Añadir valores nuevos no requiere migración, porque la columna es `TEXT`, pero sí actualizar el mapper y su prueba.
 - **Columnas del catálogo pendientes.** `universityId`, `facultyId` y `academicProgramId` (§3.4) se añadirán con una migración cuando existan las tablas del catálogo (#13).
 - **Modalidad personalizada.** `custom` no guarda una descripción libre, porque §3.4 no la contempla; la UI de #10 no la necesitó. Si se requiere, se añadirá con migración.
@@ -689,7 +703,7 @@ Requisitos AND/OR y equivalencias (§7.1–§7.3).
 | Tabla | Columnas | Restricciones |
 |---|---|---|
 | `requirement_group` | `id`, `target_curriculum_subject_id`, `display_order` | FK `target_curriculum_subject_id` `CASCADE`, indexada |
-| `requirement_condition` | `id`, `group_id`, `kind` (`passed`/`taken`), `required_curriculum_subject_id` | FK `group_id` `CASCADE`; `required_curriculum_subject_id` `NO ACTION`. `UNIQUE(group_id, required_curriculum_subject_id)`; índice en `required_curriculum_subject_id` |
+| `requirement_condition` | `id`, `group_id`, `kind` (`passed`/`taken`/`concurrent`), `required_curriculum_subject_id` | FK `group_id` `CASCADE`; `required_curriculum_subject_id` `NO ACTION`. `UNIQUE(group_id, required_curriculum_subject_id)`; índice en `required_curriculum_subject_id` |
 | `curriculum_subject_equivalence` | `id`, `curriculum_subject_id`, `equivalent_curriculum_subject_id`, `notes?` | Ambas FK `CASCADE`. `UNIQUE(curriculum_subject_id, equivalent_curriculum_subject_id)`; índice en `equivalent_curriculum_subject_id` |
 
 Implementación:
@@ -702,7 +716,7 @@ Implementación:
   - **Errores:** grupo vacío; autorreferencia; asignaturas inexistentes o de otra versión; asignatura repetida en el grupo; **ciclo**.
   - **Explicación del ciclo:** el error incluye el camino completo, con IDs y nombres (p. ej. "Programación I → Programación II → Programación I").
   - **Advertencia, no error:** la asignatura requerida está en un período curricular igual o posterior al de la objetivo.
-  - **Cómo detecta ciclos:** las condiciones `passed` y `taken` forman un solo grafo "requiere a". Al editar un grupo, se valida contra los demás grupos de la versión, sin el propio.
+  - **Cómo detecta ciclos:** las condiciones forman un solo grafo "requiere a"; `concurrent` se recorre en los dos sentidos y solo es ciclo el camino que pasa por alguna condición `passed` o `taken`. Al editar un grupo, se valida contra los demás grupos de la versión, sin el propio.
 - **Transacciones:**
   - El grupo se crea con sus condiciones en una transacción, al final de las alternativas de su asignatura.
   - Editar sustituye todas las condiciones en una transacción.
@@ -710,7 +724,7 @@ Implementación:
 - **Solo pensums personales:** los casos de uso (`AddRequirementGroupUseCase`, `UpdateRequirementGroupUseCase`, `DeleteRequirementGroupUseCase`, `AddSubjectEquivalenceUseCase` y `RemoveSubjectEquivalenceUseCase`) devuelven `NotEditable` con un pensum del catálogo.
 - **Equivalencias:** la asignatura equivalente puede ser de otra versión, para cambiar de versión en #17. No admiten autorreferencia ni pares repetidos.
 - **Orden de las condiciones:** no tienen orden propio; se leen de forma estable por la asignatura requerida.
-- **Interfaz (#20):** pantalla "Requisitos" de cada asignatura (desde su formulario). Cada alternativa se edita marcando asignaturas como "Aprobada" (`passed`) o "Cursada" (`taken`). Los errores del validador se muestran antes de guardar (el ciclo, con su camino), y los avisos de período, después de guardar.
+- **Interfaz (#20):** pantalla "Requisitos" de cada asignatura (desde su formulario). Cada alternativa se edita marcando asignaturas como "Aprobada" (`passed`), "Cursada" (`taken`) o "A la vez" (`concurrent`, #122). Los errores del validador se muestran antes de guardar (el ciclo, con su camino), y los avisos de período, después de guardar.
 - **Fuera de alcance (M4):** evaluar si un estudiante cumple los requisitos con su historial.
 
 ### Versión 8
@@ -870,4 +884,77 @@ Implementación:
   - Borrar el período borra su horario y sus bloques (`CASCADE`). El formulario del período avisa cuántos bloques se quitarán.
   - Borrar una asignatura personal borra sus bloques, como su planificación.
 - **Sin efectos sobre el historial:** un horario nunca crea intentos ni planificación.
+
+### Versión 17
+
+Tareas, entregas y exámenes por programa (§3.9, #39 y #40).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `task` | `id`, `student_program_id`, `subject_id?`, `title`, `description?`, `due_date?` (día de época), `due_minute?`, `priority`, `status`, `completed_at?`, `created_at`, `updated_at` | FK programa `RESTRICT`; asignatura `SET NULL`. Índices en `(student_program_id, due_date)` y `subject_id` |
+| `exam` | `id`, `student_program_id`, `subject_id?`, `title`, `exam_date?` (día de época), `start_minute?`, `location?`, `notes?`, `created_at`, `updated_at` | FK programa `RESTRICT`; asignatura `SET NULL`. Índices en `(student_program_id, exam_date)` y `subject_id` |
+
+Implementación:
+
+- **Fecha y hora locales, opcionales** (decisión del usuario). La hora se guarda en minutos desde las 00:00 y solo existe si hay fecha, así que una entrega «el viernes a las 23:59» no se desplaza si cambia la zona horaria. «Hoy» se calcula con la zona del dispositivo (`ZoneId`, inyectable).
+- **Tarea:**
+  - está pendiente o completada, con prioridad baja, media (por defecto) o alta;
+  - completar guarda `completed_at`, y reabrir lo quita;
+  - corregirla no cambia su estado.
+- **Vencimiento** (`Task.isOverdue`): una tarea pendiente vence si su fecha ya pasó o si es hoy y su hora ya pasó. Sin hora, vence al terminar el día.
+- **Agrupación** (`buildOrganizationOverview`, pura):
+  - tareas: vencidas, próximas, sin fecha y completadas;
+  - exámenes: próximos (incluidos los de hoy), sin fecha y pasados.
+- **Asignatura opcional:** si se indica, debe estar en el plan del programa; al editar se conserva la que ya tenía. Borrar la asignatura deja la tarea o el examen sin asignatura (`SET NULL`), porque siguen teniendo sentido sin ella.
+- **Pertenencia:** todas las consultas y operaciones se limitan al programa; una tarea o un examen de otro programa se trata como inexistente.
+- **Sin efectos sobre el historial académico.** Los recordatorios quedan para #41.
+
+### Versión 18
+
+Recordatorios de tareas y exámenes (#41).
+
+| Tabla | Columna nueva | Notas |
+|---|---|---|
+| `task` | `reminder_minutes` INTEGER, nulo | Minutos de antelación: 0 (a la hora), 60, 1440 o 10080. `NULL` = sin recordatorio |
+| `exam` | `reminder_minutes` INTEGER, nulo | Igual que en `task` |
+
+Implementación:
+
+- **Uno por elemento** (decisión del usuario) y solo con fecha: el dominio rechaza un recordatorio sin fecha.
+- **Cuándo avisar:** `ReminderRule` (pura) toma la fecha y la hora del elemento y resta la antelación. Si no tiene hora, cuenta como las 8:00 de ese día. Un aviso ya pasado no se programa, aunque el recordatorio se guarda.
+- **Tarea completada:** su aviso se cancela; al reabrirla, se vuelve a programar si todavía no pasó.
+- **Ajuste global** `reminders_enabled` (DataStore, activado por defecto): apagarlo cancela todos los avisos y encenderlo los rehace.
+- **Consultas** `getTasksWithReminder` y `getExamsWithReminder`: abarcan todos los programas, porque los avisos llegan aunque el programa no sea el actual.
+
+### Versión 19
+
+Importación de documentos: datos de trabajo aislados del pensum (§3.10, #44).
+
+| Tabla | Columnas | Restricciones |
+|---|---|---|
+| `imported_document` | `id`, `student_program_id`, `display_name`, `mime_type`, `size_bytes`, `source_uri?`, `retained_locally`, `created_at` | FK programa `CASCADE`; índice en `student_program_id` |
+| `import_job` | `id`, `imported_document_id`, `status`, `started_at`, `finished_at?`, `error_code?` | FK documento `CASCADE`; índice en `imported_document_id` |
+| `import_review` | `id`, `import_job_id`, `status`, `draft_format_version`, `draft_json`, `created_at`, `updated_at`, `confirmed_at?` | FK ejecución `CASCADE`. `UNIQUE(import_job_id)` |
+
+Implementación:
+
+- **Aislamiento:** ninguna consulta del plan lee estas tablas. Lo extraído solo pasa al pensum al confirmar, con un caso de uso transaccional (#50).
+- **`CASCADE`:** son datos temporales. Descartar una importación borra el documento con sus ejecuciones y borradores, y el pensum no cambia.
+- **Estados**, con claves en minúsculas:
+  - ejecución: `running`, `succeeded`, `failed` o `cancelled`; solo una en curso puede terminar;
+  - revisión: `in_review`, `confirmed` o `discarded`; solo una en revisión se edita o se cierra.
+- **Errores:** `error_code` toma los códigos de IMPORT_PIPELINE §9 (`file_not_accessible`, `unsupported_format`, `protected_document`, `corrupt_document`, `no_extractable_text`, `ocr_unavailable`, `out_of_memory`, `validation_error`). No se guarda texto del documento en los errores.
+- **Borrador:** `ImportDraftFormat` (data) lo serializa. `ExtractionResultValidator` (dominio) rechaza:
+  - claves de período o asignatura repetidas o vacías;
+  - requisitos que apuntan a una asignatura inexistente o con grupo menor que 1;
+  - páginas fuera de rango;
+  - advertencias de elementos inexistentes;
+  - más de 2.000 asignaturas.
+
+  Un borrador incoherente marca la ejecución como fallida (`validation_error`). Uno ilegible en la base se informa sin romper la app, y se puede reemplazar por uno válido.
+- **Original:** por defecto no se conserva (`retained_locally = 0`). Guardarlo es decisión del usuario (#45).
+
+### Versión 20
+
+Requisito «cursar a la vez» (§7, #122). Las tablas no cambian: `requirement_condition.kind` admite `concurrent`, que el mapper lee y escribe como `RequirementKind.CONCURRENT`. La versión sube solo para proteger los respaldos: una versión anterior de la app no conoce el valor y, al restaurar, rechaza el respaldo por tener un esquema más nuevo.
 

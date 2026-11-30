@@ -51,12 +51,14 @@ data class PlanResult(
     val skippedNotOffered: List<String> = emptyList(),
     /** Requisitos sin cumplir aunque se apruebe lo planificado antes. */
     val skippedRequirements: List<String> = emptyList(),
+    /** Deben llevarse a la vez (#122) con otra que no se eligió ni está planificada en el período. */
+    val skippedTogether: List<String> = emptyList(),
     /** No están en el plan actual. */
     val skippedOther: List<String> = emptyList(),
 ) {
     val skippedCount: Int
         get() = skippedApproved.size + skippedInProgress.size + skippedAlreadyPlanned.size +
-            skippedNotOffered.size + skippedRequirements.size + skippedOther.size
+            skippedNotOffered.size + skippedRequirements.size + skippedTogether.size + skippedOther.size
 }
 
 sealed interface PlanningResult<out T> {
@@ -76,6 +78,9 @@ data class PlanWarning(
     /** Período en que está planificada la requerida; `null` si no lo está. */
     val requiredPlannedIn: String?,
 )
+
+/** Asignatura que debe llevarse en el mismo período que otra (cursar a la vez, #122). */
+data class PlanPartner(val subjectId: String, val name: String)
 
 data class PlannedEntry(
     val plannedCourseId: String,
@@ -105,6 +110,8 @@ data class PlannedPeriod(
     val entries: List<PlannedEntry>,
     val offered: List<PlanCandidate> = emptyList(),
     val maxLoad: Int? = null,
+    /** Por ID de asignatura ofrecida: con cuáles debe llevarse en este período (#122). */
+    val offeredTogether: Map<String, List<PlanPartner>> = emptyMap(),
 ) {
     /** Solo se añaden asignaturas a períodos «planificados». */
     val acceptsNew: Boolean get() = period.status == AcademicPeriodStatus.PLANNED
@@ -165,10 +172,19 @@ class PlanSubjectsUseCase @Inject constructor(
             val offered = period.offered.map { it.subjectId }.toSet()
             val candidates = state.candidates.associateBy { it.subjectId }
             val planned = state.periods.flatMap { p -> p.entries.map { it.subjectId } }.toSet()
+            // Cursar a la vez: sin su pareja elegida o ya planificada en el período, no se añade (y
+            // quitarla puede dejar sin pareja a otra, por eso se repite).
+            val inPeriod = period.entries.map { it.subjectId }.toSet()
+            val chosen = subjectIds.distinct().filter { it in offered }.toMutableSet()
+            do {
+                val alone = chosen.filter { id -> period.offeredTogether[id].orEmpty().any { it.subjectId !in chosen && it.subjectId !in inPeriod } }
+                chosen -= alone.toSet()
+            } while (alone.isNotEmpty())
             val result = subjectIds.distinct().fold(PlanResult()) { acc, id ->
                 val candidate = candidates[id]
                 when {
-                    id in offered -> acc.copy(added = acc.added + id)
+                    id in chosen -> acc.copy(added = acc.added + id)
+                    id in offered -> acc.copy(skippedTogether = acc.skippedTogether + id)
                     id in planned -> acc.copy(skippedAlreadyPlanned = acc.skippedAlreadyPlanned + id)
                     candidate == null -> acc.copy(skippedOther = acc.skippedOther + id)
                     OfferingRule.isOffered(candidate.curricularPeriod, period.period) == false ->
@@ -265,11 +281,14 @@ class ObservePlanningUseCase @Inject constructor(
             PlanCandidate(subject.subject.id, subject.placement.id, subject.subject.name, curricularPeriod?.name, eligibility, curricularPeriod)
         }
 
-        /** Elegibilidad suponiendo aprobado lo planificado en períodos anteriores a [period]. */
-        fun evaluationFor(period: AcademicPeriod): Map<String, SubjectEligibility> {
+        /**
+         * Elegibilidad suponiendo aprobado lo planificado en períodos anteriores a [period]. Con
+         * [together], cursar a la vez solo se cumple con lo planificado en el mismo período.
+         */
+        fun evaluationFor(period: AcademicPeriod, together: Set<String>? = null): Map<String, SubjectEligibility> {
             val index = periodIndex[period.id] ?: return state.byCurriculumSubject
             val assumed = planned.filter { (periodIndex[it.academicPeriodId] ?: Int.MAX_VALUE) < index }.map { it.subjectId }.toSet()
-            return state.inputs?.evaluate(assumed) ?: state.byCurriculumSubject
+            return state.inputs?.evaluate(assumed, together) ?: state.byCurriculumSubject
         }
 
         val entriesByPeriod = planned.groupBy { it.academicPeriodId }
@@ -277,9 +296,11 @@ class ObservePlanningUseCase @Inject constructor(
             .filter { it.status == AcademicPeriodStatus.PLANNED || it.id in entriesByPeriod }
             .map { period ->
                 val evaluation = evaluationFor(period)
-                val entries = entriesByPeriod[period.id].orEmpty().map { course ->
+                val inPeriod = entriesByPeriod[period.id].orEmpty()
+                val plannedEvaluation = if (inPeriod.isEmpty()) evaluation else evaluationFor(period, together = inPeriod.map { it.subjectId }.toSet())
+                val entries = inPeriod.map { course ->
                     val (placedSubject, curricular) = bySubject[course.subjectId] ?: (null to null)
-                    val result = placedSubject?.let { evaluation[it.placement.id] }
+                    val result = placedSubject?.let { plannedEvaluation[it.placement.id] }
                     PlannedEntry(
                         plannedCourseId = course.id,
                         subjectId = course.subjectId,
@@ -300,14 +321,31 @@ class ObservePlanningUseCase @Inject constructor(
                         alreadyRegistered = course.subjectId in registered,
                     )
                 }
+                val offered = candidates.filter { candidate ->
+                    evaluation[candidate.curriculumSubjectId]?.eligibility == Eligibility.AVAILABLE &&
+                        OfferingRule.isOffered(candidate.curricularPeriod, period) != false
+                }.toMutableList()
+                // Una que debe llevarse a la vez con otra que no se ofrece aquí tampoco se ofrece.
+                val inPeriodIds = inPeriod.map { it.subjectId }.toSet()
+                do {
+                    val ids = offered.map { it.subjectId }.toSet()
+                    val unpaired = offered.filter { candidate ->
+                        evaluation[candidate.curriculumSubjectId]?.togetherWith.orEmpty()
+                            .any { placement -> subjectByPlacement[placement].let { it !in ids && it !in inPeriodIds } }
+                    }
+                    offered -= unpaired.toSet()
+                } while (unpaired.isNotEmpty())
                 PlannedPeriod(
                     period = period,
                     entries = entries,
-                    offered = candidates.filter { candidate ->
-                        evaluation[candidate.curriculumSubjectId]?.eligibility == Eligibility.AVAILABLE &&
-                            OfferingRule.isOffered(candidate.curricularPeriod, period) != false
-                    },
+                    offered = offered,
                     maxLoad = state.plan.program.maxSubjectsPerPeriod,
+                    offeredTogether = offered.mapNotNull { candidate ->
+                        val partners = evaluation[candidate.curriculumSubjectId]?.togetherWith.orEmpty().mapNotNull { placement ->
+                            subjectByPlacement[placement]?.let { PlanPartner(it, nameByPlacement[placement].orEmpty()) }
+                        }
+                        partners.takeIf { it.isNotEmpty() }?.let { candidate.subjectId to it }
+                    }.toMap(),
                 )
             }
         val estimate = GraduationEstimator.estimate(
