@@ -18,6 +18,7 @@ import com.uniflow.app.feature.more.MoreActions
 import com.uniflow.app.feature.more.navigation.moreScreen
 import com.uniflow.app.feature.importing.navigation.importScreen
 import com.uniflow.app.feature.importing.navigation.navigateToImport
+import com.uniflow.app.feature.importing.navigation.navigateToImportReview
 import com.uniflow.app.feature.home.navigation.navigateToHome
 import com.uniflow.app.feature.onboarding.navigation.OnboardingRoute
 import com.uniflow.app.feature.periods.navigation.academicPeriodScreens
@@ -126,7 +127,7 @@ fun UniFlowNavHost(
             onOpenTransfer = { programId, subjectId -> navController.navigateToTransferForm(programId, subjectId) },
             onImport = navController::navigateToImport,
         )
-        importScreen(onBack = { navController.popBackStack() })
+        importScreen(onBack = { navController.popBackStack() }, onOpenReview = navController::navigateToImportReview)
         recordsScreens(onBack = { navController.popBackStack() })
         programsScreens(
             onBack = { navController.popBackStack() },

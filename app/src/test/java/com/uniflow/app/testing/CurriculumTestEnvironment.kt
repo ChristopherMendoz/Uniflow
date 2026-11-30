@@ -22,6 +22,9 @@ import com.uniflow.app.domain.usecase.importing.DiscardImportUseCase
 import com.uniflow.app.domain.usecase.importing.FailImportUseCase
 import com.uniflow.app.domain.usecase.importing.GetImportReviewUseCase
 import com.uniflow.app.domain.usecase.importing.ObserveImportsUseCase
+import com.uniflow.app.domain.usecase.importing.ConfirmImportUseCase
+import com.uniflow.app.domain.usecase.importing.DiscardImportReviewUseCase
+import com.uniflow.app.domain.usecase.importing.StartImportReviewUseCase
 import com.uniflow.app.domain.usecase.importing.SaveImportDraftUseCase
 import com.uniflow.app.domain.usecase.importing.StartImportUseCase
 import com.uniflow.app.domain.usecase.organization.DeleteExamUseCase
@@ -241,6 +244,9 @@ internal class CurriculumTestEnvironment(
     val saveImportDraft = SaveImportDraftUseCase(getImportReview, imports, clock)
     val discardImport = DiscardImportUseCase(imports)
     val observeImports = ObserveImportsUseCase(imports)
+    val startImportReview = StartImportReviewUseCase(startImport, completeExtraction, failImport)
+    val discardImportReview = DiscardImportReviewUseCase(imports, discardImport)
+    val confirmImport = ConfirmImportUseCase(getImportReview, imports, createCurriculum, addPeriod, addSubject, addRequirement, adopt, RoomTransactionRunner(database), clock)
 
     suspend fun createProfileAndProgram(programId: String = "prog", name: String = "Ingeniería de Sistemas") {
         if (profiles.getProfile() == null) profiles.createProfile(StudentProfile("perfil", "Ana", now, now))

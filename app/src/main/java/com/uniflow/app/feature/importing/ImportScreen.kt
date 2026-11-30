@@ -22,7 +22,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -50,16 +52,30 @@ import com.uniflow.app.domain.model.ExtractionWarningCode
 import androidx.compose.ui.res.pluralStringResource
 
 @Composable
-fun ImportScreen(onBack: () -> Unit, viewModel: ImportViewModel = hiltViewModel()) {
+fun ImportScreen(onBack: () -> Unit, onOpenReview: (programId: String, reviewId: String) -> Unit, viewModel: ImportViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentOnOpenReview by rememberUpdatedState(onOpenReview)
+    LaunchedEffect(state.openReview) {
+        state.openReview?.let {
+            viewModel.onReviewOpened()
+            currentOnOpenReview(it.programId, it.reviewId)
+        }
+    }
     // Storage Access Framework: el usuario elige el archivo; la app no pide permisos de almacenamiento.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> viewModel.onDocumentPicked(uri?.toString()) }
-    ImportContent(state, onBack, onPick = { picker.launch(DocumentValidator.PICKER_MIME_TYPES) }, onRead = viewModel::onRead)
+    ImportContent(state, onBack, onPick = { picker.launch(DocumentValidator.PICKER_MIME_TYPES) }, onRead = viewModel::onRead, onReview = viewModel::onReview)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ImportContent(state: ImportUiState, onBack: () -> Unit, onPick: () -> Unit, modifier: Modifier = Modifier, onRead: () -> Unit = {}) {
+fun ImportContent(
+    state: ImportUiState,
+    onBack: () -> Unit,
+    onPick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onRead: () -> Unit = {},
+    onReview: () -> Unit = {},
+) {
     val spacing = UniFlowTheme.spacing
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -97,6 +113,17 @@ fun ImportContent(state: ImportUiState, onBack: () -> Unit, onPick: () -> Unit, 
                     is DocumentCheck.Valid -> {
                         ValidCard(check, state, onRead)
                         state.reading?.let { ReadingResult(it, state.interpretation) }
+                        if (state.interpretation?.curriculum?.allSubjects?.isNotEmpty() == true) {
+                            PrimaryButton(
+                                text = stringResource(if (state.isPreparingReview) R.string.import_review_preparing else R.string.import_review_open),
+                                onClick = onReview,
+                                enabled = !state.isPreparingReview,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (state.reviewFailed) {
+                                Text(stringResource(R.string.import_review_open_failed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                            }
+                        }
                     }
                     is DocumentCheck.Rejected -> RejectedCard(check)
                 }
@@ -204,7 +231,6 @@ private fun ReadingResult(result: TextExtraction, interpretation: ExtractionResu
                     Text("⚠ ${stringResource(R.string.import_read_ocr_low_quality, text.lowQualityPages.joinToString(", "))}", style = MaterialTheme.typography.bodyMedium)
                 }
                 if (text.truncated) Text("⚠ ${stringResource(R.string.import_read_truncated)}", style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(R.string.import_next_step_pending), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -263,7 +289,7 @@ private fun InterpretationSummary(result: ExtractionResult, sparseText: Boolean)
 }
 
 @Composable
-private fun warningText(code: ExtractionWarningCode, count: Int): String = when (code) {
+internal fun warningText(code: ExtractionWarningCode, count: Int): String = when (code) {
     ExtractionWarningCode.SUBJECT_WITHOUT_NAME -> pluralStringResource(R.plurals.import_warning_without_name, count, count)
     ExtractionWarningCode.DUPLICATE_CODE -> pluralStringResource(R.plurals.import_warning_duplicate_code, count, count)
     ExtractionWarningCode.POSSIBLE_DUPLICATE_NAME -> pluralStringResource(R.plurals.import_warning_duplicate_name, count, count)

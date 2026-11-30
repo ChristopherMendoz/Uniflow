@@ -240,6 +240,33 @@ La pantalla debe:
 - Permitir cancelar sin modificar datos definitivos.
 - Solicitar confirmación antes de guardar.
 
+Implementado (#50):
+
+- **Flujo:** tras leer e interpretar el documento, «Revisar y guardar» guarda el resultado como borrador del programa actual (documento, ejecución y revisión, #44). Así la revisión sobrevive al cierre de la app. La pantalla de revisión sustituye a la de importación.
+- **Revisión:** muestra las asignaturas agrupadas por período, con «Revisar» en lo dudoso (datos con `needsReview` o un problema) y «Omitida» en lo omitido.
+  - **Resumen:** nombre del pensum editable, totales y avisos de la lectura.
+  - **Período:** se corrigen su nombre y su tipo. Si hay períodos sin tipo (por ejemplo, columnas «I, II, III» de una malla), una tarjeta permite elegirlo para todos a la vez.
+  - **Asignatura:**
+    - nombre, código opcional y período (incluido «sin período»);
+    - página y fragmento de origen;
+    - requisitos: quitar, cambiar entre aprobada y cursada, elegir la asignatura de uno no resuelto o añadir uno nuevo;
+    - omitirla o marcarla como «está bien así».
+  - **Requisito añadido con alternativas:** si la asignatura tiene alternativas (grupos), el requisito nuevo se añade a cada una, porque «(A o B) y X» equivale a «(A y X) o (B y X)».
+- **Guardado:** cada corrección se guarda en el borrador (`SaveImportDraftUseCase`); solo cuenta la última.
+- **Lo que impide guardar (`ImportDraftCheck`):**
+  - pensum sin nombre, o sin ninguna asignatura incluida;
+  - período con asignaturas pero sin nombre o sin tipo;
+  - asignatura sin nombre;
+  - requisito sin resolver, a una asignatura omitida o a sí misma;
+  - código repetido, o nombre repetido en el mismo período;
+  - requisitos en círculo.
+
+  Son las mismas reglas que aplica el pensum personal. Mientras haya alguno, el botón de guardar está desactivado y se explica qué falta.
+- **Confirmar (`ConfirmImportUseCase`):** crea el pensum personal con su versión, los períodos que tienen asignaturas incluidas, las asignaturas y los requisitos (un grupo por alternativa). Después lo adopta como el pensum activo del programa, guarda el borrador final como procedencia y cierra la revisión como confirmada.
+  - Todo ocurre en **una transacción**: cualquier fallo la revierte y no queda nada a medias.
+  - Si el programa ya tenía un pensum activo, la asociación anterior se cierra y se conserva en el historial (#17).
+- **Cancelar:** cerrar o volver atrás pide confirmación y descarta el borrador (borra el documento, su ejecución y la revisión). El pensum activo no cambia.
+
 ## 8. Privacidad
 
 - Procesamiento local primero.
