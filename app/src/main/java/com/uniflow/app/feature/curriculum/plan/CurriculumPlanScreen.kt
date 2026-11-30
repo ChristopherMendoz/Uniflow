@@ -91,6 +91,7 @@ fun CurriculumPlanScreen(
     onOpenSubject: (String) -> Unit,
     onEdit: () -> Unit,
     onImport: () -> Unit = {},
+    onOpenCatalog: (programId: String) -> Unit = {},
     viewModel: CurriculumPlanViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -107,6 +108,7 @@ fun CurriculumPlanScreen(
         onRetry = viewModel::retry,
         onEdit = onEdit,
         onImport = onImport,
+        onOpenCatalog = onOpenCatalog,
         selection = selection,
         selectionActions = PlanSelectionActions(
             onStart = viewModel::startSelection,
@@ -152,6 +154,8 @@ fun CurriculumPlanContent(
     onEdit: () -> Unit = {},
     /** Importar el pensum desde un documento (#45). */
     onImport: () -> Unit = {},
+    /** Elegir el pensum del catálogo (#22). */
+    onOpenCatalog: (programId: String) -> Unit = {},
     selection: PlanSelectionState = PlanSelectionState(),
     selectionActions: PlanSelectionActions = PlanSelectionActions(),
 ) {
@@ -224,7 +228,8 @@ fun CurriculumPlanContent(
                 action = StateAction(stringResource(R.string.action_back), onBack),
                 modifier = contentModifier,
             )
-            is CurriculumPlanUiState.NoCurriculum -> NoCurriculum(actionState, onCreatePersonal, onImport, contentModifier)
+            is CurriculumPlanUiState.NoCurriculum ->
+                NoCurriculum(state, actionState, onCreatePersonal, onImport, { onOpenCatalog(state.programId) }, contentModifier)
             is CurriculumPlanUiState.Content -> if (state.plan.isEmpty) {
                 Column(contentModifier) {
                     PlanHeader(state.plan, Modifier.padding(UniFlowTheme.spacing.md))
@@ -348,7 +353,14 @@ private fun SheetOption(selected: Boolean, enabled: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun NoCurriculum(actionState: PlanActionState, onCreatePersonal: () -> Unit, onImport: () -> Unit, modifier: Modifier) {
+private fun NoCurriculum(
+    state: CurriculumPlanUiState.NoCurriculum,
+    actionState: PlanActionState,
+    onCreatePersonal: () -> Unit,
+    onImport: () -> Unit,
+    onOpenCatalog: () -> Unit,
+    modifier: Modifier,
+) {
     Column(modifier) {
         if (actionState.createFailed) {
             Text(
@@ -360,12 +372,21 @@ private fun NoCurriculum(actionState: PlanActionState, onCreatePersonal: () -> U
                     .semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
+        val create = StateAction(stringResource(R.string.plan_create_personal), onCreatePersonal)
+        val import = StateAction(stringResource(R.string.plan_import_document), onImport)
+        // Con catálogo, elegir de él va primero; crear e importar quedan como alternativas (#22).
+        val actions = if (state.catalogAvailable) {
+            listOf(StateAction(stringResource(R.string.plan_choose_catalog), onOpenCatalog), create, import)
+        } else {
+            listOf(create, import)
+        }
         EmptyState(
             title = stringResource(R.string.plan_no_curriculum_title),
-            message = stringResource(R.string.plan_no_curriculum_message),
-            action = StateAction(stringResource(R.string.plan_create_personal), onCreatePersonal).takeIf { !actionState.isCreating },
+            message = stringResource(if (state.catalogAvailable) R.string.plan_no_curriculum_message_catalog else R.string.plan_no_curriculum_message),
+            action = actions.first().takeIf { !actionState.isCreating },
             // Dentro del estado vacío: fuera de él quedaba debajo de la pantalla, porque ocupa toda la altura.
-            secondaryAction = StateAction(stringResource(R.string.plan_import_document), onImport).takeIf { !actionState.isCreating },
+            secondaryAction = actions[1].takeIf { !actionState.isCreating },
+            tertiaryAction = actions.getOrNull(2)?.takeIf { !actionState.isCreating },
         )
     }
 }

@@ -6,6 +6,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.uniflow.app.feature.curriculum.navigation.curriculumScreens
+import com.uniflow.app.feature.curriculum.navigation.navigateToCatalogPicker
 import com.uniflow.app.feature.curriculum.navigation.navigateToCurriculumEditor
 import com.uniflow.app.feature.curriculum.navigation.navigateToCurriculumPlan
 import com.uniflow.app.feature.curriculum.navigation.navigateToSubjectForm
@@ -126,6 +127,7 @@ fun UniFlowNavHost(
             onOpenAttempt = { programId, subjectId, attemptId -> navController.navigateToAttemptForm(programId, subjectId, attemptId) },
             onOpenTransfer = { programId, subjectId -> navController.navigateToTransferForm(programId, subjectId) },
             onImport = navController::navigateToImport,
+            onOpenCatalog = navController::navigateToCatalogPicker,
         )
         importScreen(onBack = { navController.popBackStack() }, onOpenReview = navController::navigateToImportReview)
         recordsScreens(onBack = { navController.popBackStack() })

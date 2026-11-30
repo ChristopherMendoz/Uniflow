@@ -126,7 +126,34 @@
     <string name="plan_no_program_title">No hay un programa actual</string>
     <string name="plan_no_program_message">Elige en el inicio con qué programa quieres trabajar para ver su plan de estudios.</string>
     <string name="plan_no_curriculum_title">Este programa no tiene pensum</string>
-    <string name="plan_no_curriculum_message">Crea un pensum personal para registrar sus períodos y asignaturas. Más adelante también podrás elegir uno del catálogo.</string>
+    <string name="plan_no_curriculum_message">Crea un pensum personal para registrar sus períodos y asignaturas, o impórtalo desde un documento.</string>
+    <string name="plan_no_curriculum_message_catalog">Elige el pensum de tu carrera en el catálogo. Si no está, crea uno personal o impórtalo desde un documento.</string>
+    <string name="plan_choose_catalog">Elegir del catálogo</string>
+
+    <!-- Elegir pensum del catálogo (#22) -->
+    <string name="catalog_title">Pensum del catálogo</string>
+    <string name="catalog_step_country">Elige el país</string>
+    <string name="catalog_step_university">Elige la universidad</string>
+    <string name="catalog_step_faculty">Elige la facultad</string>
+    <string name="catalog_step_program">Elige la carrera</string>
+    <string name="catalog_step_version">Elige el pensum y su versión</string>
+    <string name="catalog_search">Buscar</string>
+    <string name="catalog_clear_search">Borrar la búsqueda</string>
+    <string name="catalog_all_faculties">Todas las facultades</string>
+    <string name="catalog_no_results">Ningún resultado para «%1$s».</string>
+    <string name="catalog_empty_step">El catálogo no tiene opciones para esta selección.</string>
+    <string name="catalog_not_found">No encuentro mi pensum</string>
+    <string name="catalog_not_found_hint">Si tu pensum no está, vuelve y crea uno personal o impórtalo desde un documento.</string>
+    <string name="catalog_version">Versión %1$s</string>
+    <string name="catalog_version_since">Versión %1$s · desde %2$s</string>
+    <string name="catalog_confirm_title">¿Usar este pensum?</string>
+    <string name="catalog_confirm_message">«%1$s», versión %2$s, será el pensum de este programa. Tu avance se guarda en tu programa: el catálogo no cambia.</string>
+    <string name="catalog_confirm">Usar este pensum</string>
+    <string name="catalog_adopting">Asociando…</string>
+    <string name="catalog_adopt_failed">No se pudo asociar el pensum. Inténtalo de nuevo.</string>
+    <string name="catalog_withdrawn">Esa versión ya no está disponible en el catálogo. Elige otra.</string>
+    <string name="catalog_error">No se pudo leer el catálogo.</string>
+    <string name="catalog_loading">Cargando el catálogo…</string>
     <string name="plan_create_personal">Crear pensum personal</string>
     <string name="plan_create_personal_failed">No se pudo crear el pensum. Inténtalo de nuevo.</string>
     <string name="plan_personal_version_label">Personal</string>
