@@ -143,6 +143,23 @@ object OcrPlan {
         return pages.map { it.number }.take(MAX_OCR_PAGES)
     }
 
+    /** Páginas con texto digital que se intentan leer como diagrama: cada una se renderiza una o dos veces. */
+    const val MAX_DIGITAL_DIAGRAM_PAGES = 10
+
+    /**
+     * Páginas con texto digital que se intentan leer como malla en diagrama, con ese texto exacto y
+     * sin OCR (#124): las útiles, si el texto solo no forma un pensum ordenado (ningún período, o
+     * más asignaturas sueltas que dentro de un período). El dibujo puede ser una imagen con el texto
+     * encima, o recuadros y flechas dibujados en el PDF.
+     */
+    fun digitalDiagramPages(text: DocumentText): List<Int> {
+        if (!text.hasUsefulText) return emptyList()
+        val curriculum = CurriculumInterpreter.interpret("", text).curriculum
+        val placed = curriculum.periods.sumOf { it.subjects.size }
+        if (curriculum.periods.isNotEmpty() && placed >= curriculum.unassigned.size) return emptyList()
+        return text.pages.filter { it.useful }.map { it.number }.take(MAX_DIGITAL_DIAGRAM_PAGES)
+    }
+
     /** Se queda con el OCR de una página si la digital no tenía texto útil o si el OCR leyó más. */
     fun merge(text: DocumentText, recognized: List<PageText>): DocumentText {
         val byNumber = recognized.associateBy { it.number }

@@ -2,6 +2,7 @@ package com.uniflow.app.domain.usecase.importing
 
 import com.uniflow.app.domain.model.ExtractionWarningCode
 import com.uniflow.app.domain.model.FieldConfidence
+import com.uniflow.app.domain.model.PeriodType
 import com.uniflow.app.domain.model.RequirementKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -136,6 +137,111 @@ class DiagramReaderTest {
         assertEquals(RequirementKind.TAKEN, DiagramReader.legendKind("Precedencia"))
         assertEquals(RequirementKind.TAKEN, DiagramReader.legendKind("Correquisito"))
         assertNull(DiagramReader.legendKind("Formación general"))
+        // Formato 2026 (#124): número romano de semestre con la S pegada.
+        assertEquals(3 to PeriodType.SEMESTER, DiagramReader.headerOf("IIIS"))
+        assertEquals(10 to PeriodType.SEMESTER, DiagramReader.headerOf("XS"))
+        assertNull(DiagramReader.headerOf("S"))
+    }
+
+    /**
+     * Formato 2026 (#124): encabezados «IS», código y créditos en cada recuadro, un recuadro alto,
+     * leyenda con las muestras debajo del texto, un recuadro de ejemplo y una flecha negra de doble
+     * punta entre dos asignaturas del mismo semestre.
+     */
+    private fun sample2026(): Pair<Raster, List<OcrLine>> {
+        val canvas = Canvas(900, 650)
+        val lines = mutableListOf<OcrLine>()
+        listOf("IS" to 100, "IIS" to 400, "IIIS" to 700).forEach { (label, x) -> lines += line(label, x - 7, 140) }
+        fun subject(name: String, code: String, x: Int, y: Int, bottom: Int = y + 62) {
+            canvas.box(x, y, x + 120, bottom, BLUE)
+            lines += line(name, x + 10, y + 20)
+            lines += line("($code)", x + 10, y + 38)
+            lines += line("3", x + 106, y + 3) // créditos
+        }
+        subject("Cálculo I", "MA2101", 40, 200)
+        subject("Inglés I", "IN2105", 40, 300)
+        subject("Dibujo", "DI2106", 40, 400)
+        subject("Cálculo II", "MA2102", 340, 200)
+        subject("Física I", "FI2103", 340, 300)
+        subject("Química", "QU2104", 340, 400)
+        // Trabajo final: un recuadro alto que ocupa varias filas.
+        canvas.box(640, 200, 760, 462, BLUE)
+        lines += line("Trabajo de", 660, 300)
+        lines += line("Culminación", 660, 316)
+        lines += line("(TC2199)", 660, 340)
+        // Cálculo I → Cálculo II (morado) y Física I ↔ Química a la vez (negra, puntas en las dos).
+        canvas.arrowRight(161, 339, 231, PURPLE)
+        canvas.fill(298, 331, 301, 431, BLACK)
+        canvas.arrowRight(298, 339, 331, BLACK)
+        canvas.arrowRight(298, 339, 431, BLACK)
+        // Leyenda: el texto arriba y la muestra debajo.
+        lines += line("Requisito", 560, 20)
+        canvas.arrowRight(560, 640, 50, GREEN)
+        lines += line("Correquisito", 700, 20)
+        canvas.arrowRight(700, 780, 50, PURPLE)
+        // Recuadro de ejemplo de la leyenda.
+        canvas.box(40, 540, 160, 602, BLUE)
+        lines += line("Xxxxx", 60, 556)
+        lines += line("(código)", 60, 574)
+        return canvas.raster() to lines
+    }
+
+    @Test
+    fun formato2026_codigosSemestresRecuadroAltoYCursarALaVez() {
+        val (raster, lines) = sample2026()
+        val diagram = DiagramReader.read(raster, lines)!!
+
+        assertEquals(listOf("Semestre I", "Semestre II", "Semestre III"), diagram.columns.map { it.label })
+        assertTrue(diagram.columns.all { it.type == PeriodType.SEMESTER })
+        val byName = diagram.subjects.associateBy { it.name }
+        assertEquals(
+            "Sin créditos ni el recuadro de ejemplo",
+            setOf("Cálculo I", "Inglés I", "Dibujo", "Cálculo II", "Física I", "Química", "Trabajo de Culminación"),
+            byName.keys,
+        )
+        assertEquals("MA2101", byName.getValue("Cálculo I").code)
+        assertEquals("TC2199", byName.getValue("Trabajo de Culminación").code)
+        assertEquals(3, byName.getValue("Trabajo de Culminación").column)
+
+        val k = { name: String -> byName.getValue(name).key }
+        assertEquals(
+            setOf(
+                // El tipo sale de la muestra que está debajo de «Correquisito».
+                Triple(k("Cálculo I"), k("Cálculo II"), RequirementKind.TAKEN),
+                Triple(k("Física I"), k("Química"), RequirementKind.CONCURRENT),
+                Triple(k("Química"), k("Física I"), RequirementKind.CONCURRENT),
+            ),
+            diagram.links.map { Triple(it.from, it.to, it.kind) }.toSet(),
+        )
+        assertTrue(diagram.links.all { it.certain })
+        assertEquals(0, diagram.unresolvedLinks)
+    }
+
+    @Test
+    fun formato2026_aDobleEscala_leeLoMismo() {
+        val (raster, lines) = sample2026()
+        // La misma malla al doble de tamaño, leída a escala 2.
+        val big = IntArray(raster.width * 2 * raster.height * 2) { i ->
+            val x = (i % (raster.width * 2)) / 2
+            val y = (i / (raster.width * 2)) / 2
+            raster.pixels[y * raster.width + x]
+        }
+        fun OcrLine.twice(): OcrLine = copy(left = left * 2, top = top * 2, right = right * 2, bottom = bottom * 2, words = words.map { it.twice() })
+        val diagram = DiagramReader.read(Raster(raster.width * 2, raster.height * 2, big), lines.map { it.twice() }, scale = 2)!!
+        assertEquals(7, diagram.subjects.size)
+        assertEquals(setOf(RequirementKind.TAKEN, RequirementKind.CONCURRENT), diagram.links.map { it.kind }.toSet())
+        assertEquals(3, diagram.links.size)
+    }
+
+    @Test
+    fun mejorLectura_masAsignaturasYMasFlechasSeguras() {
+        val (raster, lines) = sample()
+        val full = DiagramReader.read(raster, lines)!!
+        val fewer = full.copy(links = full.links.map { it.copy(certain = false) })
+        assertEquals(full, DiagramReader.better(fewer, full))
+        assertEquals(full, DiagramReader.better(full, null))
+        assertNull(DiagramReader.better(null, null))
+        assertEquals(full, DiagramReader.better(full.copy(subjects = full.subjects.drop(1)), full))
     }
 
     @Test
@@ -181,6 +287,32 @@ class DiagramReaderTest {
         assertEquals(FieldConfidence.LOW, requirements.getValue("Física I").reference.confidence)
         assertTrue(requirements.values.all { it.group == 1 && it.resolvedSubjectKey != null })
         assertTrue(result.warnings.any { it.code == ExtractionWarningCode.UNREADABLE_LINK })
+    }
+
+    @Test
+    fun interpretacion_codigoYSemestreDelFormato2026() {
+        val diagram = CurriculumDiagram(
+            title = "Ingeniería de prueba",
+            columns = listOf(DiagramColumn(1, "Semestre I", 100, PeriodType.SEMESTER)),
+            columnsFromHeaders = true,
+            subjects = listOf(
+                DiagramSubject("d1", "Física I", 1, DiagramBox(0, 0, 10, 10), lowConfidence = false, code = "FI2101"),
+                DiagramSubject("d2", "Química", 1, DiagramBox(0, 20, 10, 30), lowConfidence = false, code = "QU2102"),
+            ),
+            links = listOf(
+                DiagramLink("d1", "d2", RequirementKind.CONCURRENT, certain = true),
+                DiagramLink("d2", "d1", RequirementKind.CONCURRENT, certain = true),
+            ),
+            unresolvedLinks = 0,
+            kindsFromLegend = true,
+        )
+        val result = CurriculumInterpreter.interpret("malla.pdf", DocumentText(1, listOf(PageText(1, "texto", true, diagram = diagram))))
+        val period = result.curriculum.periods.single()
+        assertEquals("Semestre I", period.name.value)
+        assertEquals(PeriodType.SEMESTER, period.periodType)
+        assertEquals(listOf("FI2101", "QU2102"), period.subjects.map { it.code.value })
+        assertTrue(period.subjects.all { s -> s.requirements.single().kind == RequirementKind.CONCURRENT })
+        assertTrue("A la vez mutuo no es un ciclo", result.warnings.none { it.code == ExtractionWarningCode.REQUIREMENT_CYCLE })
     }
 
     private companion object {

@@ -112,25 +112,39 @@ Implementado (#47):
 
 ### 4.1 Mallas curriculares en diagrama
 
-Muchas mallas son un diagrama: cada asignatura es un recuadro, cada columna un período y los requisitos son flechas entre recuadros. Se leen de la imagen de la página (`DiagramReader`, dominio puro) junto con las líneas del OCR, y el intérprete las convierte en el borrador.
+Muchas mallas son un diagrama: cada asignatura es un recuadro, cada columna un período y los requisitos son flechas entre recuadros. Se leen de la imagen de la página (`DiagramReader`, dominio puro) junto con las líneas del texto, y el intérprete las convierte en el borrador.
 
-- **Cuándo:** en toda página que pasa por OCR. En un PDF digital, también se reconocen sus páginas si el texto no forma un pensum (menos de 6 asignaturas), porque el diagrama solo se entiende viendo la página. Hacen falta al menos 6 recuadros con nombre.
-- **Escala:** la imagen se escala para que la tinta del texto mida unos 10,5 px, medida en los píxeles de las líneas del OCR y no en sus cajas. Con una malla real, el resultado es estable entre −10 % y +10 % de esa escala.
+- **Cuándo:**
+  - **Con texto digital** (#124): si el texto de un PDF no forma un pensum ordenado (ningún período, o más asignaturas sueltas que dentro de un período), sus páginas con texto se leen como diagrama con ese texto exacto, sin OCR. Es el caso de las mallas cuyo dibujo es una imagen con el texto encima. PDFium da cada carácter con su caja y su tamaño de letra; `PdfTextLayout` los agrupa en palabras y líneas (un cambio de tamaño, como los créditos, va aparte). Como mucho 10 páginas.
+  - **Con OCR:** en toda página que pasa por OCR y no tiene ya un diagrama digital. En un PDF digital, también se reconocen sus páginas si el texto no forma un pensum (menos de 6 asignaturas).
+  - Hacen falta al menos 6 recuadros con nombre.
+- **Escala:** la imagen se escala para que la tinta del texto mida unos 10,5 px, medida en los píxeles de las líneas (hasta 200) y no en sus cajas. Con una malla real, el resultado es estable entre −10 % y +10 % de esa escala.
+  - **Doble escala** (#124): si la imagen tiene resolución suficiente, se lee también con la tinta a unos 22,5 px y todas las medidas del lector al doble. Las mallas de líneas finas y puntas pequeñas solo se leen bien así. Se queda la lectura con más asignaturas, luego más flechas seguras y luego menos sin seguir.
 - **Colores:** cada píxel se clasifica como fondo, oscuro, gris o uno de 12 tonos.
   - El brillo del papel se estima de la propia imagen (percentil 75), así que una foto con sombra o papel gris también funciona.
   - Por debajo del brillo del papel, el color también cuenta por saturación.
 - **Recuadros:** dos tramos horizontales del mismo color y ancho, unidos por verticales en sus extremos. Se descartan los que quedan dentro de otro.
-- **Columnas:** salen siempre de la posición de los recuadros. Los encabezados (I, II, 3, «Semestre 4»…; el OCR puede leer la I como l o |) solo fijan la numeración.
+  - **Contenido** (#124): el código entre paréntesis («(CO2101)») se guarda como código de la asignatura; con varios (una optativa), queda sin código. Los créditos (una cifra en la esquina superior derecha, en su propia línea o más alta o separada que el nombre) se quitan: UniFlow no los guarda.
+  - **Recuadro alto:** uno de hasta 6 filas (p. ej. un trabajo final) cuenta si tiene su código y el ancho de los demás.
+  - **Leyenda:** no cuentan el recuadro de ejemplo («Xxxxx», «(código)») ni, si casi todos los recuadros tienen código, uno sin ninguno.
+- **Columnas:** salen siempre de la posición de los recuadros. Los encabezados (I, II, 3, «Semestre 4», «IIIS»…; el OCR puede leer la I como l o |) solo fijan la numeración. «IS», «IIS»… son semestres y se nombran «Semestre I», «Semestre II»…
   - **Palabras:** el OCR del teléfono puede juntar «I II III» en una sola línea, así que se mira cada palabra con su propia caja.
   - **Numeración:** basta con que la mayoría de los encabezados leídos (al menos dos) coincida con la posición de su columna para numerarlas todas, aunque falte alguno o se haya leído mal.
   - **Sin encabezados fiables:** las columnas se numeran de izquierda a derecha y la secuencia queda para revisar.
   - **Nombre:** un período sin tipo reconocible se llama «Período I».
 - **Flechas:**
-  - **Tramos:** rachas horizontales y verticales finas, de hasta 6 px de grosor. Admiten huecos de hasta 9 px, así que también cuentan las líneas punteadas.
-  - **Uniones:** dos tramos del mismo color se unen solo por sus extremos (esquinas y derivaciones), nunca por un cruce. Antes, se reúnen los trozos de una línea cortada al cruzar otra.
-  - **Contactos con los recuadros:** son puntos del borde de los que sale una línea que se aleja, o que arranca pegada al borde. Una línea que pasa paralela al borde no cuenta.
-  - **Dirección:** la punta se estrecha junto al borde y se ensancha hacia ambos lados; una esquina se ensancha hacia uno solo. Los recuadros con punta son los destinos y el resto, los orígenes.
-- **Tipo de requisito:** lo dice la leyenda de la malla, no el color. Junto a cada entrada («Prerrequisito», «Precedencia», «Correquisito»…) se busca la muestra de trazo y se toman su color y si es punteada. Si la muestra cae en el tono vecino, se acepta. Prerrequisito es «haber aprobado»; precedencia y correquisito son «haber cursado» (decisión del usuario).
+  - **Tramos:** rachas horizontales y verticales finas, de hasta 6 px de grosor. Admiten huecos de hasta 6 px, así que también cuentan las líneas punteadas.
+  - **Uniones:** dos tramos del mismo color se unen solo por sus extremos (esquinas y derivaciones), nunca por un cruce. Un extremo debe quedar a unos 6 px de la otra línea; en las punteadas, cuyo último trazo puede quedarse corto, hasta 9 px.
+  - **Cruces con «salto»** (#124): la línea hace una pequeña curva al cruzar otra.
+    - Los dos trozos se reúnen solo si otra línea pasa por el hueco; dos líneas distintas alineadas no se unen.
+    - Si la línea sigue al otro lado de la que cruza (según los píxeles), es un cruce y no una derivación. Si tras el salto gira enseguida, se une con el tramo que sigue.
+    - La curva de dos saltos seguidos forma un tramo corto paralelo a la línea: se descarta.
+    - Una línea con saltos no es punteada: los huecos por donde pasa otra línea no cuentan.
+  - **Contactos con los recuadros:** son puntos del borde de los que sale una línea que se aleja, o que arranca pegada al borde. Una línea que pasa paralela al borde no cuenta. Sin punta, la línea debe salir del borde mismo. Cada contacto va al tramo cuyo extremo queda más cerca.
+  - **Dirección:** la punta se estrecha junto al borde y se ensancha hacia ambos lados; una esquina se ensancha hacia uno solo. Una punta corta (#124) crece poco a poco desde el borde y corta en seco en su base; una que se aleja hace lo contrario. Una línea que cruza (llega al tope por los dos lados) no es una punta. Los recuadros con punta son los destinos y el resto, los orígenes.
+  - **Trazos compartidos** (#124): si varias flechas comparten tramos y quedan varios orígenes y varios destinos, cada destino se une al origen más cercano siguiendo las líneas.
+  - **Cursar a la vez** (#122, #124): un trazo que solo tiene puntas (doble punta) entre asignaturas de la misma columna es «cursar a la vez» en todos los sentidos.
+- **Tipo de requisito:** lo dice la leyenda de la malla, no el color. Junto a cada entrada («Prerrequisito», «Precedencia», «Correquisito»…) se busca la muestra de trazo y se toman su color y si es punteada. Si la muestra cae en el tono vecino, se acepta. Prerrequisito y requisito son «haber aprobado»; precedencia y correquisito son «haber cursado» (decisión del usuario), salvo que la flecha sea de doble punta. La muestra puede estar al lado, debajo o encima del texto, horizontal o vertical; cada una se asigna a la entrada más cercana.
   - Sin leyenda, un único tipo de flecha se toma como prerrequisito.
   - Con varios tipos y sin leyenda, se marcan para revisar.
 - **Dudas:** se marcan para revisar:
@@ -139,6 +153,10 @@ Muchas mallas son un diagrama: cada asignatura es un recuadro, cada columna un p
   - lo que sale de una página de OCR poco fiable.
 
   Las flechas que tocan un recuadro pero no se pueden seguir hasta otro dan la advertencia `UNREADABLE_LINK`.
+- **Resultado medido con el formato 2026** (#124), con datos de prueba (una malla de 57 asignaturas en 10 semestres, 44 requisitos y 9 pares a la vez), por el mismo camino que la app con texto digital:
+  - se reconocieron las 10 columnas, las 57 asignaturas con su código y los 9 pares a la vez;
+  - de los requisitos, 43 o 44 salieron correctos (3 marcados para revisar), sin ninguno equivocado, entre ×1,9 y ×2,3 de la escala;
+  - la malla anterior sigue dando el mismo resultado.
 - **Resultado medido** con una malla real de 56 asignaturas y 47 flechas (31 prerrequisitos y 16 precedencias) por el mismo camino que la app: renderizar, medir la tinta, escalar y leer. Se hizo a dos resoluciones, con papel blanco y con papel gris sombreado. En todos los casos se reconocieron las 10 columnas y las 56 asignaturas, 46 flechas con su tipo correcto y 2 sin seguir. No hubo ninguna flecha equivocada.
 - **Limitaciones:** no se leen las mallas con los períodos en filas, ni las flechas diagonales o curvas. Una foto girada se reconoce como texto, pero no como diagrama.
 - No declarar offline un flujo que dependa de descargar el modelo en el momento de uso.
