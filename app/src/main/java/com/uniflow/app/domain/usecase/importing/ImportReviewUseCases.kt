@@ -338,3 +338,66 @@ class ConfirmImportUseCase @Inject constructor(
     /** Revierte la transacción y devuelve [result]. */
     private class Abort(val result: ConfirmImportResult) : RuntimeException()
 }
+
+/**
+ * Sugerencias de nombre para series numeradas (Matemática I, II, III…): el número debería subir
+ * de período en período. Se calculan con el borrador actual, así que cada corrección mejora las
+ * siguientes (corregir «Matemática» → «Matemática I» hace que la de después sugiera «Matemática II»).
+ */
+object ImportNameSuggestions {
+
+    private val TRAILING_NUMBER = Regex("""^(.*\S)\s+(\d{1,2}|[ivxIVX]{1,4})\.?$""")
+
+    private data class Parsed(val base: String, val key: String, val number: Int?, val roman: Boolean)
+
+    private fun parse(name: String): Parsed? {
+        val trimmed = name.trim()
+        val match = TRAILING_NUMBER.matchEntire(trimmed)
+        val (base, number, roman) = if (match != null) {
+            val token = match.groupValues[2]
+            val value = token.toIntOrNull() ?: CurriculumInterpreter.sequenceOf(token.lowercase())
+            Triple(match.groupValues[1], value, token.toIntOrNull() == null)
+        } else {
+            Triple(trimmed, null, true)
+        }
+        val key = CurriculumInterpreter.plain(base)
+        if (key.count { it.isLetter() } < 3) return null
+        return Parsed(base, key, number, roman)
+    }
+
+    /** Nombre sugerido para [subjectKey], o `null` si su número ya encaja con la serie (o no hay serie). */
+    fun suggestion(draft: ExtractionResult, subjectKey: String): String? {
+        val periods = draft.curriculum.periods
+        val periodIndex = periods.indexOfFirst { p -> p.subjects.any { it.key == subjectKey } }
+        if (periodIndex < 0) return null
+        val subject = periods[periodIndex].subjects.first { it.key == subjectKey }
+        val current = parse(subject.name.value ?: return null) ?: return null
+
+        fun numbered(range: IntRange) = range.flatMap { i -> periods[i].subjects }
+            .filter { it.key != subjectKey && !it.skipped }
+            .mapNotNull { other -> other.name.value?.let(::parse) }
+            .filter { it.key == current.key && it.number != null }
+
+        val earlier = numbered(0 until periodIndex)
+        val later = numbered(periodIndex + 1 until periods.size)
+        val (reference, expected) = when {
+            earlier.isNotEmpty() -> earlier.maxBy { it.number!! }.let { it to it.number!! + 1 }
+            later.isNotEmpty() -> later.minBy { it.number!! }.let { it to it.number!! - 1 }
+            else -> return null
+        }
+        if (expected < 1 || expected == current.number) return null
+        val number = if (reference.roman) roman(expected) else expected.toString()
+        return "${reference.base} $number"
+    }
+
+    private fun roman(number: Int): String {
+        val values = listOf(10 to "X", 9 to "IX", 5 to "V", 4 to "IV", 1 to "I")
+        var rest = number
+        return buildString {
+            for ((value, symbol) in values) while (rest >= value) {
+                append(symbol)
+                rest -= value
+            }
+        }
+    }
+}

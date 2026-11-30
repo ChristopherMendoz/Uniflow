@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -240,5 +241,31 @@ class ImportReviewUseCasesTest {
         val added = ImportDraftEditor.addRequirement(withOptions, "s3", "s4", RequirementKind.TAKEN)
         val requirements = added.curriculum.allSubjects.single { it.key == "s3" }.requirements
         assertEquals(listOf(1, 2), requirements.filter { it.resolvedSubjectKey == "s4" }.map { it.group })
+    }
+
+    @Test
+    fun sugerencias_seriesNumeradas() {
+        val draft = ExtractionResult(
+            documentName = "malla.pdf",
+            detectedLanguage = "es",
+            pageCount = 1,
+            curriculum = ExtractedCurriculum(
+                name = ExtractedField("Plan"),
+                periods = listOf(
+                    ExtractedPeriod("p1", ExtractedField("Semestre I"), ExtractedField(1), listOf(subject("a", "Matemática"), subject("x", "Inglés 1")), PeriodType.SEMESTER),
+                    ExtractedPeriod("p2", ExtractedField("Semestre II"), ExtractedField(2), listOf(subject("b", "Matemática I"), subject("y", "Inglés")), PeriodType.SEMESTER),
+                    ExtractedPeriod("p3", ExtractedField("Semestre III"), ExtractedField(3), listOf(subject("c", "Matematica III")), PeriodType.SEMESTER),
+                ),
+            ),
+        )
+        assertNull("La siguiente ya es la I: no hay número anterior que proponer", ImportNameSuggestions.suggestion(draft, "a"))
+
+        // Al corregir la primera, la siguiente propone el número que sigue.
+        val corrected = ImportDraftEditor.editSubject(draft, "a", "Matemática I", null)
+        assertEquals("Matemática II", ImportNameSuggestions.suggestion(corrected, "b"))
+        assertNull("Ya encaja (sin tildes da igual)", ImportNameSuggestions.suggestion(ImportDraftEditor.editSubject(corrected, "b", "Matemática II", null), "c"))
+
+        assertEquals("Se respeta el estilo arábigo", "Inglés 2", ImportNameSuggestions.suggestion(draft, "y"))
+        assertNull(ImportNameSuggestions.suggestion(draft, "x"))
     }
 }

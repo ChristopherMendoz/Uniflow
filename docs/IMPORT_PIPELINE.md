@@ -256,6 +256,7 @@ Implementado (#50):
     - requisitos: quitar, cambiar entre aprobada y cursada, elegir la asignatura de uno no resuelto o añadir uno nuevo;
     - omitirla o marcarla como «está bien así».
   - **Requisito añadido con alternativas:** si la asignatura tiene alternativas (grupos), el requisito nuevo se añade a cada una, porque «(A o B) y X» equivale a «(A y X) o (B y X)».
+- **Sugerencias de nombre:** en series numeradas (Matemática I, II…; Inglés 1, 2…), el número debería subir de período en período (`ImportNameSuggestions`). Si en un período anterior está la n, se propone la n+1; si solo hay posteriores, la anterior a la primera. Se respeta el estilo (romano o arábigo), se ignoran tildes y mayúsculas, y se recalcula con cada corrección. Se muestra en la tarjeta («¿Será…?») y en el diálogo («Usar…»); nunca se aplica sola.
 - **Guardado:** cada corrección se guarda en el borrador (`SaveImportDraftUseCase`); solo cuenta la última.
 - **Lo que impide guardar (`ImportDraftCheck`):**
   - pensum sin nombre, o sin ninguna asignatura incluida;
