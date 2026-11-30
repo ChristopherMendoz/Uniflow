@@ -49,6 +49,7 @@ La importación es un asistente de captura, no una autoridad académica. Ningún
   - El texto se normaliza (saltos de línea y espacios finales) sin cambiar el contenido.
   - La normalización conserva los tabuladores, que separan columnas (#48).
   - Una página tiene texto útil si contiene al menos 20 letras y estas son la mitad o más de los caracteres visibles. Las páginas sin texto útil se marcan para OCR (#47), y si ninguna tiene texto el documento «parece escaneado».
+  - Si cada página con texto tiene menos de 600 letras y no se reconoce ninguna asignatura, el documento «solo tiene títulos»: el plan probablemente es una imagen dentro del PDF (p. ej. diseñado en Canva) y necesita OCR. PDFium (PdfiumAndroidKt) no informa las imágenes de una página, así que se infiere del poco texto. Solo cambia el mensaje, nunca descarta texto.
   - Errores tipados: contraseña (`PROTECTED_DOCUMENT`), dañado (`CORRUPT_DOCUMENT`), inaccesible (`FILE_NOT_ACCESSIBLE`), sin memoria (`OUT_OF_MEMORY`) y demasiado grande si el tamaño no se conocía al elegirlo.
   - El texto no se guarda ni se registra en logs: pasa a la interpretación (#49). Hasta entonces, la pantalla muestra cuántas páginas tienen texto y el comienzo de la primera.
   - Pruebas instrumentadas (`androidTest`, en el dispositivo) con PDF de muestra no personales generados con Ghostscript: un pensum ficticio, uno sin texto, uno con contraseña y uno truncado.

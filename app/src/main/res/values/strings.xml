@@ -769,6 +769,7 @@
         <item quantity="other">%1$d páginas, %2$d con texto.</item>
     </plurals>
     <string name="import_read_scanned">No tiene texto: parece un documento escaneado. Hará falta reconocer el texto de las imágenes (OCR), que llega en una próxima versión.</string>
+    <string name="import_read_only_headings">Solo tiene títulos o encabezados: el plan parece ser una imagen dentro del documento.</string>
     <string name="import_read_some_without_text">Las páginas %1$s no tienen texto; puede que sean imágenes escaneadas.</string>
     <string name="import_read_truncated">El documento es muy largo: solo se leyeron las primeras 100 páginas.</string>
     <string name="import_error_protected">El PDF está protegido con contraseña. Ábrelo, quita la protección o expórtalo de nuevo sin contraseña, y vuelve a intentarlo.</string>
@@ -837,6 +838,7 @@
 
     <!-- Interpretación del pensum (#49) -->
     <string name="import_interpretation_title">Pensum encontrado</string>
+    <string name="import_interpretation_nothing_image">No se encontraron asignaturas porque están como imagen (por ejemplo, un PDF diseñado en Canva o escaneado). Leerlas requiere reconocer el texto de las imágenes (OCR), que llega en una próxima versión.</string>
     <string name="import_interpretation_nothing">No se reconocieron períodos ni asignaturas en el texto. Puede que el documento no sea un plan de estudios o que tenga un formato poco común.</string>
     <plurals name="import_interpretation_periods">
         <item quantity="one">%d período</item>
