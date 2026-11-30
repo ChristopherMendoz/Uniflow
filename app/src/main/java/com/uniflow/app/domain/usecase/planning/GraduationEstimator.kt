@@ -162,10 +162,11 @@ object GraduationEstimator {
                 else -> null to null
             }
             val evaluation = evaluate(assumed)
-            val picked = pending.filter { subject ->
+            val available = pending.filter { subject ->
                 evaluation[subject.curriculumSubjectId]?.eligibility == Eligibility.AVAILABLE &&
                     (type == null || OfferingRule.isOffered(subject.curricularPeriod, type, term) != false)
-            }.take(maxLoad)
+            }
+            val picked = pickTogether(available, evaluation, maxLoad)
             if (picked.isEmpty()) {
                 // Sin avance en un año completo de partes: no se puede cursar lo que queda.
                 idle++
@@ -178,6 +179,30 @@ object GraduationEstimator {
             simulated += SimulatedPeriod(term, year, picked.map { it.name })
         }
         return estimated(simulated, type, reference?.name)
+    }
+
+    /**
+     * Hasta [maxLoad] de [available], en orden, sin separar las que deben llevarse a la vez (#122):
+     * cada una entra con sus parejas o no entra.
+     */
+    private fun pickTogether(available: List<EstimatorSubject>, evaluation: Map<String, SubjectEligibility>, maxLoad: Int): List<EstimatorSubject> {
+        val byPlacement = available.associateBy { it.curriculumSubjectId }
+        val picked = linkedSetOf<EstimatorSubject>()
+        for (subject in available) {
+            if (subject in picked) continue
+            val group = linkedSetOf(subject)
+            val queue = ArrayDeque(listOf(subject))
+            var complete = true
+            while (queue.isNotEmpty()) {
+                for (placement in evaluation[queue.removeFirst().curriculumSubjectId]?.togetherWith.orEmpty()) {
+                    val partner = byPlacement[placement]
+                    if (partner == null) complete = false else if (group.add(partner)) queue += partner
+                }
+            }
+            val missing = group.filter { it !in picked }
+            if (complete && picked.size + missing.size <= maxLoad) picked += missing
+        }
+        return picked.toList()
     }
 
     /** Tipo de período más frecuente en el plan; `null` si ninguna asignatura tiene período. */

@@ -12,6 +12,7 @@ import com.uniflow.app.domain.model.CourseAttempt
 import com.uniflow.app.domain.model.RequirementCondition
 import com.uniflow.app.domain.model.RequirementGroup
 import com.uniflow.app.domain.model.RequirementKind
+import com.uniflow.app.domain.model.RequirementKind.CONCURRENT as V
 import com.uniflow.app.domain.model.RequirementKind.PASSED as P
 import com.uniflow.app.domain.model.RequirementKind.TAKEN as T
 import org.junit.Assert.assertEquals
@@ -173,5 +174,65 @@ class EligibilityEngineTest {
         val result = evaluate(groups).getValue("cB")
         assertEquals(Eligibility.BLOCKED, result.eligibility)
         assertNull(result.missing.single().requiredStatus)
+    }
+
+    // ---- Cursar a la vez (#122) ----
+
+    /** A y B se exigen a la vez (como la flecha de doble punta de una malla). */
+    private val pair = mapOf(requires("A", listOf("B" to V)), requires("B", listOf("A" to V)))
+
+    @Test
+    fun aLaVez_sinCursar_ambasDisponiblesJuntas() {
+        val result = evaluate(pair)
+        assertEquals(Eligibility.AVAILABLE, result.getValue("cA").eligibility)
+        assertEquals(listOf("cB"), result.getValue("cA").togetherWith)
+        assertEquals(listOf("cA"), result.getValue("cB").togetherWith)
+        assertTrue(result.getValue("cA").missing.isEmpty())
+    }
+
+    @Test
+    fun aLaVez_siLaParejaEstaBloqueada_tambienLaOtra() {
+        // B además exige aprobar C: sin C, B no puede cursarse, así que A tampoco (no se puede llevar sola).
+        val groups = mapOf(requires("A", listOf("B" to V)), requires("B", listOf("A" to V, "C" to P)))
+        val result = evaluate(groups)
+        assertEquals(Eligibility.BLOCKED, result.getValue("cB").eligibility)
+        assertEquals(Eligibility.BLOCKED, result.getValue("cA").eligibility)
+        assertEquals(V, result.getValue("cA").missing.single().kind)
+
+        val withC = evaluate(groups, listOf(history("C", PASSED)))
+        assertEquals(Eligibility.AVAILABLE, withC.getValue("cA").eligibility)
+        assertEquals(Eligibility.AVAILABLE, withC.getValue("cB").eligibility)
+    }
+
+    @Test
+    fun aLaVez_cursadaAntesAunqueReprobada_seCumpleSinPareja() {
+        // Se reprobó A y se aprobó B: al repetir A no hace falta llevar B otra vez (decisión del usuario).
+        val result = evaluate(pair, listOf(history("A", FAILED), history("B", PASSED)))
+        assertEquals(Eligibility.AVAILABLE, result.getValue("cA").eligibility)
+        assertTrue(result.getValue("cA").togetherWith.isEmpty())
+        assertTrue(result.getValue("cA").alternatives.single().conditions.single().satisfied)
+    }
+
+    @Test
+    fun aLaVez_conLasDelPeriodo_soloCuentaSiLaParejaEstaEnEl() {
+        val separated = EligibilityEngine.evaluate(entries, pair, emptyMap(), emptyMap(), together = setOf("sA"))
+        assertEquals(Eligibility.BLOCKED, separated.getValue("cA").eligibility)
+        val together = EligibilityEngine.evaluate(entries, pair, emptyMap(), emptyMap(), together = setOf("sA", "sB"))
+        assertEquals(Eligibility.AVAILABLE, together.getValue("cA").eligibility)
+        assertTrue(together.getValue("cA").togetherWith.isEmpty())
+    }
+
+    @Test
+    fun aLaVez_otraOpcionSinPareja_seExplicaPrimero() {
+        val groups = mapOf(requires("A", listOf("B" to V), listOf("C" to P)), requires("B", listOf("A" to V)))
+        val result = evaluate(groups, listOf(history("C", PASSED)))
+        assertEquals(Eligibility.AVAILABLE, result.getValue("cA").eligibility)
+        assertTrue("La opción por C no obliga a llevar B", result.getValue("cA").togetherWith.isEmpty())
+    }
+
+    @Test
+    fun aLaVez_enCursoLaPareja_noCuentaComoCursada() {
+        val result = evaluate(pair, listOf(history("B", IN_PROGRESS)))
+        assertEquals(Eligibility.BLOCKED, result.getValue("cA").eligibility)
     }
 }

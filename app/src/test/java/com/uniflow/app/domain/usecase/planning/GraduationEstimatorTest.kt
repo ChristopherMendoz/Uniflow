@@ -1,5 +1,7 @@
 package com.uniflow.app.domain.usecase.planning
 
+import com.uniflow.app.domain.academicengine.AlternativeCheck
+import com.uniflow.app.domain.academicengine.ConditionCheck
 import com.uniflow.app.domain.academicengine.Eligibility
 import com.uniflow.app.domain.academicengine.SubjectEligibility
 import com.uniflow.app.domain.academicengine.SubjectStanding
@@ -7,6 +9,7 @@ import com.uniflow.app.domain.model.AcademicPeriod
 import com.uniflow.app.domain.model.AcademicPeriodStatus
 import com.uniflow.app.domain.model.CurriculumPeriod
 import com.uniflow.app.domain.model.PeriodType
+import com.uniflow.app.domain.model.RequirementKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -150,5 +153,31 @@ class GraduationEstimatorTest {
         val result = estimate(periods = listOf(period("2026-I", 1, null))) as GraduationEstimate.Estimated
         assertEquals(FinishPeriod.Simulated(1, null), result.finish)
         assertEquals(4, result.periodsRemaining)
+    }
+
+    /** Como [evaluator], pero A y C deben cursarse a la vez (#122) mientras ninguna esté aprobada. */
+    private fun togetherEvaluator(): (Set<String>) -> Map<String, SubjectEligibility> = { assumed ->
+        evaluator()(assumed).mapValues { (id, result) ->
+            val partner = mapOf("cs-A" to "cs-C", "cs-C" to "cs-A")[id]
+            if (partner == null || result.eligibility != Eligibility.AVAILABLE || partner.removePrefix("cs-") in assumed) {
+                result
+            } else {
+                val condition = ConditionCheck(RequirementKind.CONCURRENT, partner, false, null, false, false, together = true)
+                result.copy(alternatives = listOf(AlternativeCheck(listOf(condition))))
+            }
+        }
+    }
+
+    @Test
+    fun aLaVez_entranJuntasOEsperan() {
+        val result = estimate(evaluate = togetherEvaluator(), maxLoad = 2) as GraduationEstimate.Estimated
+        assertEquals(listOf(emptyList(), listOf("A", "C"), listOf("B"), listOf("D")), result.simulated.map { it.subjectNames })
+    }
+
+    @Test
+    fun aLaVez_siNoCabenJuntas_inalcanzable() {
+        // Con una por período nunca se pueden llevar A y C a la vez (B y D dependen de A).
+        val result = estimate(evaluate = togetherEvaluator(), maxLoad = 1)
+        assertEquals(GraduationEstimate.Unreachable(listOf("A", "C", "B", "D")), result)
     }
 }
