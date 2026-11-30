@@ -1,5 +1,16 @@
 package com.uniflow.app.feature.importing
 
+import com.uniflow.app.domain.common.TransactionRunner
+import com.uniflow.app.domain.repository.ImportRepository
+import com.uniflow.app.domain.usecase.importing.CompleteExtractionUseCase
+import com.uniflow.app.domain.usecase.importing.FailImportUseCase
+import com.uniflow.app.domain.usecase.importing.StartImportReviewUseCase
+import com.uniflow.app.domain.usecase.importing.StartImportUseCase
+import com.uniflow.app.domain.usecase.program.ObserveActiveProgramUseCase
+import com.uniflow.app.testing.FakeStudentProfileRepository
+import com.uniflow.app.testing.FakeStudentProgramRepository
+import com.uniflow.app.testing.FakeUserPreferencesRepository
+import java.time.Clock
 import com.uniflow.app.domain.usecase.importing.CheckImportDocumentUseCase
 import com.uniflow.app.domain.usecase.importing.DocumentCheck
 import com.uniflow.app.domain.usecase.importing.DocumentInfo
@@ -31,10 +42,28 @@ class ImportViewModelTest {
 
     private val pages = DocumentText(2, listOf(PageText(1, "Semestre I\nMAT-101 Cálculo I", true), PageText(2, "", false)))
 
+    // La revisión (#50) se prueba con Room en ImportReviewViewModelTest; aquí solo hace falta construirla.
+    private val activeProgram = ObserveActiveProgramUseCase(FakeStudentProfileRepository(), FakeStudentProgramRepository(), FakeUserPreferencesRepository())
+    private val startReview = run {
+        val imports = unusedImports()
+        val transactions = object : TransactionRunner { override suspend fun <T> run(block: suspend () -> T): T = block() }
+        val clock = Clock.systemUTC()
+        StartImportReviewUseCase(
+            StartImportUseCase(FakeStudentProgramRepository(), imports, transactions, { "id" }, clock),
+            CompleteExtractionUseCase(imports, transactions, { "id" }, clock),
+            FailImportUseCase(imports, clock),
+        )
+    }
+
+    private fun unusedImports(): ImportRepository = java.lang.reflect.Proxy.newProxyInstance(
+        ImportRepository::class.java.classLoader,
+        arrayOf(ImportRepository::class.java),
+    ) { _, method, _ -> error("No se usa en esta prueba: ${method.name}") } as ImportRepository
+
     private fun viewModel(
         inspect: suspend (String) -> DocumentInfo? = { files[it] },
         extract: suspend (String) -> TextExtraction = { TextExtraction.Success(pages) },
-    ) = mainDispatcherRule.track(ImportViewModel(CheckImportDocumentUseCase { inspect(it) }, ReadDocumentTextUseCase({ extract(it) }, { extract(it) }, { extract(it) }), InterpretCurriculumUseCase(), mainDispatcherRule.dispatcher))
+    ) = mainDispatcherRule.track(ImportViewModel(CheckImportDocumentUseCase { inspect(it) }, ReadDocumentTextUseCase({ extract(it) }, { extract(it) }, { extract(it) }), InterpretCurriculumUseCase(), activeProgram, startReview, mainDispatcherRule.dispatcher))
 
     @Test
     fun documentoValido_seMuestraConSuTipo() = runTest {

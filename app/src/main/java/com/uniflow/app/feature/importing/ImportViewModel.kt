@@ -13,6 +13,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import com.uniflow.app.domain.usecase.importing.RejectReason
 import com.uniflow.app.domain.usecase.importing.TextExtraction
+import com.uniflow.app.domain.model.ActiveProgramState
+import com.uniflow.app.domain.usecase.importing.DocumentInput
+import com.uniflow.app.domain.usecase.importing.ImportResult
+import com.uniflow.app.domain.usecase.importing.StartImportReviewUseCase
+import com.uniflow.app.domain.usecase.program.ObserveActiveProgramUseCase
+import kotlinx.coroutines.flow.first
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,14 +37,24 @@ data class ImportUiState(
     val reading: TextExtraction? = null,
     /** Pensum interpretado a partir del texto (#49); borrador para revisar en #50. */
     val interpretation: ExtractionResult? = null,
+    /** Guardando el borrador para abrir la revisión (#50). */
+    val isPreparingReview: Boolean = false,
+    val reviewFailed: Boolean = false,
+    /** Borrador guardado: la pantalla navega a su revisión y lo consume con [ImportViewModel.onReviewOpened]. */
+    val openReview: ReviewTarget? = null,
 )
 
-/** Elegir y validar el documento del pensum (#45) y leer su texto (#46). La interpretación llega en #49. */
+/** Revisión que abrir: programa y borrador guardado. */
+data class ReviewTarget(val programId: String, val reviewId: String)
+
+/** Elegir y validar el documento (#45), leer su texto (#46), interpretarlo (#49) y abrir su revisión (#50). */
 @HiltViewModel
 class ImportViewModel @Inject constructor(
     private val checkDocument: CheckImportDocumentUseCase,
     private val readText: ReadDocumentTextUseCase,
     private val interpret: InterpretCurriculumUseCase,
+    private val observeActiveProgram: ObserveActiveProgramUseCase,
+    private val startReview: StartImportReviewUseCase,
     @param:DefaultDispatcher private val computation: CoroutineDispatcher,
 ) : ViewModel() {
 
@@ -91,6 +107,36 @@ class ImportViewModel @Inject constructor(
             }
             _uiState.update { it.copy(isReading = false, reading = result, interpretation = interpretation) }
         }
+    }
+
+    /**
+     * Guarda el pensum interpretado como borrador del programa actual y abre su revisión. Nada
+     * llega al pensum hasta confirmarlo allí.
+     */
+    fun onReview() {
+        val state = _uiState.value
+        val check = state.check as? DocumentCheck.Valid ?: return
+        val draft = state.interpretation?.takeIf { it.curriculum.allSubjects.isNotEmpty() } ?: return
+        if (state.isPreparingReview) return
+        _uiState.update { it.copy(isPreparingReview = true, reviewFailed = false) }
+        viewModelScope.launch {
+            val target = try {
+                val program = (observeActiveProgram().first() as? ActiveProgramState.Selected)?.program
+                program?.let {
+                    val document = DocumentInput(check.displayName, check.mimeType, check.sizeBytes ?: 0, pickedUri)
+                    (startReview(it.id, document, draft) as? ImportResult.Success)?.let { saved -> ReviewTarget(it.id, saved.value) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            _uiState.update { it.copy(isPreparingReview = false, reviewFailed = target == null, openReview = target) }
+        }
+    }
+
+    fun onReviewOpened() {
+        _uiState.update { it.copy(openReview = null) }
     }
 
     fun clear() {
