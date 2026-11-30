@@ -104,9 +104,15 @@ object OcrLayout {
     }
 
     /** Página reconocida: texto ordenado y normalizado, con su utilidad y calidad. */
-    fun page(number: Int, lines: List<OcrLine>): PageText {
+    fun page(number: Int, lines: List<OcrLine>, diagram: CurriculumDiagram? = null): PageText {
         val text = TextQuality.normalize(toText(lines))
-        return PageText(number, text, TextQuality.isUseful(text), fromOcr = true, lowQuality = isLowQuality(lines))
+        return PageText(number, text, TextQuality.isUseful(text), fromOcr = true, lowQuality = isLowQuality(lines), diagram = diagram)
+    }
+
+    /** Alto de línea típico (mediana), para escalar la imagen antes de leer un diagrama; `null` con poco texto. */
+    fun medianLineHeight(lines: List<OcrLine>): Int? {
+        val heights = lines.filter { it.letters >= 2 }.map { it.height }.sorted()
+        return heights.getOrNull(heights.size / 2)?.takeIf { heights.size >= DiagramReader.MIN_SUBJECTS }
     }
 }
 
@@ -118,10 +124,17 @@ object OcrPlan {
 
     /**
      * Páginas (desde 1) que se reconocen: las que no tienen texto útil y, si el documento solo
-     * tiene títulos, también las que sí (el plan es una imagen bajo esos títulos).
+     * tiene títulos o su texto no forma un pensum, también las que sí (el plan es una imagen o un
+     * diagrama).
      */
     fun pagesToRecognize(text: DocumentText): List<Int> {
-        val pages = if (text.hasOnlySparseText) text.pages else text.pages.filter { !it.useful }
+        val pages = when {
+            text.hasOnlySparseText -> text.pages
+            // Con texto pero sin pensum reconocible: puede ser una malla en diagrama con texto
+            // digital (recuadros y flechas), que solo se entiende viendo la página.
+            text.hasUsefulText && CurriculumInterpreter.interpret("", text).curriculum.allSubjects.size < DiagramReader.MIN_SUBJECTS -> text.pages
+            else -> text.pages.filter { !it.useful }
+        }
         return pages.map { it.number }.take(MAX_OCR_PAGES)
     }
 
@@ -130,7 +143,7 @@ object OcrPlan {
         val byNumber = recognized.associateBy { it.number }
         val pages = text.pages.map { digital ->
             val ocr = byNumber[digital.number] ?: return@map digital
-            val better = ocr.useful && (!digital.useful || ocr.text.count { it.isLetter() } > digital.text.count { it.isLetter() })
+            val better = ocr.useful && (ocr.diagram != null || !digital.useful || ocr.text.count { it.isLetter() } > digital.text.count { it.isLetter() })
             if (better) ocr else digital
         }
         return text.copy(pages = pages)
