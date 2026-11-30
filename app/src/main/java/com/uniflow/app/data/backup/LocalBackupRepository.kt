@@ -66,16 +66,17 @@ internal class LocalBackupRepository @Inject constructor(
         }
         .flowOn(ioDispatcher)
 
-    override suspend fun export(destinationUri: String): BackupExportResult {
+    override suspend fun export(destinationUri: String, password: CharArray?): BackupExportResult {
         val uri = Uri.parse(destinationUri)
         return exportTo(
             openOutput = { context.contentResolver.openOutputStream(uri, "w") },
             openReadBack = { context.contentResolver.openInputStream(uri) },
+            password = password,
         )
     }
 
     /** [export] con flujos explícitos, para probarlo sin SAF. */
-    internal suspend fun exportTo(openOutput: () -> OutputStream?, openReadBack: () -> InputStream?): BackupExportResult =
+    internal suspend fun exportTo(openOutput: () -> OutputStream?, openReadBack: () -> InputStream?, password: CharArray? = null): BackupExportResult =
         mutex.withLock {
             withContext(ioDispatcher) {
                 val work = paths.exportWork.resetDir()
@@ -89,6 +90,9 @@ internal class LocalBackupRepository @Inject constructor(
                     prefsFile.writeText(BackupFormat.json.encodeToString(BackupPreferences.serializer(), BackupPreferences(activeProgramId)))
 
                     val files = mapOf(BackupFormat.DATABASE to dbCopy, BackupFormat.PREFERENCES to prefsFile)
+                    // Cifrado opcional (#54): sal nueva en cada respaldo; la contraseña no se guarda.
+                    val salt = BackupCrypto.newSalt()
+                    val key = password?.let { BackupCrypto.deriveKey(it, salt, BackupCrypto.ITERATIONS) }
                     val manifest = BackupManifest(
                         format = BackupFormat.FORMAT,
                         formatVersion = BackupFormat.VERSION,
@@ -96,16 +100,17 @@ internal class LocalBackupRepository @Inject constructor(
                         app = appInfo(),
                         schemaVersion = schemaVersion,
                         installationId = installationId(),
+                        encryption = key?.let { BackupCrypto.encryption(it, salt, BackupCrypto.ITERATIONS) } ?: BackupEncryption(),
                         files = files.map { (path, file) -> BackupFileEntry(path, file.length(), file.sha256()) },
                     )
                     val output = openOutput() ?: return@withContext BackupExportResult.Failed
-                    output.use { writeBackupZip(it, manifest, files) }
+                    output.use { writeBackupZip(it, manifest, files, key) }
 
                     // El archivo generado debe poder abrirse y validarse (#52): se relee desde el destino.
                     val check = File(work, "check.zip")
                     val readBack = openReadBack() ?: return@withContext BackupExportResult.Failed
                     readBack.use { copyLimited(it, check, BackupFormat.MAX_ARCHIVE_BYTES) }
-                    readBackupZip(check, File(work, "verify").resetDir())
+                    readBackupZip(check, File(work, "verify").resetDir(), password)
 
                     writeState(readState()?.copy(lastBackupAt = createdAt.toString()) ?: BackupState(UUID.randomUUID().toString(), createdAt.toString()))
                     changes.value++
@@ -120,11 +125,11 @@ internal class LocalBackupRepository @Inject constructor(
             }
         }
 
-    override suspend fun inspect(sourceUri: String): BackupInspection =
-        inspectFrom { context.contentResolver.openInputStream(Uri.parse(sourceUri)) }
+    override suspend fun inspect(sourceUri: String, password: CharArray?): BackupInspection =
+        inspectFrom(password) { context.contentResolver.openInputStream(Uri.parse(sourceUri)) }
 
     /** [inspect] con un flujo explícito, para probarlo sin SAF. */
-    internal suspend fun inspectFrom(openInput: () -> InputStream?): BackupInspection = mutex.withLock {
+    internal suspend fun inspectFrom(password: CharArray? = null, openInput: () -> InputStream?): BackupInspection = mutex.withLock {
         withContext(ioDispatcher) {
             discardStaged()
             val work = paths.restoreWork.resetDir()
@@ -140,7 +145,7 @@ internal class LocalBackupRepository @Inject constructor(
                 input.use { copyLimited(it, archive, BackupFormat.MAX_ARCHIVE_BYTES) }
 
                 val extractDir = File(work, "extracted").resetDir()
-                val manifest = readBackupZip(archive, extractDir)
+                val manifest = readBackupZip(archive, extractDir, password)
                 if (manifest.schemaVersion > AppDatabase.VERSION) throw BackupFormatException(BackupProblem.NEWER_VERSION, "Esquema más nuevo")
                 val prefs = extractedFile(extractDir, BackupFormat.PREFERENCES).takeIf { it.exists() }?.let { file ->
                     runCatching { BackupFormat.json.decodeFromString(BackupPreferences.serializer(), file.readText()) }.getOrNull()
@@ -150,6 +155,9 @@ internal class LocalBackupRepository @Inject constructor(
                 BackupInspection.Ready(summary.copy(createdAt = parseInstant(manifest.createdAt), appVersion = manifest.app.versionName))
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: BackupPasswordRequiredException) {
+                discardStaged()
+                BackupInspection.NeedsPassword
             } catch (e: BackupFormatException) {
                 discardStaged()
                 BackupInspection.Invalid(e.problem)

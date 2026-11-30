@@ -153,9 +153,66 @@ class LocalBackupRepositoryTest {
         assertEquals(BackupInspection.Invalid(BackupProblem.NEWER_VERSION), inspect(rewriteManifest(bytes) { it.copy(formatVersion = 2) }))
         assertEquals(BackupInspection.Invalid(BackupProblem.NEWER_VERSION), inspect(rewriteManifest(bytes) { it.copy(schemaVersion = AppDatabase.VERSION + 1) }))
         assertEquals(
+            "Un método de cifrado desconocido",
             BackupInspection.Invalid(BackupProblem.ENCRYPTED),
-            inspect(rewriteManifest(bytes) { it.copy(encryption = BackupEncryption("aes-256-gcm")) }),
+            inspect(rewriteManifest(bytes) { it.copy(encryption = BackupEncryption("otro-cifrado")) }),
         )
+    }
+
+    // ---- Respaldo cifrado (#54) ----
+
+    private suspend fun exportEncrypted(password: String): ByteArray {
+        val output = ByteArrayOutputStream()
+        val result = repository.exportTo({ output }, { ByteArrayInputStream(output.toByteArray()) }, password.toCharArray())
+        assertTrue("Exporta cifrado: $result", result is BackupExportResult.Success)
+        return output.toByteArray()
+    }
+
+    private suspend fun inspect(bytes: ByteArray, password: String) = repository.inspectFrom(password.toCharArray()) { ByteArrayInputStream(bytes) }
+
+    @Test
+    fun cifrado_seRestauraConLaContrasena_yNoGuardaDatosLegibles() = runTest {
+        val bytes = exportEncrypted("contraseña de prueba")
+        // Ni la base ni la contraseña aparecen en claro dentro del archivo.
+        val text = String(bytes, Charsets.ISO_8859_1)
+        assertFalse(text.contains("SQLite format 3"))
+        assertFalse(text.contains("contraseña de prueba"))
+        assertTrue(text.contains(BackupCrypto.TYPE))
+
+        assertEquals("Sin contraseña se pide", BackupInspection.NeedsPassword, inspect(bytes))
+        assertFalse(paths.pendingDb.exists())
+
+        // Como en otro teléfono: otra instalación, solo con el archivo y la contraseña.
+        env.createProfileAndProgram("otro", "Otro programa")
+        val ready = inspect(bytes, "contraseña de prueba") as BackupInspection.Ready
+        assertEquals(1, ready.summary.programs)
+        assertTrue(repository.confirmRestore())
+        assertEquals(RestoreOutcome.RESTORED, restart())
+        assertEquals(1, countLive("student_program"))
+    }
+
+    @Test
+    fun cifrado_contrasenaIncorrecta_noTocaLosDatos() = runTest {
+        val bytes = exportEncrypted("contraseña de prueba")
+        assertEquals(BackupInspection.Invalid(BackupProblem.WRONG_PASSWORD), inspect(bytes, "otra contraseña"))
+        assertFalse("Nada preparado", repository.confirmRestore())
+        assertFalse(paths.pendingDb.exists())
+        assertEquals(1, env.programs.observePrograms("perfil", ProgramStatus.ACTIVE).first().size)
+    }
+
+    @Test
+    fun cifrado_manipulado_seRechaza() = runTest {
+        val bytes = exportEncrypted("contraseña de prueba")
+        // Cambiar un byte de la base cifrada: no se autentica.
+        val damaged = rewriteEntry(bytes, BackupFormat.DATABASE) { it.copyOf().also { b -> b[b.size / 2] = (b[b.size / 2] + 1).toByte() } }
+        assertEquals(BackupInspection.Invalid(BackupProblem.CORRUPT), inspect(damaged, "contraseña de prueba"))
+        // Bajar las iteraciones del manifiesto: la clave cambia y la contraseña ya no abre nada.
+        val weaker = rewriteManifest(bytes) { it.copy(encryption = it.encryption.copy(iterations = BackupCrypto.ACCEPTED_ITERATIONS.first)) }
+        assertEquals(BackupInspection.Invalid(BackupProblem.WRONG_PASSWORD), inspect(weaker, "contraseña de prueba"))
+        // Parámetros imposibles: dañado.
+        val broken = rewriteManifest(bytes) { it.copy(encryption = it.encryption.copy(salt = null)) }
+        assertEquals(BackupInspection.Invalid(BackupProblem.CORRUPT), inspect(broken, "contraseña de prueba"))
+        assertFalse(paths.pendingDb.exists())
     }
 
     @Test
@@ -222,6 +279,19 @@ class LocalBackupRepositoryTest {
             }
         }
         return output.toByteArray()
+    }
+
+    /** Copia el ZIP cambiando solo los bytes de la entrada [path]. */
+    private fun rewriteEntry(bytes: ByteArray, path: String, transform: (ByteArray) -> ByteArray): ByteArray {
+        val entries = mutableListOf<Pair<String, ByteArray>>()
+        ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                val data = zip.readBytes()
+                entries += entry.name to if (entry.name == path) transform(data) else data
+            }
+        }
+        return zip(*entries.toTypedArray())
     }
 
     /** Copia el ZIP cambiando solo el manifiesto. */

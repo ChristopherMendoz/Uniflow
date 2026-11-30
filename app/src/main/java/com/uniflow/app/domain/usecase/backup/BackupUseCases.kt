@@ -14,12 +14,12 @@ class ObserveBackupStatusUseCase @Inject constructor(private val repository: Bac
 }
 
 class ExportBackupUseCase @Inject constructor(private val repository: BackupRepository) {
-    suspend operator fun invoke(destinationUri: String): BackupExportResult = repository.export(destinationUri)
+    suspend operator fun invoke(destinationUri: String, password: CharArray? = null): BackupExportResult = repository.export(destinationUri, password)
 }
 
 /** Valida un respaldo elegido por el usuario, o la copia anterior a la última restauración. */
 class InspectBackupUseCase @Inject constructor(private val repository: BackupRepository) {
-    suspend operator fun invoke(sourceUri: String): BackupInspection = repository.inspect(sourceUri)
+    suspend operator fun invoke(sourceUri: String, password: CharArray? = null): BackupInspection = repository.inspect(sourceUri, password)
     suspend fun undo(): BackupInspection = repository.inspectUndo()
 }
 
