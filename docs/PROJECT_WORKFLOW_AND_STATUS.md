@@ -257,6 +257,7 @@ Por tanto:
   - #48: texto de documentos de Word (DOCX) sin dependencias, con tablas en orden y columnas por tabulador.
   - #46: texto de PDF digitales con PDFium, página por página, con detección de páginas sin texto y errores tipados. Primeras pruebas instrumentadas (`androidTest`).
   - #45: selección del documento con SAF y validación por firma, tipo, extensión y tamaño, desde el plan sin pensum.
+  - #22: elegir el pensum del catálogo (país, universidad, facultad, carrera y versión) desde un programa sin pensum; solo se ofrece si el catálogo tiene datos.
   - #124: mallas en diagrama con texto digital (formato 2026): códigos, créditos ignorados, encabezados «IS…», recuadro alto, saltos en los cruces, doble escala y flechas de doble punta como «cursar a la vez».
   - #122: requisito «cursar a la vez» en elegibilidad, planificación y estimación (esquema v20).
   - #44: contrato de extracción versionado (JSON `uniflow-import-draft` 1) y tablas de importación aisladas del pensum (esquema v19).

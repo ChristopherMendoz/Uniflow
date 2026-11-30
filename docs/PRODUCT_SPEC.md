@@ -39,7 +39,7 @@ Debe adaptarse a distintas universidades y estructuras académicas, sin asumir q
 ## 4. Usuarios y escenarios principales
 
 ### 4.1 Estudiante que utiliza un pensum del catálogo
-Selecciona país, universidad, facultad, carrera y versión del pensum. La aplicación crea una asociación personal con esa versión.
+Selecciona país, universidad, facultad, carrera y versión del pensum. La aplicación crea una asociación personal con esa versión. Implementado en #22: desde el plan de un programa sin pensum, con búsqueda en cada paso y confirmación antes de adoptar (CATALOG_AND_BACKUP §1.2). Si el pensum no está, puede crear uno personal o importarlo.
 
 ### 4.2 Estudiante con pensum no disponible
 Crea un programa personalizado o importa el documento de su universidad. Puede utilizarlo inmediatamente aunque nunca se publique en el catálogo.
