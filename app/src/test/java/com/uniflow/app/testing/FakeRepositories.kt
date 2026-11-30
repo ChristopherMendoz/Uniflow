@@ -1,5 +1,6 @@
 package com.uniflow.app.testing
 
+import com.uniflow.app.domain.common.DeleteOutcome
 import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProfile
 import com.uniflow.app.domain.model.StudentProgram
@@ -81,6 +82,25 @@ internal class FakeStudentProgramRepository : StudentProgramRepository {
         if (program.id !in programs.value) return false
         programs.value = programs.value + (program.id to program)
         return true
+    }
+
+    /** Programas con pensum: no se pueden borrar. */
+    val withCurriculum = mutableSetOf<String>()
+
+    /** Programas con otros datos (períodos, tareas…): la base rechazaría el borrado. */
+    val withData = mutableSetOf<String>()
+
+    override suspend fun hasCurriculum(id: String): Boolean {
+        failure?.let { throw it }
+        return id in withCurriculum
+    }
+
+    override suspend fun deleteProgram(id: String): DeleteOutcome {
+        failure?.let { throw it }
+        if (id !in programs.value) return DeleteOutcome.NOT_FOUND
+        if (id in withCurriculum || id in withData) return DeleteOutcome.BLOCKED
+        programs.value = programs.value - id
+        return DeleteOutcome.DELETED
     }
 }
 

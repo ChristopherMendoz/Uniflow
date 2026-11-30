@@ -107,6 +107,29 @@ class StudentProgramDaoTest {
         assertNull(dao.getProgram("p1"))
     }
 
+
+    @Test
+    fun borrarProgramaVacio_loElimina() = runTest {
+        dao.insert(program())
+
+        assertEquals(1, dao.delete("p1"))
+        assertNull(dao.getProgram("p1"))
+        assertEquals(0, dao.delete("p1"))
+    }
+
+    @Test
+    fun borrarProgramaConDatos_esRechazadoPorLaClaveForanea() = runTest {
+        dao.insert(program())
+        database.openHelper.writableDatabase.execSQL(
+            "INSERT INTO academic_period (id, student_program_id, name, period_type, start_date, end_date, status, created_at, updated_at) " +
+                "VALUES ('per-1', 'p1', 'Período de prueba', 'semester', 20000, 20100, 'planned', 1, 1)",
+        )
+
+        assertThrows(SQLiteConstraintException::class.java) {
+            kotlinx.coroutines.runBlocking { dao.delete("p1") }
+        }
+        assertEquals("p1", dao.getProgram("p1")?.id)
+    }
     private fun program(
         id: String = "p1",
         studentId: String = PROFILE_A,

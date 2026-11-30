@@ -58,6 +58,7 @@ Puede consultar y editar sus datos, gestionar materias, horarios y tareas, y rea
 ### 5.1 Perfil y programas académicos
 - Perfil local sin cuenta obligatoria.
 - Crear, editar, archivar y cambiar entre programas.
+- Eliminar un programa sin pensum (por ejemplo, creado por error), con confirmación. Uno con pensum o con otros datos (períodos, tareas, exámenes) no se elimina: se archiva.
 - Asociar universidad, facultad, carrera y pensum cuando existan.
 - Permitir programas completamente personalizados.
 - Registrar modalidad de estudio como un atributo independiente de la estructura temporal.
