@@ -293,7 +293,9 @@ object DiagramReader {
             // Color también por saturación en lo que es más oscuro que el papel: en una foto
             // oscura el morado sigue siendo morado aunque sus valores bajen. Los tonos claros
             // (antialias sobre el papel) no cuentan, para no engrosar las líneas.
-            chroma >= 50 || (chroma >= 30 && chroma * 4 >= max && max < paper - 45) -> {
+            // Y las líneas finas y pálidas de una imagen pequeña ampliada (azul claro casi gris).
+            chroma >= 50 || (chroma >= 30 && chroma * 4 >= max && max < paper - 45) ||
+                (chroma >= 24 && chroma * 8 >= max && max < paper - 40) -> {
                 val hue = when (max) {
                     r -> ((g - b).toFloat() / chroma).let { if (it < 0) it + 6 else it }
                     g -> (b - r).toFloat() / chroma + 2
@@ -375,10 +377,14 @@ object DiagramReader {
             val y1 = top.p0
             val y2 = bottom.p1
             val sides = verticalByClass[top.k].orEmpty()
-            // El lado puede faltar en las esquinas (p. ej. tapado por el cuadrito de créditos).
+            // El lado puede faltar un poco en las esquinas. El cuadrito de créditos puede tapar más
+            // arriba de un lado, pero entonces el otro debe estar completo (si no, son líneas sueltas).
             val corner = maxOf(12 * px.s, (y2 - y1) / 8)
-            fun side(x: Int) = sides.any { abs(it.center - x) <= px.edgeTolerance && it.a <= y1 + corner && it.b >= y2 - corner }
-            if (side(left) && side(right)) found += FoundBox(DiagramBox(left, y1, right, y2), top.k, tall = dy > px.boxMaxHeight)
+            val credit = maxOf(corner, (y2 - y1) / 4)
+            fun side(x: Int, top: Int) = sides.any { abs(it.center - x) <= px.edgeTolerance && it.a <= y1 + top && it.b >= y2 - corner }
+            val complete = side(left, corner) && side(right, corner)
+            val creditCovered = (side(left, corner) && side(right, credit)) || (side(left, credit) && side(right, corner))
+            if (complete || creditCovered) found += FoundBox(DiagramBox(left, y1, right, y2), top.k, tall = dy > px.boxMaxHeight)
         }
         val unique = mutableListOf<FoundBox>()
         for (box in found.sortedWith(compareBy({ it.box.left }, { it.box.top }))) {
@@ -594,7 +600,8 @@ object DiagramReader {
         val plain = CurriculumInterpreter.plain(text)
         return when {
             Regex("""co-?r?requisito|precedencia|precedente""").containsMatchIn(plain) -> RequirementKind.TAKEN
-            Regex("""pre-?r?requisito|^requisito""").containsMatchIn(plain) -> RequirementKind.PASSED
+            // También «prequisito», con la errata de alguna malla.
+            Regex("""pre-?r?r?e?quisito|^requisito""").containsMatchIn(plain) -> RequirementKind.PASSED
             else -> null
         }
     }
@@ -960,7 +967,8 @@ object DiagramReader {
         val peak = head.maxOrNull() ?: 0
         val base = head.lastIndexOf(peak)
         val tip = widths.take(2).maxOrNull() ?: 0
-        val behind = widths.subList(minOf(base + 1, widths.size), minOf(base + 1 + g, widths.size))
+        // Con desenfoque (una imagen ampliada), la base se estrecha en 2 o 3 píxeles en vez de 1.
+        val behind = widths.subList(minOf(base + 1, widths.size), minOf(base + 1 + 2 * g, widths.size))
         return peak >= 2 * g && tip <= peak - 2 * g && behind.any { it <= peak - 2 * g }
     }
 }

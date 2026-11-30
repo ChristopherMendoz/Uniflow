@@ -80,8 +80,11 @@ class DiagramScanner @Inject constructor() {
 
         private const val MAX_SCALE = 2
 
-        /** Al doble, la imagen original debe tener al menos esa resolución (como mucho un 5 % de ampliación). */
-        private const val MAX_UPSCALE = 1.05f
+        /**
+         * Al doble, la imagen debe tener casi esa resolución: como mucho un 25 % de ampliación (una
+         * foto pequeña ya llega ampliada para el OCR y su doble escala queda un poco por encima).
+         */
+        private const val MAX_UPSCALE = 1.25f
 
         private const val INK_SAMPLE = 200
     }
