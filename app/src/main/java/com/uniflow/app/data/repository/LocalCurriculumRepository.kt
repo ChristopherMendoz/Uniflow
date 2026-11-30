@@ -28,6 +28,9 @@ class LocalCurriculumRepository @Inject constructor(
     override fun observeCustomCurricula(ownerProgramId: String): Flow<List<Curriculum>> =
         dao.observeCustomCurricula(ownerProgramId).map { list -> list.map { it.toDomain() } }.flowOn(ioDispatcher)
 
+    override fun observeCatalogCurricula(academicProgramId: String): Flow<List<Curriculum>> =
+        dao.observeCatalogCurricula(academicProgramId).map { list -> list.map { it.toDomain() } }.flowOn(ioDispatcher)
+
     override fun observeVersions(curriculumId: String): Flow<List<CurriculumVersion>> =
         dao.observeVersions(curriculumId).map { list -> list.map { it.toDomain() } }.flowOn(ioDispatcher)
 

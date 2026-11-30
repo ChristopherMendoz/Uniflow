@@ -4,7 +4,13 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.uniflow.app.core.database.AppDatabase
+import com.uniflow.app.data.catalog.CatalogFixtures
+import com.uniflow.app.data.catalog.CatalogInstaller
 import com.uniflow.app.data.local.RoomTransactionRunner
+import com.uniflow.app.data.repository.LocalCatalogRepository
+import com.uniflow.app.domain.usecase.catalog.AdoptCatalogVersionUseCase
+import com.uniflow.app.domain.usecase.catalog.BrowseCatalogUseCase
+import com.uniflow.app.domain.usecase.catalog.ObserveCatalogAvailabilityUseCase
 import com.uniflow.app.data.repository.LocalAcademicPeriodRepository
 import com.uniflow.app.data.repository.LocalAcademicRecordRepository
 import com.uniflow.app.data.repository.LocalCreditTransferRepository
@@ -268,6 +274,15 @@ internal class CurriculumTestEnvironment(
     suspend fun requirement(target: String, vararg required: Pair<String, RequirementKind>) {
         check(addRequirement(target, required.map { ConditionInput(it.first, it.second) }) is RequirementResult.Success)
     }
+
+    // ---- Catálogo (#22) ----
+    val catalog = LocalCatalogRepository(database.catalogDao(), io)
+    val catalogAvailability = ObserveCatalogAvailabilityUseCase(catalog)
+    val browseCatalog = BrowseCatalogUseCase(catalog, curricula)
+    val adoptCatalogVersion = AdoptCatalogVersionUseCase(curricula, adopt)
+
+    /** Instala el catálogo **ficticio** de pruebas ([CatalogFixtures]). */
+    suspend fun installTestCatalog() = CatalogInstaller(CatalogFixtures.source(), database.catalogImportDao(), RoomTransactionRunner(database), clock).installBundled()
 
     fun close() = database.close()
 }

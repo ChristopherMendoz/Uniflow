@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.uniflow.app.domain.model.AcademicPeriod
 import com.uniflow.app.domain.model.AttemptStatus
 import com.uniflow.app.domain.model.OfferingRule
+import com.uniflow.app.domain.usecase.catalog.ObserveCatalogAvailabilityUseCase
 import com.uniflow.app.domain.usecase.curriculum.CreateAndAdoptEmptyCustomCurriculumUseCase
 import com.uniflow.app.domain.usecase.curriculum.CurriculumPlanState
 import com.uniflow.app.domain.usecase.curriculum.CurriculumResult
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -35,7 +37,8 @@ sealed interface CurriculumPlanUiState {
     data object Loading : CurriculumPlanUiState
     data object Error : CurriculumPlanUiState
     data object NoActiveProgram : CurriculumPlanUiState
-    data class NoCurriculum(val programId: String, val programName: String?) : CurriculumPlanUiState
+    /** [catalogAvailable]: el catálogo tiene pensums para elegir (#22). */
+    data class NoCurriculum(val programId: String, val programName: String?, val catalogAvailable: Boolean = false) : CurriculumPlanUiState
     data class Content(val plan: CurriculumPlanUi) : CurriculumPlanUiState
 }
 
@@ -80,17 +83,20 @@ class CurriculumPlanViewModel @Inject constructor(
     private val createAndAdoptEmptyCurriculum: CreateAndAdoptEmptyCustomCurriculumUseCase,
     private val observeProgramPeriods: ObserveProgramAcademicPeriodsUseCase,
     private val registerAttemptsInBulk: RegisterAttemptsInBulkUseCase,
+    private val observeCatalogAvailability: ObserveCatalogAvailabilityUseCase,
 ) : ViewModel() {
 
     private val reloads = MutableStateFlow(0)
 
     val uiState: StateFlow<CurriculumPlanUiState> = reloads.flatMapLatest {
+        // Si no se puede saber si hay catálogo, simplemente no se ofrece.
+        val catalog = observeCatalogAvailability().onStart { emit(false) }.catch { emit(false) }
         observePlan()
-            .map { state ->
+            .combine(catalog) { state, catalogAvailable ->
                 when (state) {
                     CurriculumPlanState.NoActiveProgram -> CurriculumPlanUiState.NoActiveProgram
                     is CurriculumPlanState.NoCurriculum ->
-                        CurriculumPlanUiState.NoCurriculum(state.program.id, state.program.customProgramName)
+                        CurriculumPlanUiState.NoCurriculum(state.program.id, state.program.customProgramName, catalogAvailable)
                     is CurriculumPlanState.Ready -> CurriculumPlanUiState.Content(state.plan.toUi())
                 }
             }

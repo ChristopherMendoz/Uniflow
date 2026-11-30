@@ -14,6 +14,12 @@ interface CurriculumDao {
     @Query("SELECT * FROM curriculum WHERE owner_program_id = :programId AND origin = 'custom' ORDER BY created_at, id")
     fun observeCustomCurricula(programId: String): Flow<List<CurriculumEntity>>
 
+    @Query(
+        "SELECT * FROM curriculum WHERE academic_program_id = :academicProgramId AND origin = 'catalog' " +
+            "ORDER BY name COLLATE NOCASE, id",
+    )
+    fun observeCatalogCurricula(academicProgramId: String): Flow<List<CurriculumEntity>>
+
     @Query("SELECT * FROM curriculum_version WHERE curriculum_id = :curriculumId ORDER BY created_at, id")
     fun observeVersions(curriculumId: String): Flow<List<CurriculumVersionEntity>>
 
