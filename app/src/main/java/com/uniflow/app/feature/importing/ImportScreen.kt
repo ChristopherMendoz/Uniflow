@@ -125,17 +125,13 @@ private fun ValidCard(check: DocumentCheck.Valid, state: ImportUiState, onRead: 
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (check.kind != DocumentKind.IMAGE) {
-                when {
-                    state.isReading -> {
-                        val reading = stringResource(R.string.import_reading)
-                        CircularProgressIndicator(Modifier.semantics { contentDescription = reading })
-                    }
-                    state.reading == null -> SecondaryButton(stringResource(R.string.import_read), onRead, Modifier.fillMaxWidth())
+            // Las imágenes también se leen, con OCR local (#47).
+            when {
+                state.isReading -> {
+                    val reading = stringResource(R.string.import_reading)
+                    CircularProgressIndicator(Modifier.semantics { contentDescription = reading })
                 }
-            } else {
-                // Las imágenes (OCR, #47) llegan con su adaptador; no se finge que ya existe.
-                Text(stringResource(R.string.import_kind_pending), style = MaterialTheme.typography.bodySmall)
+                state.reading == null -> SecondaryButton(stringResource(R.string.import_read), onRead, Modifier.fillMaxWidth())
             }
         }
     }
@@ -191,24 +187,36 @@ private fun ReadingResult(result: TextExtraction, interpretation: ExtractionResu
                 Text(stringResource(R.string.import_read_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 val useful = text.pages.count { it.useful }
                 Text(pluralStringResource(R.plurals.import_read_pages, text.pageCount, text.pageCount, useful), style = MaterialTheme.typography.bodyMedium)
+                // Poco texto y nada reconocido: el contenido probablemente es una imagen (#47).
+                val onlyHeadings = text.hasOnlySparseText && interpretation?.curriculum?.allSubjects?.isEmpty() == true
                 when {
                     text.looksScanned -> Text("⚠ ${stringResource(R.string.import_read_scanned)}", style = MaterialTheme.typography.bodyMedium)
+                    onlyHeadings -> Text("⚠ ${stringResource(R.string.import_read_only_headings)}", style = MaterialTheme.typography.bodyMedium)
                     text.pagesNeedingOcr.isNotEmpty() -> Text(
                         "⚠ ${stringResource(R.string.import_read_some_without_text, text.pagesNeedingOcr.joinToString(", "))}",
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                }
+                if (text.ocrPages.isNotEmpty()) {
+                    Text(pluralStringResource(R.plurals.import_read_ocr, text.ocrPages.size, text.ocrPages.size), style = MaterialTheme.typography.bodyMedium)
+                }
+                if (text.lowQualityPages.isNotEmpty()) {
+                    Text("⚠ ${stringResource(R.string.import_read_ocr_low_quality, text.lowQualityPages.joinToString(", "))}", style = MaterialTheme.typography.bodyMedium)
                 }
                 if (text.truncated) Text("⚠ ${stringResource(R.string.import_read_truncated)}", style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.import_next_step_pending), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
-    if (result is TextExtraction.Success && interpretation != null) InterpretationSummary(interpretation)
+    if (result is TextExtraction.Success && interpretation != null) InterpretationSummary(interpretation, result.text.hasOnlySparseText)
 }
 
-/** Lo que se reconoció como pensum (#49): solo un resumen; la revisión y la confirmación son #50. */
+/**
+ * Lo que se reconoció como pensum (#49): solo un resumen; la revisión y la confirmación son #50.
+ * [sparseText]: el documento solo tiene títulos, así que si no se reconoció nada se explica por la imagen.
+ */
 @Composable
-private fun InterpretationSummary(result: ExtractionResult) {
+private fun InterpretationSummary(result: ExtractionResult, sparseText: Boolean) {
     val spacing = UniFlowTheme.spacing
     val curriculum = result.curriculum
     val subjects = curriculum.allSubjects
@@ -216,7 +224,8 @@ private fun InterpretationSummary(result: ExtractionResult) {
         Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             Text(stringResource(R.string.import_interpretation_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             if (subjects.isEmpty()) {
-                Text(stringResource(R.string.import_interpretation_nothing), style = MaterialTheme.typography.bodyMedium)
+                val nothing = if (sparseText) R.string.import_interpretation_nothing_image else R.string.import_interpretation_nothing
+                Text(stringResource(nothing), style = MaterialTheme.typography.bodyMedium)
                 return@Column
             }
             curriculum.name.value?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
@@ -273,6 +282,7 @@ private fun readErrorMessage(code: ImportErrorCode): Int = when (code) {
     ImportErrorCode.FILE_NOT_ACCESSIBLE -> R.string.import_error_not_accessible
     ImportErrorCode.OUT_OF_MEMORY -> R.string.import_error_memory
     ImportErrorCode.UNSUPPORTED_FORMAT -> R.string.import_error_unknown_format
+    ImportErrorCode.OCR_UNAVAILABLE -> R.string.import_error_ocr
     else -> R.string.import_error_corrupt
 }
 

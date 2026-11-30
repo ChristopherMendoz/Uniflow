@@ -9,8 +9,18 @@ import javax.inject.Inject
  * interpretación del pensum (#49). Una página sin texto útil necesita OCR (#47).
  */
 
-/** [number] desde 1. [useful]: tiene texto legible, no solo espacios o restos. */
-data class PageText(val number: Int, val text: String, val useful: Boolean)
+/**
+ * [number] desde 1. [useful]: tiene texto legible, no solo espacios o restos.
+ * [fromOcr]: el texto se reconoció en una imagen (#47). [lowQuality]: OCR poco fiable; lo que salga
+ * de esta página se marca para revisar.
+ */
+data class PageText(
+    val number: Int,
+    val text: String,
+    val useful: Boolean,
+    val fromOcr: Boolean = false,
+    val lowQuality: Boolean = false,
+)
 
 /**
  * @property pageCount páginas del documento.
@@ -22,6 +32,17 @@ data class DocumentText(val pageCount: Int, val pages: List<PageText>, val trunc
 
     /** Ninguna página tiene texto: probablemente es un documento escaneado. */
     val looksScanned: Boolean get() = !hasUsefulText
+
+    /**
+     * Hay texto, pero tan poco que solo pueden ser títulos o encabezados: el contenido
+     * probablemente es una imagen dentro del documento (p. ej. un PDF diseñado en Canva), que
+     * necesita OCR (#47). PDFium no informa qué imágenes tiene una página, así que se infiere
+     * del texto.
+     */
+    val hasOnlySparseText: Boolean get() = hasUsefulText && pages.filter { it.useful }.all { TextQuality.isSparse(it.text) }
+
+    val ocrPages: List<Int> get() = pages.filter { it.fromOcr }.map { it.number }
+    val lowQualityPages: List<Int> get() = pages.filter { it.lowQuality }.map { it.number }
 }
 
 sealed interface TextExtraction {
@@ -38,6 +59,14 @@ object TextQuality {
         val letters = text.count { it.isLetter() }
         return letters >= MIN_LETTERS && letters * 2 >= visible
     }
+
+    /**
+     * Menos letras de las que ocupa un pensum mínimo: solo da para títulos, leyendas o encabezados.
+     * Solo se usa para explicar por qué no se reconoció nada, nunca para descartar texto.
+     */
+    const val SPARSE_MAX_LETTERS = 600
+
+    fun isSparse(text: String): Boolean = text.count { it.isLetter() } < SPARSE_MAX_LETTERS
 
     /**
      * Une saltos de línea de Windows y quita espacios finales, sin tocar el contenido. Los
@@ -80,14 +109,23 @@ fun interface DocxTextExtractor {
     suspend fun extract(uri: String): TextExtraction
 }
 
-/** Lee el texto del documento validado (#45): PDF (#46) y DOCX (#48). El OCR de imágenes llega en #47. */
+/** Reconoce el texto de una foto o imagen (JPEG, PNG, WebP) con OCR local (#47): una sola página. */
+fun interface ImageTextExtractor {
+    suspend fun extract(uri: String): TextExtraction
+}
+
+/**
+ * Lee el texto del documento validado (#45): PDF (#46, con OCR de las páginas que lo necesitan),
+ * DOCX (#48) e imágenes (#47).
+ */
 class ReadDocumentTextUseCase @Inject constructor(
     private val pdf: PdfTextExtractor,
     private val docx: DocxTextExtractor,
+    private val image: ImageTextExtractor,
 ) {
     suspend operator fun invoke(kind: DocumentKind, uri: String): TextExtraction = when (kind) {
         DocumentKind.PDF -> pdf.extract(uri)
         DocumentKind.DOCX -> docx.extract(uri)
-        DocumentKind.IMAGE -> TextExtraction.Failure(ImportErrorCode.UNSUPPORTED_FORMAT)
+        DocumentKind.IMAGE -> image.extract(uri)
     }
 }
