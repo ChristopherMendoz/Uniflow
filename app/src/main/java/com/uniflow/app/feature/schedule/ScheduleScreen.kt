@@ -2,6 +2,7 @@ package com.uniflow.app.feature.schedule
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -391,7 +392,12 @@ private fun DayChip(
     content: @Composable ColumnScope.(Color) -> Unit,
 ) {
     val shape = MaterialTheme.shapes.medium
-    val background = if (selected) Modifier.actionGradient(shape) else Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    // Sin seleccionar, con borde: en el tema claro el fondo es casi igual al de la pantalla (#57).
+    val background = if (selected) {
+        Modifier.actionGradient(shape)
+    } else {
+        Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+    }
     val color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
     Column(
         modifier = modifier
@@ -432,8 +438,7 @@ private fun TimelineRow(entry: ScheduleEntry, all: Map<String, ScheduleEntry>, i
             formatMinute(entry.block.startMinute),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            softWrap = false,
+            // Con fuente grande se parte en dos líneas en vez de recortarse (#57).
             modifier = Modifier.width(64.dp).padding(top = spacing.sm).clearAndSetSemantics { },
         )
         BlockCard(entry, all, isNow, isNext, onClick, Modifier.weight(1f))
