@@ -224,13 +224,38 @@ Procedimiento:
 
 1. Subir `versionCode` y `versionName` en `app/build.gradle.kts` con un PR y fusionarlo.
 2. Comprobar que existe `catalog-local/assets/catalog/catalog_manifest.json`. Si falta, restaurarla desde la copia del mantenedor, guardada fuera del repositorio.
-3. Compilar el APK desde `main` en la máquina que tiene `catalog-local/`.
-4. Verificar el APK antes de publicarlo:
+3. Comprobar que la llave de firma está configurada (ver «Firma» más abajo).
+4. Compilar desde `main`, en la máquina que tiene `catalog-local/` y la llave, el APK **release** firmado y reducido con R8: `./gradlew assembleRelease`. El resultado queda en `app/build/outputs/apk/release/app-release.apk`. **No se publica el APK `debug`**: es más lento, ocupa más y expone actividades de herramientas (ARCHITECTURE §11.1 y §12.1).
+5. Verificar el APK antes de publicarlo:
    - que contiene `assets/catalog/` con los archivos del manifiesto local (`unzip -l`);
    - que no contiene nada más de `catalog-local/`;
-   - que la versión es la nueva (`aapt2 dump badging`).
-5. Crear el tag anotado `vX.Y.Z[-pre]` sobre ese commit y la release con el APK y su SHA-256.
-6. Si cambió el catálogo, subir su `catalogVersion` y actualizar la copia del mantenedor.
+   - que la versión es la nueva (`aapt2 dump badging`);
+   - que está firmado con la llave de UniFlow: `apksigner verify --print-certs` muestra `CN=ChristopherMendoz, O=UniFlow` y la huella SHA-256 `a76f18db…f066`;
+   - instalarlo en un teléfono y recorrer las pantallas principales.
+6. Renombrarlo `uniflow-X.Y.Z[-pre].apk`. Crear el tag anotado `vX.Y.Z[-pre]` sobre ese commit y la release con el APK y su SHA-256.
+7. Si cambió el catálogo, subir su `catalogVersion` y actualizar la copia del mantenedor.
+
+**Firma (#62).** La llave y sus contraseñas nunca van en el repositorio:
+- **La llave:** `uniflow-release.jks` (PKCS12, alias `uniflow`) vive en la máquina del mantenedor, con una copia de seguridad fuera de ella.
+- **Las contraseñas:** van en `~/.gradle/gradle.properties`, el de Gradle del usuario, no el del proyecto:
+
+  ```properties
+  uniflow.release.storeFile=/ruta/a/uniflow-release.jks
+  uniflow.release.storePassword=…
+  uniflow.release.keyAlias=uniflow
+  uniflow.release.keyPassword=…
+  ```
+
+- **Sin esas propiedades** (en la CI o en un clon), `assembleRelease` genera un APK **sin firmar**, que no se publica.
+- **Si se pierde la llave,** no se pueden publicar actualizaciones de la misma app.
+
+**Cambio de firma desde las alfa.** Hasta `0.1.0-alpha.2` se publicaron APK `debug`, firmados con una llave de depuración. Android no actualiza una app firmada con otra llave. En las notas de la primera release firmada hay que indicar los pasos:
+1. Exportar un respaldo en Ajustes.
+2. Desinstalar la versión anterior.
+3. Instalar la nueva.
+4. Restaurar el respaldo.
+
+Canal de publicación: **solo GitHub Releases** (decisión de #62). El `applicationId` definitivo es `com.uniflow.app`.
 
 ## 9. Instrucciones para Claude Code
 

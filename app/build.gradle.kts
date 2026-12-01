@@ -44,9 +44,26 @@ android {
         }
     }
 
+    // Firma de las releases (#62): la llave y sus contraseñas viven fuera del repositorio, en
+    // ~/.gradle/gradle.properties (GITHUB_WORKFLOW §8.1). Sin ellas (CI, un clon), la release sale
+    // sin firmar y no se publica.
+    val releaseStoreFile = providers.gradleProperty("uniflow.release.storeFile").orNull
+    val releaseSigning = releaseStoreFile?.let { path ->
+        signingConfigs.create("release") {
+            storeFile = file(path)
+            storePassword = providers.gradleProperty("uniflow.release.storePassword").get()
+            keyAlias = providers.gradleProperty("uniflow.release.keyAlias").get()
+            keyPassword = providers.gradleProperty("uniflow.release.keyPassword").get()
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            signingConfig = releaseSigning
+            // R8 reduce y optimiza el código (#62); las librerías traen sus reglas y las propias
+            // están en proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

@@ -20,6 +20,9 @@ Este directorio contiene la fuente de referencia del producto y de sus decisione
 | `IMPORT_PIPELINE.md` | Importación de PDF/DOCX/imágenes, OCR, extracción y revisión |
 | `CATALOG_AND_BACKUP.md` | Catálogo offline/actualizable, contribuciones, exportación y restauración |
 | `AI_DEVELOPMENT_RULES.md` | Reglas obligatorias para Claude Code y otros agentes de programación |
+| `USER_GUIDE.md` | Guía de usuario: instalar, usar las funciones esenciales, respaldos y privacidad |
+
+La guía de desarrollo (requisitos, comandos, estructura del código y publicación) está en el [`README`](../README.md) de la raíz.
 
 ## Orden de lectura recomendado
 
