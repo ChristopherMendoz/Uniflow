@@ -359,6 +359,13 @@ Los adornos se ocultan a TalkBack, y ningún estado se comunica solo con color.
   - línea de tiempo con la hora de inicio a la izquierda y cada bloque como tarjeta con barra lateral e icono del color de su asignatura (azul, violeta, verde o ámbar, estable por asignatura), aula con icono y estado **En curso** o **Próxima** (solo en el período en curso);
   - tarjeta **«Próxima clase»** con «Ver detalle»;
   - botón flotante + redondo.
+- **Tareas y exámenes** (#133):
+  - cabecera con icono, título y «Organiza tus actividades académicas»;
+  - pestañas Tareas / Exámenes en forma de píldora, con la elegida en el degradado de acción;
+  - fichas de resumen con icono de color: en tareas Total, Pendientes, Completadas y Vencidas; en exámenes Total, Próximos y Pasados;
+  - tarjeta **«Próximo examen»** con la cuenta atrás (Hoy, Mañana, En N días);
+  - tarjetas con barra lateral e icono de color (tareas: prioridad alta violeta, media azul, baja verde, vencida rojo, completada apagada; exámenes: violeta, pasados apagados), píldora de prioridad o «Vencida», fecha con icono y casilla para completar a la derecha;
+  - botón flotante + redondo.
 - El resto de pantallas usa la paleta, la tipografía, las formas y los botones nuevos con su disposición anterior.
 
 **Icono de la app:** birrete sobre azul noche (icono adaptable, con versión monocroma para los iconos temáticos). La pantalla de inicio del sistema (Android 12+) usa el azul noche.
