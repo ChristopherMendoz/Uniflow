@@ -359,6 +359,23 @@ No se piden permisos de almacenamiento, cámara, ubicación, contactos ni red. L
 - Compilar y ejecutar en dispositivo/emulador cuando se autorice en la tarea concreta.
 - No afirmar que una prueba fue ejecutada si no se ejecutó.
 
+### 12.2 Regresión de datos y funcionamiento offline (#58, 2026-12-01)
+
+**Suite automática** (corre en la JVM con Robolectric: `./gradlew testDebugUnitTest`):
+- `DatabaseMigrationTest`: una prueba por cada `Migration(N, N + 1)` con datos representativos y, además, `cadaVersionAnterior_migraHastaLaActualConservandoElPerfil`, que parte de **cada** versión publicada (1 a la anterior a la actual) y aplica la cadena completa con la validación de esquema de Room. Si se añade una versión sin su migración, falla `migracionesSonConsecutivasHastaLaVersionActual`.
+- `LocalBackupRepositoryTest`: restauración con vuelta atrás, archivos dañados, ajenos o cifrados, y `respaldosDeCadaVersionAnterior_seRestauranYSeMigran`, que empaqueta un respaldo de cada versión anterior y lo restaura.
+- `OfflinePermissionsTest`: la app no declara `INTERNET`, `ACCESS_NETWORK_STATE` ni `ACCESS_WIFI_STATE`. Sin permiso de red, ninguna función puede depender de la conexión.
+
+**Checklist manual offline** (antes de cada release; teléfono en modo avión y con Wi-Fi apagado):
+1. Abrir la app en frío: carga el inicio sin avisos de conexión.
+2. Elegir un pensum del catálogo incluido (o abrir el que ya está) y revisar el plan.
+3. Registrar un intento de una asignatura y ver cambiar el avance.
+4. Abrir «¿Qué puedo cursar?» y Planificación.
+5. Crear un período, un bloque de horario, una tarea y un examen con recordatorio.
+6. Importar un documento (PDF, DOCX o imagen) y llegar a la pantalla de revisión; cancelar.
+7. Exportar un respaldo (con y sin contraseña) y restaurarlo.
+8. Cambiar el tema y abrir Acerca de (los enlaces externos solo abren el navegador cuando hay conexión).
+
 ### 12.1 Rendimiento y memoria (#59, 2026-11-30)
 
 Mediciones en un teléfono de gama media-baja (3,5 GB de RAM, Android 16, arm64), con un programa de 56 asignaturas, historial y el catálogo instalado.
