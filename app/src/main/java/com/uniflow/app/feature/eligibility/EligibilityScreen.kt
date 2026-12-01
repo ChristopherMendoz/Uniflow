@@ -2,7 +2,28 @@ package com.uniflow.app.feature.eligibility
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.annotation.PluralsRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.uniflow.app.core.designsystem.component.IconCircle
+import com.uniflow.app.core.designsystem.component.actionGradient
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,9 +39,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -116,7 +135,16 @@ fun EligibilityContent(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.eligibility_title)) },
+                title = {
+                    Column {
+                        Text(stringResource(R.string.eligibility_title), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(R.string.eligibility_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
@@ -146,16 +174,10 @@ fun EligibilityContent(
                 action = StateAction(stringResource(R.string.action_back), onBack),
                 modifier = contentModifier,
             )
-            is EligibilityUiState.Content -> Column(contentModifier) {
-                PrimaryScrollableTabRow(selectedTabIndex = ELIGIBILITY_FILTERS.indexOf(state.filter), edgePadding = UniFlowTheme.spacing.md) {
-                    ELIGIBILITY_FILTERS.forEach { filter ->
-                        Tab(
-                            selected = state.filter == filter,
-                            onClick = { onFilterChange(filter) },
-                            text = { Text(stringResource(filter.tabRes, state.counts[filter] ?: 0)) },
-                        )
-                    }
-                }
+            is EligibilityUiState.Content -> Column(contentModifier, horizontalAlignment = Alignment.CenterHorizontally) {
+                val spacing = UniFlowTheme.spacing
+                SummaryCard(state, Modifier.padding(horizontal = spacing.md, vertical = spacing.xs).widthIn(max = spacing.maxContentWidth).fillMaxWidth())
+                FilterPills(state, onFilterChange)
                 if (state.rows.isEmpty()) {
                     EmptyState(
                         title = stringResource(
@@ -176,26 +198,139 @@ fun EligibilityContent(
     }
 }
 
+/** Disponibles y bloqueadas, de un vistazo. */
+@Composable
+private fun SummaryCard(state: EligibilityUiState.Content, modifier: Modifier) {
+    val spacing = UniFlowTheme.spacing
+    Card(modifier, shape = MaterialTheme.shapes.large) {
+        Row(Modifier.padding(spacing.md).height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+            SummaryStat(
+                count = state.counts[Eligibility.AVAILABLE] ?: 0,
+                label = R.plurals.eligibility_summary_available,
+                icon = R.drawable.ic_lock_open,
+                color = Eligibility.AVAILABLE.accent(),
+                modifier = Modifier.weight(1f),
+            )
+            VerticalDivider(Modifier.padding(horizontal = spacing.sm))
+            SummaryStat(
+                count = state.counts[Eligibility.BLOCKED] ?: 0,
+                label = R.plurals.eligibility_summary_blocked,
+                icon = R.drawable.ic_lock,
+                color = Eligibility.BLOCKED.accent(),
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SummaryStat(count: Int, @PluralsRes label: Int, @DrawableRes icon: Int, color: Color, modifier: Modifier) {
+    val text = pluralStringResource(label, count)
+    val description = stringResource(R.string.eligibility_summary_description, count, text)
+    Row(
+        modifier.clearAndSetSemantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(UniFlowTheme.spacing.sm),
+    ) {
+        IconCircle(icon, containerColor = color.copy(alpha = 0.2f), contentColor = color, size = 40.dp)
+        Column {
+            Text(count.toString(), style = MaterialTheme.typography.headlineSmall, color = color)
+            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Filtros en forma de píldora, con su contador; el elegido con el degradado de acción. */
+@Composable
+private fun FilterPills(state: EligibilityUiState.Content, onFilterChange: (Eligibility) -> Unit) {
+    val spacing = UniFlowTheme.spacing
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = spacing.md, vertical = spacing.xs)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        ELIGIBILITY_FILTERS.forEach { filter ->
+            val selected = state.filter == filter
+            val shape = CircleShape
+            val color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+            Row(
+                Modifier
+                    .heightIn(min = spacing.minTouchTarget)
+                    .then(
+                        if (selected) {
+                            Modifier.actionGradient(shape)
+                        } else {
+                            Modifier.clip(shape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                        },
+                    )
+                    .selectable(selected = selected, onClick = { onFilterChange(filter) }, role = Role.Tab)
+                    .padding(horizontal = spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                Icon(painterResource(filter.iconRes), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+                Text(stringResource(filter.tabRes, state.counts[filter] ?: 0), style = MaterialTheme.typography.labelLarge, color = color)
+            }
+        }
+    }
+}
+
 @Composable
 private fun EligibilityList(state: EligibilityUiState.Content, onOpenSubject: (String) -> Unit) {
     val spacing = UniFlowTheme.spacing
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(spacing.md),
+        contentPadding = PaddingValues(start = spacing.md, end = spacing.md, top = spacing.xs, bottom = spacing.xl),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        item {
-            Text(
-                stringResource(R.string.eligibility_criterion),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth(),
-            )
-        }
         items(state.rows, key = { it.curriculumSubjectId }) { row ->
             EligibilityCard(row, { onOpenSubject(row.curriculumSubjectId) }, Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth())
         }
+        item {
+            Row(
+                Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth().padding(top = spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Text(
+                    stringResource(R.string.eligibility_criterion),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** Color de acento de cada estado en esta pantalla: disponible verde, bloqueada violeta, en curso azul, aprobada apagada. */
+@Composable
+private fun Eligibility.accent(): Color = when (this) {
+    Eligibility.AVAILABLE -> UniFlowTheme.semantic.success
+    Eligibility.BLOCKED -> MaterialTheme.colorScheme.tertiary
+    Eligibility.IN_PROGRESS -> MaterialTheme.colorScheme.primary
+    Eligibility.APPROVED -> MaterialTheme.colorScheme.outline
+}
+
+/** Píldora con icono y texto del estado; TalkBack la lee como un solo texto. */
+@Composable
+private fun EligibilityPill(eligibility: Eligibility) {
+    val label = stringResource(eligibility.labelRes)
+    val accent = eligibility.accent()
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(accent.copy(alpha = 0.2f))
+            .padding(horizontal = UniFlowTheme.spacing.sm, vertical = UniFlowTheme.spacing.xxs)
+            .clearAndSetSemantics { contentDescription = label },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(UniFlowTheme.spacing.xxs),
+    ) {
+        Icon(painterResource(eligibility.iconRes), contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -203,49 +338,71 @@ private fun EligibilityList(state: EligibilityUiState.Content, onOpenSubject: (S
 private fun EligibilityCard(row: EligibilityRowUi, onClick: () -> Unit, modifier: Modifier) {
     val spacing = UniFlowTheme.spacing
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    Card(onClick = onClick, modifier = modifier) {
-        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-            Text(row.name, style = MaterialTheme.typography.titleSmall)
-            Text(
-                listOfNotNull(row.code, row.periodName ?: stringResource(R.string.plan_unplaced_section)).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = secondary,
-            )
-            if (row.transferred) TransferredLabel() else EligibilityLabel(row.eligibility)
-            if (row.offeredTerm != null && row.periodType != null &&
-                (row.eligibility == Eligibility.AVAILABLE || row.eligibility == Eligibility.BLOCKED)
-            ) {
-                Text(
-                    stringResource(R.string.eligibility_offered_in, termOfYearLabel(row.periodType, row.offeredTerm)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = secondary,
-                )
-            }
+    val accent = row.eligibility.accent()
+    Card(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large) {
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            Box(Modifier.width(5.dp).fillMaxHeight().background(accent))
+            Row(Modifier.weight(1f).padding(spacing.sm), horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                IconCircle(R.drawable.ic_menu_book, containerColor = accent.copy(alpha = 0.2f), contentColor = accent, size = 40.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        Text(row.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        if (row.transferred) TransferredLabel() else EligibilityPill(row.eligibility)
+                    }
+                    Text(
+                        listOfNotNull(row.code, row.periodName ?: stringResource(R.string.plan_unplaced_section)).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = secondary,
+                    )
+                    if (row.offeredTerm != null && row.periodType != null &&
+                        (row.eligibility == Eligibility.AVAILABLE || row.eligibility == Eligibility.BLOCKED)
+                    ) {
+                        Text(
+                            stringResource(R.string.eligibility_offered_in, termOfYearLabel(row.periodType, row.offeredTerm)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = secondary,
+                        )
+                    }
 
-            // Repetirla: la reprobada o retirada queda disponible o bloqueada, pero se indica su último resultado.
-            row.ownStatus?.takeIf { row.eligibility == Eligibility.AVAILABLE || row.eligibility == Eligibility.BLOCKED }?.let { last ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    Text(stringResource(R.string.eligibility_last_result), style = MaterialTheme.typography.bodySmall, color = secondary)
-                    AttemptStatusLabel(last, style = MaterialTheme.typography.bodySmall)
+                    // Repetirla: la reprobada o retirada queda disponible o bloqueada, pero se indica su último resultado.
+                    row.ownStatus?.takeIf { row.eligibility == Eligibility.AVAILABLE || row.eligibility == Eligibility.BLOCKED }?.let { last ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                            Text(stringResource(R.string.eligibility_last_result), style = MaterialTheme.typography.bodySmall, color = secondary)
+                            AttemptStatusLabel(last, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    if (row.viaEquivalence) {
+                        Text(
+                            stringResource(if (row.eligibility == Eligibility.APPROVED) R.string.eligibility_approved_by_equivalence else R.string.eligibility_met_by_equivalence),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = secondary,
+                        )
+                    }
+                    if (row.togetherWith.isNotEmpty()) {
+                        Text(stringResource(R.string.eligibility_together, row.togetherWith.joinToString(", ")), style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (row.missing.isNotEmpty()) {
+                        // Lo que falta, en un recuadro del color de la tarjeta.
+                        Row(
+                            Modifier
+                                .padding(top = spacing.xxs)
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.medium)
+                                .background(accent.copy(alpha = 0.12f))
+                                .padding(spacing.sm),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                        ) {
+                            Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                                Text(
+                                    stringResource(if (row.alternativeCount > 1) R.string.eligibility_missing_closest else R.string.eligibility_missing),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                                row.missing.forEach { Text("• ${missingText(it)}", style = MaterialTheme.typography.bodyMedium) }
+                            }
+                        }
+                    }
                 }
-            }
-            if (row.viaEquivalence) {
-                Text(
-                    stringResource(if (row.eligibility == Eligibility.APPROVED) R.string.eligibility_approved_by_equivalence else R.string.eligibility_met_by_equivalence),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = secondary,
-                )
-            }
-            if (row.togetherWith.isNotEmpty()) {
-                Text(stringResource(R.string.eligibility_together, row.togetherWith.joinToString(", ")), style = MaterialTheme.typography.bodySmall)
-            }
-            if (row.missing.isNotEmpty()) {
-                Text(
-                    stringResource(if (row.alternativeCount > 1) R.string.eligibility_missing_closest else R.string.eligibility_missing),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(top = spacing.xxs),
-                )
-                row.missing.forEach { Text("• ${missingText(it)}", style = MaterialTheme.typography.bodyMedium) }
             }
         }
     }
