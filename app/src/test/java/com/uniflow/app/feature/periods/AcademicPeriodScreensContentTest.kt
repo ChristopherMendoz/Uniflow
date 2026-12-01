@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -70,11 +72,13 @@ class AcademicPeriodScreensContentTest {
         )
         showList(PeriodListUiState.Content("prog", periods.toSections()), events)
 
-        composeRule.onNodeWithText(string(R.string.periods_section_in_progress)).assertIsDisplayed()
-        composeRule.onNodeWithText(string(R.string.periods_section_planned)).assertIsDisplayed()
+        // El período en curso se destaca arriba y también aparece en el historial (#133).
+        composeRule.onNodeWithText(string(R.string.periods_current)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.periods_history)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.period_status_planned)).assertExists()
         composeRule.onNodeWithText(string(R.string.periods_action_close)).performClick()
         composeRule.onNodeWithText(string(R.string.periods_action_start)).performScrollTo().performClick()
-        composeRule.onNodeWithText("2026 – I").performClick()
+        composeRule.onAllNodesWithText("2026 – I").onFirst().performClick()
         composeRule.onNodeWithText(string(R.string.periods_add)).performClick()
 
         assertEquals(listOf("quick:a", "quick:b", "open:prog/a", "add:prog"), events)

@@ -33,8 +33,18 @@ sealed interface PeriodListUiState {
     data object Error : PeriodListUiState
     data object NoActiveProgram : PeriodListUiState
 
-    /** [sections] solo incluye estados con períodos; vacía si el programa no tiene ninguno. */
-    data class Content(val programId: String, val sections: List<PeriodSectionUi>) : PeriodListUiState
+    /**
+     * [sections] solo incluye estados con períodos; vacía si el programa no tiene ninguno.
+     * [periods] son todos, en orden cronológico, para el historial (#133).
+     */
+    data class Content(
+        val programId: String,
+        val sections: List<PeriodSectionUi>,
+        val periods: List<AcademicPeriod> = sections.flatMap { it.periods },
+    ) : PeriodListUiState {
+        /** El período destacado: el primero en curso. */
+        val current: AcademicPeriod? get() = periods.firstOrNull { it.status == AcademicPeriodStatus.IN_PROGRESS }
+    }
 }
 
 /** Estado de las acciones rápidas de la lista. */
@@ -63,7 +73,7 @@ class AcademicPeriodListViewModel @Inject constructor(
             .map { state ->
                 when (state) {
                     AcademicPeriodsState.NoActiveProgram -> PeriodListUiState.NoActiveProgram
-                    is AcademicPeriodsState.Ready -> PeriodListUiState.Content(state.program.id, state.periods.toSections())
+                    is AcademicPeriodsState.Ready -> PeriodListUiState.Content(state.program.id, state.periods.toSections(), state.periods)
                 }
             }
             .onStart { emit(PeriodListUiState.Loading) }
