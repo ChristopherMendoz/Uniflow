@@ -31,6 +31,17 @@ android {
         versionName = "0.1.0-alpha.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Solo arquitecturas de teléfonos (#59): las librerías nativas (OCR de ML Kit y PDFium) para
+        // x86 y x86_64 sumaban ~33 MB y solo sirven en emuladores de PC. Para un emulador x86 sin
+        // traducción ARM: ./gradlew assembleDebug -Puniflow.allAbis
+        ndk {
+            abiFilters += if (providers.gradleProperty("uniflow.allAbis").isPresent) {
+                listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+            } else {
+                listOf("arm64-v8a", "armeabi-v7a")
+            }
+        }
     }
 
     buildTypes {

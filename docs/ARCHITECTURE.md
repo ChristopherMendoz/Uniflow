@@ -358,3 +358,33 @@ No se piden permisos de almacenamiento, cámara, ubicación, contactos ni red. L
 - Pruebas manuales offline.
 - Compilar y ejecutar en dispositivo/emulador cuando se autorice en la tarea concreta.
 - No afirmar que una prueba fue ejecutada si no se ejecutó.
+
+### 12.1 Rendimiento y memoria (#59, 2026-11-30)
+
+Mediciones en un teléfono de gama media-baja (3,5 GB de RAM, Android 16, arm64), con un programa de 56 asignaturas, historial y el catálogo instalado.
+
+**Método:**
+- Arranque en frío: `adb shell am force-stop` y luego `adb shell am start -W`, cinco veces; se toma `TotalTime`.
+- Memoria: `dumpsys meminfo` en la pantalla de inicio.
+- Se mide reproducible por línea de comandos, sin herramientas nuevas.
+
+| Variante | Arranque en frío (ms) | Mediana | PSS total |
+|---|---|---|---|
+| `debug` (como las alfa publicadas) | 3378 · 3039 · 2704 · 2528 · 3615 | ~3040 | 123 MB |
+| `release` (sin R8) | 2249 · 2174 · 2258 · 1819 · 1868 | ~2170 | 84 MB |
+| `release` con perfiles compilados (`cmd package compile -m speed-profile`) | 1809 · 1210 · 1149 · 1107 · 908 | ~1150 | — |
+
+**Tamaño del APK:**
+- Antes: 83,5 MB (`debug`).
+- Ahora: **49,5 MB** (`debug`) y 43,3 MB (`release`).
+- Las librerías nativas (OCR de ML Kit y PDFium) se incluyen solo para `arm64-v8a` y `armeabi-v7a`. Las de x86 y x86_64 ocupaban ~33 MB y solo sirven en emuladores de PC. Para uno de ellos: `./gradlew assembleDebug -Puniflow.allAbis`.
+
+**Revisado:**
+- **Nada de base de datos en el hilo principal.** Room no tiene `allowMainThreadQueries`, así que un acceso así fallaría de inmediato. El arranque solo hace en segundo plano la instalación del catálogo y la sincronización de recordatorios.
+- **El catálogo no se vuelve a procesar en cada arranque.** Con la versión ya instalada, solo se lee el manifiesto (123 bytes).
+- **Índices.** Todas las columnas que filtran las consultas de los DAO tienen índice o son la primera de uno compuesto, salvo `curriculum_version.version_label`, que va junto a `curriculum_id` (indexado) en una tabla pequeña. No hacen falta índices ni migraciones.
+
+**Conclusiones y siguientes pasos (#62):**
+- **Publicar `release` firmadas.** La mayor mejora es dejar de publicar el APK `debug`: arranca un 30 % más rápido y usa un tercio menos de memoria.
+- **Baseline Profiles.** Las librerías (Compose, etc.) ya traen sus perfiles, y `profileinstaller`, ya incluido, hace que Android los aplique en segundo plano. Compilados, el arranque baja a ~1,15 s. Un perfil propio de la app exige un módulo de macrobenchmark; se deja para cuando la CI (#7) pueda generarlo.
+- **R8 (`isMinifyEnabled`).** Reduciría el código (~20 MB de dex en `debug`), pero requiere revisar reglas de Room, Hilt y serialización y probar la release completa. Va con #62.
