@@ -50,6 +50,15 @@ class ReminderNotifier @Inject constructor(
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            // En la pantalla bloqueada no se muestra el título de la tarea o el examen (#60).
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                NotificationCompat.Builder(context, CHANNEL_ID)
+                    .setSmallIcon(R.drawable.ic_schedule)
+                    .setContentTitle(context.getString(R.string.reminder_notification_public))
+                    .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                    .build(),
+            )
             .build()
         @Suppress("MissingPermission") // Comprobado en canNotify().
         NotificationManagerCompat.from(context).notify(target.notificationId(), notification)

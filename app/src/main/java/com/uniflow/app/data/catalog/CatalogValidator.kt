@@ -16,7 +16,7 @@ import com.uniflow.app.domain.usecase.curriculum.RequirementError
 import com.uniflow.app.domain.usecase.curriculum.RequirementValidator
 import java.time.LocalDate
 
-/** Problema encontrado en el catálogo; [path] indica dónde (p. ej. "curricula[ni-uni-sist].versions[2015]"). */
+/** Problema encontrado en el catálogo; [path] indica dónde (p. ej. "curricula[xx-univ-prog].versions[2020]"). */
 data class CatalogIssue(val path: String, val message: String)
 
 /** Catálogo completo (todos los archivos del manifiesto) listo para validar e importar. */

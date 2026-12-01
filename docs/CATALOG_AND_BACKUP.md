@@ -64,7 +64,7 @@ La fuente ejecutable es `data/catalog/CatalogFormat.kt`; la validación está en
 - Ver un ejemplo completo en las pruebas (`CatalogFixtures`).
 
 **Reglas:**
-- **IDs:** estables y únicos en todo el catálogo (p. ej. `ni-uni-sist-2015`). Una asignatura con el mismo `id` en varias versiones es la misma asignatura y debe conservar su nombre. Dentro de una versión, la asignatura se identifica como `<versión>/<asignatura>`.
+- **IDs:** estables y únicos en todo el catálogo (p. ej. `xx-univ-prog-2020`). Una asignatura con el mismo `id` en varias versiones es la misma asignatura y debe conservar su nombre. Dentro de una versión, la asignatura se identifica como `<versión>/<asignatura>`.
 - **Solo datos verificados:** universidades, carreras y pensums deben tener `sourceStatus: "verified"` y una fuente (`source`: `title`, `url?`, `retrievedAt`). Lo que no esté verificado no se publica en el catálogo incluido.
 - **Validación completa antes de escribir:**
   - versión de esquema soportada;

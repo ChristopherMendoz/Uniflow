@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
  *
  * `assets/catalog/catalog_manifest.json` describe la versión del catálogo y la lista de archivos.
  * Cada archivo contiene cualquier combinación de países, universidades, facultades, carreras y
- * pensums. Los IDs son estables y globales en el catálogo (p. ej. "ni", "ni-uni", "ni-uni-sist-2015").
+ * pensums. Los IDs son estables y globales en el catálogo (p. ej. "xx", "xx-univ", "xx-univ-prog-2020").
  * Las claves de estado y tipo son las mismas que se guardan en la base (passed, semester, verified…).
  */
 

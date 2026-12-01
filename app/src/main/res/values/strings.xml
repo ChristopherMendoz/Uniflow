@@ -850,6 +850,7 @@
     <string name="reminder_channel_description">Avisos de tareas, entregas y exámenes</string>
     <string name="reminder_notification_task">Entrega: %1$s</string>
     <string name="reminder_notification_exam">Examen: %1$s</string>
+    <string name="reminder_notification_public">Tienes un recordatorio de UniFlow</string>
 
     <!-- Panel principal (#42) -->
     <string name="home_see_all">Ver todo</string>
