@@ -7,9 +7,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import com.uniflow.app.core.designsystem.adaptive.currentWindowWidthClass
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
@@ -41,7 +52,7 @@ enum class TopLevelDestination(val route: Any, val routeClass: KClass<*>, @Drawa
 
 @Composable
 fun UniFlowBottomBar(current: NavDestination?, onSelect: (TopLevelDestination) -> Unit, modifier: Modifier = Modifier) {
-    NavigationBar(modifier = modifier) {
+    NavigationBar(modifier = modifier.testTag(BOTTOM_BAR_TAG)) {
         TopLevelDestination.entries.forEach { destination ->
             NavigationBarItem(
                 selected = destination.isSelected(current),
@@ -59,6 +70,33 @@ fun UniFlowBottomBar(current: NavDestination?, onSelect: (TopLevelDestination) -
 }
 
 /**
+ * Los mismos destinos en un riel lateral (#145): se usa cuando la ventana no es compacta (tabletas,
+ * plegables abiertos y teléfonos en horizontal), donde una barra inferior ancha desperdicia espacio.
+ */
+@Composable
+fun UniFlowNavigationRail(current: NavDestination?, onSelect: (TopLevelDestination) -> Unit, modifier: Modifier = Modifier) {
+    NavigationRail(modifier = modifier.testTag(NAVIGATION_RAIL_TAG), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        // Los destinos se centran en vertical, como pide Material 3 para el riel sin acción principal.
+        Spacer(Modifier.weight(1f))
+        TopLevelDestination.entries.forEach { destination ->
+            NavigationRailItem(
+                selected = destination.isSelected(current),
+                onClick = { onSelect(destination) },
+                icon = { Icon(painterResource(destination.icon), contentDescription = null) },
+                label = { Text(stringResource(destination.label), style = MaterialTheme.typography.labelMedium) },
+                alwaysShowLabel = true,
+                colors = NavigationRailItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                ),
+            )
+        }
+        Spacer(Modifier.weight(1f))
+    }
+}
+
+/**
  * Cambia de pestaña sin apilar pantallas: vuelve sobre Inicio (raíz tras el onboarding) y guarda
  * y restaura el estado de cada pestaña.
  */
@@ -67,5 +105,35 @@ fun NavController.navigateToTopLevel(destination: TopLevelDestination) {
         popUpTo<HomeRoute> { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+const val BOTTOM_BAR_TAG = "navigation_bar"
+const val NAVIGATION_RAIL_TAG = "navigation_rail"
+
+/**
+ * Estructura de la app (#145): barra inferior en ventanas compactas y riel lateral en las medianas
+ * y grandes, solo en los destinos de primer nivel. [content] recibe el modificador que le reserva
+ * el espacio que no ocupa la navegación.
+ */
+@Composable
+fun UniFlowNavigationScaffold(
+    destination: NavDestination?,
+    onSelect: (TopLevelDestination) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (Modifier) -> Unit,
+) {
+    val showNavigation = TopLevelDestination.of(destination) != null
+    val useRail = currentWindowWidthClass().usesNavigationRail
+    Scaffold(
+        modifier = modifier,
+        // Cada pantalla gestiona sus márgenes; aquí solo se reserva la barra inferior.
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = { if (showNavigation && !useRail) UniFlowBottomBar(destination, onSelect) },
+    ) { innerPadding ->
+        Row(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
+            if (showNavigation && useRail) UniFlowNavigationRail(destination, onSelect)
+            content(Modifier.weight(1f))
+        }
     }
 }

@@ -447,6 +447,22 @@ El movimiento debe confirmar una acción, mostrar una transición espacial o ayu
 - Cambiar de pestaña vuelve sobre Inicio y guarda y restaura el estado de cada pestaña.
 - **Más** agrupa Horario, Tareas y exámenes, ¿Qué puedo cursar?, Períodos, Mis programas y Ajustes.
 
+### 10.1 Diseño adaptable (#145, 2026-12-01)
+
+La interfaz se adapta al **ancho de la ventana**, no al tipo de dispositivo, así que también cambia al rotar, plegar o redimensionar en multiventana. `WindowWidthClass` (`core/designsystem/adaptive/`) calcula la clase con los umbrales de Material 3, sin dependencias nuevas.
+
+| Clase | Ancho | Casos típicos | Navegación | Ancho máximo del contenido |
+|---|---|---|---|---|
+| Compacta | < 600 dp | Teléfono en vertical | Barra inferior | 480 dp |
+| Mediana | 600 a 839 dp | Tableta pequeña, plegable abierto, teléfono en horizontal | Riel lateral | 600 dp |
+| Expandida | ≥ 840 dp | Tableta, ventanas grandes | Riel lateral | 720 dp |
+
+- **Navegación:** `UniFlowNavigationScaffold` muestra la barra inferior o el riel solo en los cuatro destinos de primer nivel (Inicio, Pensum, Planificación y Más). Los formularios y detalles ocupan toda la ventana.
+- **Ancho del contenido:** `UniFlowTheme.spacing.maxContentWidth` toma el valor de la tabla. Todas las pantallas que ya limitaban su contenido (listas, formularios y tarjetas) lo siguen: se centran y no estiran líneas ni tarjetas.
+- **Estado:** rotar o redimensionar recrea la actividad. La pila de navegación y el estado guardado de cada pantalla se restauran (`UniFlowNavHostTest`).
+- **Pruebas:** `WindowWidthClassTest` y `AdaptiveNavigationTest` (barra o riel, destinos, selección y ancho del contenido en cada clase, con `@Config(qualifiers)` de Robolectric).
+- **Pendiente:** paneles lista y detalle (por ejemplo, Pensum con el detalle de la asignatura al lado) y columnas en Inicio. Exigen que los detalles puedan mostrarse sin navegar a otra ruta; se dejan para un issue aparte.
+
 ## 11. Accesibilidad
 
 Checklist mínimo por pantalla:
