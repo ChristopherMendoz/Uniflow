@@ -279,6 +279,11 @@
     <!-- Períodos académicos reales (#24) -->
     <string name="home_open_periods">Períodos académicos</string>
     <string name="periods_title">Períodos académicos</string>
+    <string name="periods_subtitle">Los semestres en que cursas</string>
+    <string name="periods_current">Período actual</string>
+    <string name="periods_progress">Progreso del período</string>
+    <string name="periods_progress_value">%1$d %%</string>
+    <string name="periods_history">Historial de períodos</string>
     <string name="periods_add">Añadir período</string>
     <string name="periods_section_in_progress">En curso</string>
     <string name="periods_section_planned">Planificados</string>
