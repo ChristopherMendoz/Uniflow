@@ -125,7 +125,7 @@ class CatalogInstallerTest {
         assertEquals(personal, database.curriculumDao().getCurriculum("xx-up-sis-plan"))
     }
 
-    private val bundled = CatalogAssetSource { path -> File("src/main/assets/catalog", path).readText() }
+    private val bundled = CatalogAssetSource { path -> File("src/catalog-default/catalog", path).readText() }
 
     @Test
     fun elManifiestoIncluidoEnLaApp_esValidoYSeInstala() = runTest {

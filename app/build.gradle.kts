@@ -57,6 +57,12 @@ android {
     // se añaden ahí (JSON de estructura, sin datos personales). La variante release no los incluye.
     sourceSets {
         getByName("debug").assets.directories.add("$projectDir/schemas")
+        // Catálogo de pensums: `catalog-local/` (fuera de git) si existe; si no, el catálogo vacío
+        // del repositorio. Así los pensums incluidos en la app no forman parte del código.
+        // Solo `catalog-local/assets/`: lo demás de esa carpeta (transcripciones, generador) no va en el APK.
+        val localCatalog = rootProject.file("catalog-local/assets")
+        val catalogDir = if (File(localCatalog, "catalog/catalog_manifest.json").exists()) localCatalog.path else "$projectDir/src/catalog-default"
+        getByName("main").assets.directories.add(catalogDir)
     }
 
     testOptions {
