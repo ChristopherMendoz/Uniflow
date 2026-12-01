@@ -166,6 +166,8 @@
     <string name="plan_create_personal">Crear pensum personal</string>
     <string name="plan_create_personal_failed">No se pudo crear el pensum. Inténtalo de nuevo.</string>
     <string name="plan_personal_version_label">Personal</string>
+    <string name="plan_pane_empty_title">Elige una asignatura</string>
+    <string name="plan_pane_empty_message">Toca una asignatura del pensum para ver sus requisitos y su historial aquí.</string>
     <string name="plan_empty_title">Este pensum todavía no tiene asignaturas</string>
     <string name="plan_empty_message">Cuando registres períodos y asignaturas, aparecerán aquí agrupadas por período.</string>
     <string name="plan_version">Versión %1$s</string>

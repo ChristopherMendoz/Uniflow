@@ -50,6 +50,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uniflow.app.R
+import com.uniflow.app.core.designsystem.adaptive.WindowWidthClass
+import com.uniflow.app.core.designsystem.adaptive.currentWindowWidthClass
 import com.uniflow.app.core.designsystem.component.PrimaryButton
 import com.uniflow.app.core.designsystem.component.SecondaryButton
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
@@ -133,9 +135,11 @@ fun HomeContent(state: HomeUiState, actions: HomeActions, modifier: Modifier = M
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             HomeHero(state.displayName, selected, actions)
+            // Ventana expandida (#147): avance y accesos a un lado, próximos eventos al otro.
+            val twoColumns = currentWindowWidthClass() == WindowWidthClass.EXPANDED
             Column(
                 modifier = Modifier
-                    .widthIn(max = spacing.maxContentWidth)
+                    .widthIn(max = if (twoColumns) spacing.maxContentWidth * 2 else spacing.maxContentWidth)
                     .fillMaxWidth()
                     .padding(horizontal = spacing.md, vertical = spacing.lg),
                 verticalArrangement = Arrangement.spacedBy(spacing.lg),
@@ -152,7 +156,17 @@ fun HomeContent(state: HomeUiState, actions: HomeActions, modifier: Modifier = M
                         }
                     }
                     is HomeProgramContent.Loaded -> when (val programState = content.state) {
-                        is ActiveProgramState.Selected -> {
+                        is ActiveProgramState.Selected -> if (twoColumns) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
+                                    state.progress?.let { ProgressCard(it) }
+                                    QuickActions(actions)
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    (state.dashboard as? DashboardState.Ready)?.let { UpcomingEvents(it.dashboard, state, actions) }
+                                }
+                            }
+                        } else {
                             state.progress?.let { ProgressCard(it) }
                             QuickActions(actions)
                             (state.dashboard as? DashboardState.Ready)?.let { UpcomingEvents(it.dashboard, state, actions) }

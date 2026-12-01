@@ -461,7 +461,11 @@ La interfaz se adapta al **ancho de la ventana**, no al tipo de dispositivo, as�
 - **Ancho del contenido:** `UniFlowTheme.spacing.maxContentWidth` toma el valor de la tabla. Todas las pantallas que ya limitaban su contenido (listas, formularios y tarjetas) lo siguen: se centran y no estiran líneas ni tarjetas.
 - **Estado:** rotar o redimensionar recrea la actividad. La pila de navegación y el estado guardado de cada pantalla se restauran (`UniFlowNavHostTest`).
 - **Pruebas:** `WindowWidthClassTest` y `AdaptiveNavigationTest` (barra o riel, destinos, selección y ancho del contenido en cada clase, con `@Config(qualifiers)` de Robolectric).
-- **Pendiente:** paneles lista y detalle (por ejemplo, Pensum con el detalle de la asignatura al lado) y columnas en Inicio. Exigen que los detalles puedan mostrarse sin navegar a otra ruta; se dejan para un issue aparte.
+- **Paneles y columnas (#147), solo en ventanas expandidas:**
+  - **Pensum:** `ListDetailPane` pone la lista a la izquierda (42 %) y el detalle de la asignatura a la derecha. El detalle reutiliza la ruta y el ViewModel de siempre con un `NavHost` anidado (`SubjectDetailPane`); sin selección muestra «Elige una asignatura». Atrás del sistema cierra el detalle y la selección se conserva al rotar. Registrar un intento o una convalidación sigue a pantalla completa.
+  - **Inicio:** avance y accesos rápidos a la izquierda, próximos eventos a la derecha, con un ancho máximo del doble del contenido.
+  - **Pruebas:** `SubjectDetailPaneTest` y `HomeAdaptiveTest`.
+- **Sin paneles aún:** Tareas, Períodos y ¿Qué puedo cursar?; el detalle se abre a pantalla completa.
 
 ## 11. Accesibilidad
 
