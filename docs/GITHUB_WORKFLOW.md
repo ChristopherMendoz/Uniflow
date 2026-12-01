@@ -232,7 +232,7 @@ Procedimiento:
    - que la versión es la nueva (`aapt2 dump badging`);
    - que está firmado con la llave de UniFlow: `apksigner verify --print-certs` muestra `CN=ChristopherMendoz, O=UniFlow` y la huella SHA-256 `a76f18db…f066`;
    - instalarlo en un teléfono y recorrer las pantallas principales.
-6. Renombrarlo `uniflow-X.Y.Z[-pre].apk`. Crear el tag anotado `vX.Y.Z[-pre]` sobre ese commit y la release con el APK y su SHA-256.
+6. Copiarlo con el nombre **`UniFlow.apk`** (sin versión en el nombre; la versión va en el tag y en el título de la release). Crear el tag anotado `vX.Y.Z[-pre]` sobre ese commit y la release «UniFlow X.Y.Z» con el APK y su SHA-256 en las notas. Las versiones estables (sin `-pre`) no se marcan como pre-release.
 7. Si cambió el catálogo, subir su `catalogVersion` y actualizar la copia del mantenedor.
 
 **Firma (#62).** La llave y sus contraseñas nunca van en el repositorio:
