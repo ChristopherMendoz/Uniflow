@@ -352,6 +352,13 @@ Los adornos se ocultan a TalkBack, y ningún estado se comunica solo con color.
   - los completados empiezan plegados y el resto abiertos; tocar el período los pliega o abre;
   - en el modo de selección se abren todos.
 - **Mis programas** (parte 2): tarjeta con icono y, en el programa actual, la etiqueta «Actual» y una ✓ verde. Se dice «Actual» y no «Activo» porque en la app «activo» significa «no archivado».
+- **Horario** (#133):
+  - cabecera «Horario / Tu semana académica» y botón para alternar día y semana;
+  - el período y el estado del horario en una tarjeta;
+  - fichas de igual ancho con el día y la fecha de la semana actual: la elegida con el degradado de acción y la de hoy con un punto;
+  - línea de tiempo con la hora de inicio a la izquierda y cada bloque como tarjeta con barra lateral e icono del color de su asignatura (azul, violeta, verde o ámbar, estable por asignatura), aula con icono y estado **En curso** o **Próxima** (solo en el período en curso);
+  - tarjeta **«Próxima clase»** con «Ver detalle»;
+  - botón flotante + redondo.
 - El resto de pantallas usa la paleta, la tipografía, las formas y los botones nuevos con su disposición anterior.
 
 **Icono de la app:** birrete sobre azul noche (icono adaptable, con versión monocroma para los iconos temáticos). La pantalla de inicio del sistema (Android 12+) usa el azul noche.

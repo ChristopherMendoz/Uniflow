@@ -79,7 +79,7 @@ class ScheduleViewModelsTest {
     // ---- Horario ----
 
     private fun TestScope.schedule(handle: SavedStateHandle = SavedStateHandle()): ScheduleViewModel {
-        val vm = mainDispatcherRule.track(ScheduleViewModel(env.observeSchedule, env.setScheduleStatus, handle))
+        val vm = mainDispatcherRule.track(ScheduleViewModel(env.observeSchedule, env.setScheduleStatus, handle, env.clock))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }
@@ -108,7 +108,7 @@ class ScheduleViewModelsTest {
 
         vm.selectView(ScheduleView.DAY)
         vm.selectDay(DayOfWeek.THURSDAY)
-        val restored = mainDispatcherRule.track(ScheduleViewModel(env.observeSchedule, env.setScheduleStatus, handle))
+        val restored = mainDispatcherRule.track(ScheduleViewModel(env.observeSchedule, env.setScheduleStatus, handle, env.clock))
         assertEquals(ScheduleView.DAY, restored.viewState.value.view)
         assertEquals(DayOfWeek.THURSDAY, restored.viewState.value.day)
     }

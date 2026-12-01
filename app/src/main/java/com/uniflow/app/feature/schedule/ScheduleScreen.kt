@@ -1,31 +1,39 @@
 package com.uniflow.app.feature.schedule
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -35,16 +43,24 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -52,14 +68,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uniflow.app.R
 import com.uniflow.app.core.designsystem.component.EmptyState
 import com.uniflow.app.core.designsystem.component.ErrorState
+import com.uniflow.app.core.designsystem.component.IconCircle
 import com.uniflow.app.core.designsystem.component.LoadingState
 import com.uniflow.app.core.designsystem.component.StateAction
+import com.uniflow.app.core.designsystem.component.StatusPill
+import com.uniflow.app.core.designsystem.component.actionGradient
+import com.uniflow.app.core.designsystem.component.formatMinute
+import com.uniflow.app.core.designsystem.theme.BrandColors
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
+import com.uniflow.app.domain.model.AcademicPeriodStatus
 import com.uniflow.app.domain.model.ScheduleStatus
 import com.uniflow.app.domain.usecase.schedule.ScheduleEntry
 import com.uniflow.app.domain.usecase.schedule.ScheduleOverview
 import com.uniflow.app.feature.periods.labelRes
+import kotlinx.coroutines.delay
 import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.temporal.TemporalAdjusters
 
 data class ScheduleActions(
     val onBack: () -> Unit = {},
@@ -105,10 +131,31 @@ fun ScheduleContent(state: ScheduleUiState, viewState: ScheduleViewState, action
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.schedule_title)) },
+                title = {
+                    Column {
+                        Text(stringResource(R.string.schedule_title), style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            stringResource(R.string.schedule_subtitle),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    if (state is ScheduleUiState.Content) {
+                        // Alterna entre el día elegido y la semana completa.
+                        val week = viewState.view == ScheduleView.WEEK
+                        IconButton(onClick = { actions.onSelectView(if (week) ScheduleView.DAY else ScheduleView.WEEK) }) {
+                            Icon(
+                                painterResource(if (week) R.drawable.ic_calendar_month else R.drawable.ic_view_timeline),
+                                contentDescription = stringResource(if (week) R.string.schedule_show_day else R.string.schedule_show_week),
+                            )
+                        }
                     }
                 },
             )
@@ -116,14 +163,17 @@ fun ScheduleContent(state: ScheduleUiState, viewState: ScheduleViewState, action
         floatingActionButton = {
             if (state is ScheduleUiState.Content) {
                 val overview = state.overview
-                ExtendedFloatingActionButton(
+                FloatingActionButton(
                     onClick = {
                         val day = viewState.day.value.takeIf { viewState.view == ScheduleView.DAY }
                         actions.onOpenBlock(overview.programId, overview.period.id, null, day)
                     },
-                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-                    text = { Text(stringResource(R.string.schedule_add_block)) },
-                )
+                    shape = CircleShape,
+                    containerColor = BrandColors.ElectricBlue,
+                    contentColor = Color.White,
+                ) {
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.schedule_add_block))
+                }
             }
         },
     ) { innerPadding ->
@@ -153,74 +203,89 @@ fun ScheduleContent(state: ScheduleUiState, viewState: ScheduleViewState, action
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** La hora actual, renovada cada medio minuto para los estados «En curso» y «Próxima». */
+@Composable
+private fun rememberNow(): LocalDateTime {
+    val now by produceState(LocalDateTime.now()) {
+        while (true) {
+            delay(30_000)
+            value = LocalDateTime.now()
+        }
+    }
+    return now
+}
+
 @Composable
 private fun ScheduleBody(overview: ScheduleOverview, viewState: ScheduleViewState, actions: ScheduleActions, modifier: Modifier) {
     val spacing = UniFlowTheme.spacing
     val names = overview.entries.associate { it.block.id to it }
     val byDay = overview.entries.groupBy { it.block.dayOfWeek }
-    val days = if (viewState.view == ScheduleView.WEEK) visibleDays(overview.entries) else listOf(viewState.day)
-    val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-    // Una columna en teléfonos; en tabletas, varios días lado a lado.
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 300.dp),
-        modifier = modifier,
-        contentPadding = PaddingValues(start = spacing.md, end = spacing.md, top = spacing.md, bottom = spacing.huge + spacing.huge),
-        verticalArrangement = Arrangement.spacedBy(spacing.md),
-        horizontalArrangement = Arrangement.spacedBy(spacing.md),
-    ) {
-        item(span = full) { PeriodPicker(overview, actions) }
-        item(span = full) { StatusPicker(overview.status, viewState, actions) }
-        item(span = full) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                ScheduleView.entries.forEachIndexed { index, view ->
-                    SegmentedButton(
-                        selected = viewState.view == view,
-                        onClick = { actions.onSelectView(view) },
-                        shape = SegmentedButtonDefaults.itemShape(index, ScheduleView.entries.size),
-                    ) {
-                        Text(stringResource(if (view == ScheduleView.WEEK) R.string.schedule_view_week else R.string.schedule_view_day))
-                    }
+    val visible = visibleDays(overview.entries).let { days -> if (viewState.day in days) days else days + viewState.day }
+    // «En curso» y «Próxima» solo tienen sentido en el período que se está cursando.
+    val moment = if (overview.period.status == AcademicPeriodStatus.IN_PROGRESS) ScheduleTiming.moment(overview.entries, rememberNow()) else null
+    val open = { entry: ScheduleEntry -> actions.onOpenBlock(overview.programId, overview.period.id, entry.block.id, null) }
+    Box(modifier, contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxSize(),
+            contentPadding = PaddingValues(start = spacing.md, end = spacing.md, top = spacing.xs, bottom = spacing.huge + spacing.huge),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            item { PeriodCard(overview, viewState, actions) }
+            item { DayStrip(visible, viewState, actions) }
+            if (overview.conflictCount > 0) {
+                item {
+                    Text(
+                        "⚠ ${pluralStringResource(R.plurals.schedule_conflicts_summary, overview.conflictCount, overview.conflictCount)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
             }
-        }
-        if (viewState.view == ScheduleView.DAY) {
-            item(span = full) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    DayOfWeek.entries.forEach { day ->
-                        val name = dayName(day)
-                        FilterChip(
-                            selected = viewState.day == day,
-                            onClick = { actions.onSelectDay(day) },
-                            label = { Text(dayShortName(day)) },
-                            modifier = Modifier.semantics { contentDescription = name },
+            val next = moment?.next
+            if (next != null && moment.daysUntilNext != null) {
+                item { NextClassCard(next, moment.daysUntilNext) { open(next) } }
+            }
+            if (overview.entries.isEmpty()) {
+                item {
+                    Text(stringResource(R.string.schedule_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                val days = if (viewState.view == ScheduleView.WEEK) visibleDays(overview.entries) else listOf(viewState.day)
+                days.forEach { day ->
+                    if (viewState.view == ScheduleView.WEEK) {
+                        item(key = "dia-${day.value}") {
+                            Text(dayName(day), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = spacing.xs).semantics { heading() })
+                        }
+                    }
+                    val entries = byDay[day].orEmpty()
+                    if (entries.isEmpty()) {
+                        item(key = "vacio-${day.value}") {
+                            Text(stringResource(R.string.schedule_day_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    items(entries, key = { it.block.id }) { entry ->
+                        TimelineRow(
+                            entry = entry,
+                            all = names,
+                            isNow = moment != null && entry.block.id in moment.current,
+                            isNext = moment != null && moment.daysUntilNext == 0 && entry.block.id == moment.next?.block?.id,
+                            onClick = { open(entry) },
                         )
                     }
                 }
             }
         }
-        if (overview.conflictCount > 0) {
-            item(span = full) {
-                Text(
-                    "⚠ ${pluralStringResource(R.plurals.schedule_conflicts_summary, overview.conflictCount, overview.conflictCount)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-        }
-        if (overview.entries.isEmpty()) {
-            item(span = full) {
-                Text(
-                    stringResource(R.string.schedule_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        if (overview.entries.isNotEmpty() || viewState.view == ScheduleView.DAY) {
-            items(days, key = { it.value }) { day ->
-                DayCard(day, byDay[day].orEmpty(), names, overview, actions)
-            }
+    }
+}
+
+/** Período del horario y su estado (provisional o confirmado). */
+@Composable
+private fun PeriodCard(overview: ScheduleOverview, viewState: ScheduleViewState, actions: ScheduleActions) {
+    val spacing = UniFlowTheme.spacing
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            PeriodPicker(overview, actions)
+            StatusPicker(overview.status, viewState, actions)
         }
     }
 }
@@ -230,6 +295,8 @@ private fun PeriodPicker(overview: ScheduleOverview, actions: ScheduleActions) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Icon(painterResource(R.drawable.ic_calendar_month), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(UniFlowTheme.spacing.xs))
             Text(
                 stringResource(R.string.schedule_period, overview.period.name, stringResource(overview.period.status.labelRes)),
                 modifier = Modifier.weight(1f, fill = false),
@@ -284,53 +351,186 @@ private fun StatusPicker(status: ScheduleStatus, viewState: ScheduleViewState, a
     }
 }
 
+/**
+ * Días de la semana actual en fichas de igual ancho (día y fecha). El elegido va con el degradado
+ * de acción y el de hoy lleva un punto. Tocar uno muestra ese día.
+ */
 @Composable
-private fun DayCard(day: DayOfWeek, entries: List<ScheduleEntry>, all: Map<String, ScheduleEntry>, overview: ScheduleOverview, actions: ScheduleActions) {
+private fun DayStrip(days: List<DayOfWeek>, viewState: ScheduleViewState, actions: ScheduleActions) {
     val spacing = UniFlowTheme.spacing
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-            Text(dayName(day), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            if (entries.isEmpty()) {
-                Text(stringResource(R.string.schedule_day_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            entries.forEach { entry ->
-                BlockCard(entry, all) { actions.onOpenBlock(overview.programId, overview.period.id, entry.block.id, null) }
+    val today = LocalDate.now()
+    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        days.sortedBy { it.value }.forEach { day ->
+            val date = monday.plusDays((day.value - 1).toLong())
+            val isToday = date == today
+            val name = dayName(day)
+            DayChip(
+                selected = viewState.view == ScheduleView.DAY && viewState.day == day,
+                description = if (isToday) stringResource(R.string.schedule_today_marker, name) else name,
+                onClick = {
+                    actions.onSelectView(ScheduleView.DAY)
+                    actions.onSelectDay(day)
+                },
+                modifier = Modifier.weight(1f),
+            ) { color ->
+                Text(dayShortName(day), style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
+                Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge, color = color)
+                Box(Modifier.size(5.dp).clip(CircleShape).background(if (isToday) color else Color.Transparent))
             }
         }
     }
 }
 
 @Composable
-private fun BlockCard(entry: ScheduleEntry, all: Map<String, ScheduleEntry>, onClick: () -> Unit) {
+private fun DayChip(
+    selected: Boolean,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.(Color) -> Unit,
+) {
+    val shape = MaterialTheme.shapes.medium
+    val background = if (selected) Modifier.actionGradient(shape) else Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    val color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+    Column(
+        modifier = modifier
+            .heightIn(min = UniFlowTheme.spacing.minTouchTarget)
+            .then(background)
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+            .clearAndSetSemantics {
+                contentDescription = description
+                this.selected = selected
+            }
+            .padding(vertical = UniFlowTheme.spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        content(color)
+    }
+}
+
+/** Color de acento estable de un bloque: la misma asignatura siempre del mismo color. */
+@Composable
+private fun accentOf(entry: ScheduleEntry): Color {
+    val palette = listOf(
+        MaterialTheme.colorScheme.primary,
+        MaterialTheme.colorScheme.tertiary,
+        UniFlowTheme.semantic.success,
+        UniFlowTheme.semantic.warning,
+    )
+    val key = entry.block.subjectId ?: entry.block.title ?: entry.block.id
+    return palette[key.hashCode().mod(palette.size)]
+}
+
+/** Hora de inicio a la izquierda y el bloque a la derecha, como una línea de tiempo. */
+@Composable
+private fun TimelineRow(entry: ScheduleEntry, all: Map<String, ScheduleEntry>, isNow: Boolean, isNext: Boolean, onClick: () -> Unit) {
+    val spacing = UniFlowTheme.spacing
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+        Text(
+            formatMinute(entry.block.startMinute),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.width(64.dp).padding(top = spacing.sm).clearAndSetSemantics { },
+        )
+        BlockCard(entry, all, isNow, isNext, onClick, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun BlockCard(entry: ScheduleEntry, all: Map<String, ScheduleEntry>, isNow: Boolean, isNext: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val spacing = UniFlowTheme.spacing
     val block = entry.block
     val conflict = entry.conflictsWith.isNotEmpty()
+    val accent = accentOf(entry)
+    val shape = MaterialTheme.shapes.large
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = if (conflict) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer) else CardDefaults.cardColors(),
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        border = if (conflict) BorderStroke(1.5.dp, MaterialTheme.colorScheme.error) else null,
     ) {
-        Column(Modifier.padding(spacing.sm), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-            Text(timeRange(block.startMinute, block.endMinute), style = MaterialTheme.typography.labelLarge)
-            Text(entryName(entry), style = MaterialTheme.typography.bodyLarge)
-            val details = listOfNotNull(
-                stringResource(R.string.schedule_activity).takeIf { !entry.isSubject },
-                entry.code,
-                block.location,
-                block.instructor,
-                block.groupLabel?.let { stringResource(R.string.schedule_group, it) },
-            )
-            if (details.isNotEmpty()) {
-                Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-            }
-            if (conflict) {
-                val others = entry.conflictsWith.mapNotNull(all::get)
-                Text(
-                    "⚠ ${stringResource(R.string.schedule_conflict_with, others.map { entryName(it) }.joinToString(", "))}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
+        Row(
+            Modifier
+                .height(IntrinsicSize.Min)
+                .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.26f), accent.copy(alpha = 0.06f)))),
+        ) {
+            Box(Modifier.width(5.dp).fillMaxHeight().background(accent))
+            Row(
+                Modifier.weight(1f).padding(spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                IconCircle(
+                    icon = if (entry.isSubject) R.drawable.ic_menu_book else R.drawable.ic_event,
+                    containerColor = accent.copy(alpha = 0.22f),
+                    contentColor = accent,
+                    size = 40.dp,
                 )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        Text(entryName(entry), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        when {
+                            isNow -> StatusPill(stringResource(R.string.schedule_now), UniFlowTheme.semantic.successContainer, UniFlowTheme.semantic.onSuccessContainer)
+                            isNext -> StatusPill(stringResource(R.string.schedule_next), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                        }
+                    }
+                    Text(timeRange(block.startMinute, block.endMinute), style = MaterialTheme.typography.bodyMedium)
+                    block.location?.let { location ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                            Icon(painterResource(R.drawable.ic_place), contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(location, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    val details = listOfNotNull(
+                        stringResource(R.string.schedule_activity).takeIf { !entry.isSubject },
+                        entry.code,
+                        block.instructor,
+                        block.groupLabel?.let { stringResource(R.string.schedule_group, it) },
+                    )
+                    if (details.isNotEmpty()) {
+                        Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (conflict) {
+                        val others = entry.conflictsWith.mapNotNull(all::get)
+                        Text(
+                            "⚠ ${stringResource(R.string.schedule_conflict_with, others.map { entryName(it) }.joinToString(", "))}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
             }
+        }
+    }
+}
+
+/** La próxima clase o actividad: cuándo es, a qué hora y dónde. */
+@Composable
+private fun NextClassCard(entry: ScheduleEntry, daysUntil: Int, onOpen: () -> Unit) {
+    val spacing = UniFlowTheme.spacing
+    val block = entry.block
+    val day = when (daysUntil) {
+        0 -> stringResource(R.string.schedule_today)
+        1 -> stringResource(R.string.schedule_tomorrow)
+        else -> dayName(block.dayOfWeek)
+    }
+    val details = listOfNotNull(stringResource(R.string.schedule_when, day, timeRange(block.startMinute, block.endMinute)), block.location)
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+        Row(
+            Modifier.padding(spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            IconCircle(R.drawable.ic_schedule, containerColor = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.schedule_next_class), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(entryName(entry), style = MaterialTheme.typography.titleMedium)
+                Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            FilledTonalButton(onClick = onOpen) { Text(stringResource(R.string.schedule_open_detail)) }
         }
     }
 }
