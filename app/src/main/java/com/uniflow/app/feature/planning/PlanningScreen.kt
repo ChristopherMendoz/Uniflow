@@ -1,6 +1,20 @@
 package com.uniflow.app.feature.planning
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import com.uniflow.app.core.designsystem.component.IconCircle
+import com.uniflow.app.core.designsystem.component.ProgressRing
+import com.uniflow.app.core.designsystem.component.StatusPill
+import com.uniflow.app.core.designsystem.theme.BrandColors
+import com.uniflow.app.feature.eligibility.accent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -118,7 +132,16 @@ fun PlanningContent(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.planning_title)) },
+                title = {
+                    Column {
+                        Text(stringResource(R.string.planning_title), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(R.string.planning_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
@@ -184,36 +207,17 @@ fun PlanningContent(
 private fun PeriodList(planning: PlanningState.Ready, busy: Boolean, actions: PlanningActions, modifier: Modifier) {
     val spacing = UniFlowTheme.spacing
     val periods = planning.periods
-    val maxLoad = planning.maxLoad
     val itemModifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(spacing.md),
+        contentPadding = PaddingValues(start = spacing.md, end = spacing.md, top = spacing.xs, bottom = spacing.xl),
         verticalArrangement = Arrangement.spacedBy(spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        item {
-            Text(
-                stringResource(R.string.planning_intro),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = itemModifier,
-            )
-        }
-        item {
-            Row(itemModifier, verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (maxLoad == null) stringResource(R.string.planning_max_load_none) else pluralStringResource(R.plurals.planning_max_load, maxLoad, maxLoad),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = actions.onOpenMaxLoad, enabled = !busy) { Text(stringResource(R.string.planning_max_load_change)) }
-            }
-        }
-        item { GraduationEstimateCard(planning.estimate, busy, actions, itemModifier) }
+        item { MaxLoadCard(planning.maxLoad, busy, actions, itemModifier) }
         if (periods.isEmpty()) {
             item {
-                Card(itemModifier) {
+                Card(itemModifier, shape = MaterialTheme.shapes.large) {
                     Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                         Text(stringResource(R.string.planning_no_periods_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                         Text(stringResource(R.string.planning_no_periods_message), style = MaterialTheme.typography.bodyMedium)
@@ -223,29 +227,85 @@ private fun PeriodList(planning: PlanningState.Ready, busy: Boolean, actions: Pl
             }
         }
         items(periods, key = { it.period.id }) { period -> PeriodCard(period, busy, actions, itemModifier) }
+        item { GraduationEstimateCard(planning.estimate, busy, actions, itemModifier) }
+        item {
+            Row(itemModifier, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.planning_intro), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
+/** Carga máxima por período del programa, con el acceso para cambiarla. */
+@Composable
+private fun MaxLoadCard(maxLoad: Int?, busy: Boolean, actions: PlanningActions, modifier: Modifier) {
+    val spacing = UniFlowTheme.spacing
+    Card(modifier, shape = MaterialTheme.shapes.large) {
+        Row(
+            Modifier.padding(start = spacing.md, top = spacing.sm, bottom = spacing.sm, end = spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        ) {
+            IconCircle(R.drawable.ic_trending_up, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, size = 40.dp)
+            Text(
+                if (maxLoad == null) stringResource(R.string.planning_max_load_none) else pluralStringResource(R.plurals.planning_max_load, maxLoad, maxLoad),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = actions.onOpenMaxLoad, enabled = !busy) { Text(stringResource(R.string.planning_max_load_change)) }
+        }
+    }
+}
+
+/** Un período: su carga frente a la máxima, lo planificado y la acción para añadir. */
 @Composable
 private fun PeriodCard(period: PlannedPeriod, busy: Boolean, actions: PlanningActions, modifier: Modifier) {
     val spacing = UniFlowTheme.spacing
-    Card(modifier) {
-        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-            Text(period.period.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            Text(
-                if (period.maxLoad == null) {
-                    pluralStringResource(R.plurals.planning_count, period.entries.size, period.entries.size)
-                } else {
-                    stringResource(R.string.planning_count_of_max, period.entries.size, period.maxLoad)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    val semantic = UniFlowTheme.semantic
+    val count = period.entries.size
+    val countText = if (period.maxLoad == null) {
+        pluralStringResource(R.plurals.planning_count, count, count)
+    } else {
+        stringResource(R.string.planning_count_of_max, count, period.maxLoad)
+    }
+    Card(modifier, shape = MaterialTheme.shapes.large) {
+        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                IconCircle(R.drawable.ic_calendar_month, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, size = 40.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                    Text(period.period.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                    Text(countText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    when {
+                        period.overloaded -> StatusPill(stringResource(R.string.planning_load_over), semantic.warningContainer, semantic.onWarningContainer)
+                        period.maxLoad != null -> StatusPill(stringResource(R.string.planning_load_ok), semantic.successContainer, semantic.onSuccessContainer)
+                    }
+                }
+                period.maxLoad?.let { max ->
+                    val warning = period.overloaded
+                    ProgressRing(
+                        fraction = count.toFloat() / max,
+                        description = countText,
+                        size = 72.dp,
+                        strokeWidth = 7.dp,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        progressColors = if (warning) listOf(semantic.warning, semantic.warning) else listOf(BrandColors.Green, BrandColors.GreenLight),
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(stringResource(R.string.planning_load_ring, count, max), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.planning_load_ring_unit), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
             if (period.overloaded) {
                 Text("⚠ ${stringResource(R.string.planning_overloaded)}", style = MaterialTheme.typography.bodyMedium)
             }
             if (!period.acceptsNew) {
                 Text(stringResource(R.string.planning_period_not_planned), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (period.entries.isNotEmpty()) {
+                Text(stringResource(R.string.planning_selected), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = spacing.xxs))
             }
             period.entries.forEach { entry -> EntryRow(entry, busy, actions) }
             if (period.acceptsNew) {
@@ -260,26 +320,39 @@ private fun PeriodCard(period: PlannedPeriod, busy: Boolean, actions: PlanningAc
     }
 }
 
+/** Asignatura planificada: barra e icono del color de su elegibilidad, avisos y el botón para quitarla. */
 @Composable
 private fun EntryRow(entry: PlannedEntry, busy: Boolean, actions: PlanningActions) {
     val spacing = UniFlowTheme.spacing
     val name = entry.name ?: stringResource(R.string.planning_outside_plan)
-    Row(verticalAlignment = Alignment.Top) {
-        Column(Modifier.weight(1f).padding(top = spacing.xs), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-            Text(name, style = MaterialTheme.typography.bodyLarge)
-            entry.eligibility?.let { EligibilityLabel(it) }
-            if (entry.notOffered) {
-                Text("⚠ ${stringResource(R.string.planning_not_offered)}", style = MaterialTheme.typography.bodySmall)
+    val accent = entry.eligibility?.accent() ?: MaterialTheme.colorScheme.outline
+    val shape = MaterialTheme.shapes.medium
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Box(Modifier.width(4.dp).fillMaxHeight().background(accent))
+        Row(Modifier.weight(1f).padding(start = spacing.sm, top = spacing.xs, bottom = spacing.xs), verticalAlignment = Alignment.Top) {
+            IconCircle(R.drawable.ic_menu_book, containerColor = accent.copy(alpha = 0.2f), contentColor = accent, size = 36.dp, modifier = Modifier.padding(top = spacing.xxs))
+            Column(Modifier.weight(1f).padding(start = spacing.sm, top = spacing.xxs), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                Text(name, style = MaterialTheme.typography.titleSmall)
+                entry.eligibility?.let { EligibilityLabel(it) }
+                if (entry.notOffered) {
+                    Text("⚠ ${stringResource(R.string.planning_not_offered)}", style = MaterialTheme.typography.bodySmall)
+                }
+                if (entry.alreadyRegistered) {
+                    Text(stringResource(R.string.planning_already_registered), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                entry.warnings.forEach { warning ->
+                    Text("⚠ ${warningText(warning)}", style = MaterialTheme.typography.bodySmall)
+                }
             }
-            if (entry.alreadyRegistered) {
-                Text(stringResource(R.string.planning_already_registered), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            IconButton(onClick = { actions.onRemove(entry.plannedCourseId) }, enabled = !busy) {
+                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.planning_remove, name))
             }
-            entry.warnings.forEach { warning ->
-                Text("⚠ ${warningText(warning)}", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        IconButton(onClick = { actions.onRemove(entry.plannedCourseId) }, enabled = !busy) {
-            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.planning_remove, name))
         }
     }
 }

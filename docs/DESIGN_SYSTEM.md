@@ -377,6 +377,12 @@ Los adornos se ocultan a TalkBack, y ningún estado se comunica solo con color.
   - filtros en forma de píldora con su contador (Disponibles, Bloqueadas, En curso, Aprobadas): el elegido con el degradado de acción y los demás con borde;
   - tarjetas con barra lateral e icono del color del estado (disponible verde, bloqueada violeta —no es un error—, en curso azul, aprobada apagada), píldora de estado con icono y lo que falta en un recuadro tintado con icono de información;
   - el criterio de cálculo al final de la lista, con icono de información.
+- **Planificación** (#133):
+  - cabecera con subtítulo «Tus próximos períodos»;
+  - la carga máxima por período en una tarjeta con icono y «Cambiar»;
+  - cada período en una tarjeta con icono, nombre, contador y, si hay carga máxima, un **anillo de carga** (asignaturas planificadas sobre la máxima, verde o ámbar si la supera) y la píldora «Dentro de tu carga» o «Sobrecargada»;
+  - «Asignaturas planificadas» como filas tintadas con barra e icono del color de su elegibilidad (los mismos tonos que ¿Qué puedo cursar?) y el botón para quitarlas;
+  - la estimación de graduación y la explicación, debajo de los períodos.
 - El resto de pantallas usa la paleta, la tipografía, las formas y los botones nuevos con su disposición anterior.
 
 **Icono de la app:** birrete sobre azul noche (icono adaptable, con versión monocroma para los iconos temáticos). La pantalla de inicio del sistema (Android 12+) usa el azul noche.

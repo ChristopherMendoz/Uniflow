@@ -97,12 +97,13 @@ private val Eligibility.iconRes: Int
         Eligibility.APPROVED -> R.drawable.ic_check
     }
 
-/** Color provisional hasta los roles semánticos de #4. Bloqueada es neutro: no es un error. */
+/** Color del texto de la etiqueta, con contraste de texto; los mismos tonos que [accent]. Bloqueada no es un error. */
 @Composable
 private fun Eligibility.color(): Color = when (this) {
-    Eligibility.AVAILABLE, Eligibility.IN_PROGRESS -> MaterialTheme.colorScheme.primary
-    Eligibility.APPROVED -> MaterialTheme.colorScheme.tertiary
-    Eligibility.BLOCKED -> MaterialTheme.colorScheme.onSurfaceVariant
+    Eligibility.AVAILABLE -> UniFlowTheme.semantic.successText
+    Eligibility.BLOCKED -> MaterialTheme.colorScheme.tertiary
+    Eligibility.IN_PROGRESS -> MaterialTheme.colorScheme.primary
+    Eligibility.APPROVED -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 @Composable
@@ -308,7 +309,7 @@ private fun EligibilityList(state: EligibilityUiState.Content, onOpenSubject: (S
 
 /** Color de acento de cada estado en esta pantalla: disponible verde, bloqueada violeta, en curso azul, aprobada apagada. */
 @Composable
-private fun Eligibility.accent(): Color = when (this) {
+fun Eligibility.accent(): Color = when (this) {
     Eligibility.AVAILABLE -> UniFlowTheme.semantic.success
     Eligibility.BLOCKED -> MaterialTheme.colorScheme.tertiary
     Eligibility.IN_PROGRESS -> MaterialTheme.colorScheme.primary
