@@ -635,7 +635,7 @@ Catálogo institucional (§3.2, §7). Son datos de referencia compartidos y de s
 
 Decisiones:
 
-- **IDs del catálogo:** cadenas estables definidas por el catálogo (p. ej. `ni-uni`), no UUID locales. Permiten una carga idempotente y referencias estables entre versiones del catálogo.
+- **IDs del catálogo:** cadenas estables definidas por el catálogo (p. ej. `xx-univ`), no UUID locales. Permiten una carga idempotente y referencias estables entre versiones del catálogo.
 - **`source_status`:** `verified` (revisado contra una fuente institucional) o `unverified`. Una contribución no se marca como verificada automáticamente (CATALOG_AND_BACKUP §3).
 - **`status`:** `active` o `withdrawn`. Las entradas no se borran si pueden estar referenciadas, porque `RESTRICT` lo impide; se retiran. Los listados para nuevas selecciones solo muestran las activas, y las consultas por ID devuelven también las retiradas.
 - **Países:** sin `status`. Retirar un país no es un caso previsto.

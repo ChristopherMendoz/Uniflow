@@ -300,6 +300,54 @@ El import engine produce un resultado estructurado común. No debe guardar direc
 - Considerar cifrado opcional de backups portables.
 - Explicar claramente qué datos salen del dispositivo cuando se habilite un servicio externo.
 
+### 11.1 Revisión de privacidad (#60, 2026-11-30)
+
+Revisión del APK `release` y del `debug` publicado, del código y del repositorio antes de hacerlo público.
+
+**Permisos del manifiesto fusionado (release):**
+
+| Permiso | Origen | Decisión |
+|---|---|---|
+| `POST_NOTIFICATIONS` | UniFlow (#41) | Se mantiene: recordatorios locales. Se pide al activar uno; negarlo no rompe la app. |
+| `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` | WorkManager | Se mantienen: ejecutan y reprograman los recordatorios tras reiniciar el teléfono. |
+| `FOREGROUND_SERVICE` | WorkManager | **Se quita** (`tools:node="remove"`): UniFlow no usa trabajos en primer plano. |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | ML Kit | Ya se quitaban: el OCR es local y la app no tiene red. |
+| `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | AndroidX Core | Se mantiene: permiso de firma propio de la app, no da acceso a nada. |
+
+No se piden permisos de almacenamiento, cámara, ubicación, contactos ni red. Los archivos se abren y guardan con SAF.
+
+**Componentes exportados (release):**
+- `MainActivity`, el lanzador.
+- El `SystemJobService` de WorkManager, protegido por `BIND_JOB_SERVICE`.
+- Dos receptores de diagnóstico de AndroidX, protegidos por `DUMP`, que solo el sistema o adb pueden usar.
+
+**Servicios externos y SDK:**
+- No hay Firebase, analítica, publicidad, informes de fallos ni clientes HTTP.
+- ML Kit incluye su módulo de métricas (`datatransport`), pero sin el permiso `INTERNET` no puede enviar nada.
+- No hay código de red: no se usan `URL`, sockets ni `WebView`.
+
+**Logs:** solo hay cuatro `Log.w` en `UniFlowApplication`: restauración, catálogo y recordatorios. Registran el tipo de error o un contador, nunca contenido académico, documental ni nombres. No hay `println` ni `printStackTrace`.
+
+**Almacenamiento y salidas de datos:**
+- La base y las preferencias están en el almacenamiento interno privado.
+- El backup automático de Android y la transferencia entre dispositivos están desactivados (`allowBackup="false"` y reglas de exclusión).
+- Los temporales del respaldo (`cacheDir/backup-*`) se borran siempre en `finally`.
+- No se comparte contenido por intents ni por el portapapeles.
+- La única salida de datos es el respaldo que el usuario exporta, opcionalmente cifrado (#54).
+
+**Notificaciones:**
+- Son privadas: en la pantalla bloqueada se ve «Tienes un recordatorio de UniFlow», sin el título de la tarea o del examen.
+- Si el usuario permite ver todo el contenido en la pantalla bloqueada, Android muestra la notificación completa.
+
+**Repositorio:**
+- Los pensums reales viven en `catalog-local/`, fuera de git.
+- Los IDs de ejemplo de la documentación y del código se cambiaron por ejemplos neutros (`xx-univ-prog-2020`).
+- Del texto de un issue se quitó el nombre de una carrera.
+
+**Pendiente para la publicación (#62):**
+- Las releases alfa se han publicado como APK `debug`. Ese APK incluye actividades de herramientas exportadas: la vista previa de Compose y la actividad vacía de las pruebas de interfaz. Por eso las releases públicas deberían ser `release` firmadas.
+- La variante `release` tiene `isMinifyEnabled = false`.
+
 ## 12. Calidad y pruebas
 
 - Pruebas unitarias para motor académico.
