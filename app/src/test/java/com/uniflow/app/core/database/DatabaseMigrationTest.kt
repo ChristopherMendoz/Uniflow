@@ -798,6 +798,30 @@ class DatabaseMigrationTest {
         database.close()
     }
 
+    /**
+     * Regresión (#58): una base creada en cualquier versión publicada llega a la actual con la cadena
+     * completa de migraciones, conserva el perfil y supera la validación de esquema de Room.
+     */
+    @Test
+    fun cadaVersionAnterior_migraHastaLaActualConservandoElPerfil() {
+        for (version in 1 until AppDatabase.VERSION) {
+            val name = "regresion-v$version.db"
+            helper.createDatabase(name, version).apply {
+                execSQL(
+                    "INSERT INTO student_profile (id, display_name, created_at, updated_at) " +
+                        "VALUES ('perfil-$version', 'Estudiante $version', 1000, 2000)",
+                )
+                close()
+            }
+            val migrated = helper.runMigrationsAndValidate(name, AppDatabase.VERSION, true, *DatabaseMigrations.ALL)
+            migrated.query("SELECT display_name FROM student_profile WHERE id = 'perfil-$version'").use {
+                assertTrue("v$version: el perfil se conserva", it.moveToFirst())
+                assertEquals("Estudiante $version", it.getString(0))
+            }
+            migrated.close()
+        }
+    }
+
     @Test
     fun migracionesSonConsecutivasHastaLaVersionActual() {
         val migrations = DatabaseMigrations.ALL

@@ -217,14 +217,33 @@ class LocalBackupRepositoryTest {
 
     @Test
     fun respaldoDeEsquemaAnterior_seMigraAlRestaurar() = runTest {
-        val oldName = "respaldo-antiguo.db"
-        helper.createDatabase(oldName, 14).apply {
+        restaurarRespaldoDeVersion(14)
+        assertEquals(1, countLive("student_program"))
+    }
+
+    /** Regresión (#58): un respaldo de cualquier versión publicada se restaura y se migra a la actual. */
+    @Test
+    fun respaldosDeCadaVersionAnterior_seRestauranYSeMigran() = runTest {
+        for (version in 1 until AppDatabase.VERSION) {
+            restaurarRespaldoDeVersion(version)
+            assertEquals("v$version: el perfil sobrevive", 1, countLive("student_profile"))
+            // Cada vuelta parte de una base limpia, como una instalación nueva.
+            setUp()
+        }
+    }
+
+    /** Crea una base en [version], la empaqueta como respaldo antiguo y la restaura tras "reiniciar". */
+    private suspend fun restaurarRespaldoDeVersion(version: Int) {
+        val oldName = "respaldo-antiguo-$version.db"
+        helper.createDatabase(oldName, version).apply {
             execSQL("INSERT INTO student_profile (id, display_name, created_at, updated_at) VALUES ('perfil-1', 'Estudiante', 1000, 2000)")
-            execSQL(
-                "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
-                    "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id) " +
-                    "VALUES ('prog-1', 'perfil-1', 'Programa', 'saturday', 'active', NULL, NULL, 3000, 3000, NULL, NULL, NULL, NULL)",
-            )
+            if (version >= 14) {
+                execSQL(
+                    "INSERT INTO student_program (id, student_id, custom_program_name, study_mode, status, start_date, " +
+                        "expected_end_date, created_at, updated_at, day_shift, university_id, faculty_id, academic_program_id) " +
+                        "VALUES ('prog-1', 'perfil-1', 'Programa', 'saturday', 'active', NULL, NULL, 3000, 3000, NULL, NULL, NULL, NULL)",
+                )
+            }
             close()
         }
         val oldDb = context.getDatabasePath(oldName)
@@ -234,7 +253,7 @@ class LocalBackupRepositoryTest {
             formatVersion = 1,
             createdAt = "2026-01-01T00:00:00Z",
             app = BackupAppInfo("0.0.1", 1),
-            schemaVersion = 14,
+            schemaVersion = version,
             installationId = "otra-instalacion",
             files = listOf(BackupFileEntry(BackupFormat.DATABASE, oldDb.length(), oldDb.sha256())),
         )
@@ -243,10 +262,9 @@ class LocalBackupRepositoryTest {
         SqliteFiles.deleteAll(oldDb)
 
         val inspection = inspect(output.toByteArray()) as BackupInspection.Ready
-        assertEquals(14, inspection.summary.schemaVersion)
+        assertEquals(version, inspection.summary.schemaVersion)
         assertTrue(repository.confirmRestore())
         assertEquals(RestoreOutcome.RESTORED, restart())
-        assertEquals(1, countLive("student_program"))
         assertEquals("Migrada a la versión actual", AppDatabase.VERSION, SqliteFiles.quickCheck(paths.liveDb))
     }
 
