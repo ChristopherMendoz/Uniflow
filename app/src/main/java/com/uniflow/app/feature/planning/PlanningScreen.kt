@@ -288,7 +288,6 @@ private fun PeriodCard(period: PlannedPeriod, busy: Boolean, actions: PlanningAc
                         description = countText,
                         size = 72.dp,
                         strokeWidth = 7.dp,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         progressColors = if (warning) listOf(semantic.warning, semantic.warning) else listOf(BrandColors.Green, BrandColors.GreenLight),
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -332,7 +331,7 @@ private fun EntryRow(entry: PlannedEntry, busy: Boolean, actions: PlanningAction
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Box(Modifier.width(4.dp).fillMaxHeight().background(accent))
         Row(Modifier.weight(1f).padding(start = spacing.sm, top = spacing.xs, bottom = spacing.xs), verticalAlignment = Alignment.Top) {

@@ -389,6 +389,12 @@ Los adornos se ocultan a TalkBack, y ningún estado se comunica solo con color.
   - «Otros programas» debajo, cada uno con un anillo pequeño violeta con su porcentaje y «X de Y asignaturas aprobadas»; los archivados mantienen «Restaurar»;
   - el avance de cada programa se calcula como en Inicio (solo asignaturas, sin créditos);
   - botón flotante «Añadir programa» redondeado en azul eléctrico.
+- **Acerca de** (Más → General):
+  - logo, nombre, eslogan y versión instalada en una píldora;
+  - creador (ChristopherMendoz), código fuente y «Reportar un problema», que abren GitHub en el navegador;
+  - una nota de privacidad;
+  - las tecnologías como píldoras;
+  - las licencias de código abierto de lo que va en el APK, cada una con el enlace a su texto completo.
 - El resto de pantallas usa la paleta, la tipografía, las formas y los botones nuevos con su disposición anterior.
 
 **Icono de la app:** birrete sobre azul noche (icono adaptable, con versión monocroma para los iconos temáticos). La pantalla de inicio del sistema (Android 12+) usa el azul noche.
@@ -494,6 +500,46 @@ Pantallas mínimas para una revisión visual:
 - Ajustes y copias de seguridad.
 
 **Implementado:** `UniFlowComponentsTest` (Robolectric con Compose UI test) verifica acciones, objetivo táctil, semántica de encabezado y descripción accesible. También comprueba que ningún texto se desborde con escala de fuente 2× en un ancho de 320 dp. Esa prueba usa `@GraphicsMode(NATIVE)`, porque el modo gráfico predeterminado de Robolectric no mide texto real.
+
+### 13.1 Revisión de accesibilidad y consistencia (#57, 2026-11-30)
+
+Revisión estática del código de todas las pantallas, con atención a las rediseñadas en #133, y del contraste de los colores del tema.
+
+**Contraste (WCAG, texto sobre la tarjeta):**
+
+| Color de texto | Claro (tarjeta blanca) | Oscuro (tarjeta #1C2E63) |
+|---|---|---|
+| `primary` | 5,2 | 5,1 |
+| `tertiary` | 5,7 | 7,0 |
+| `onSurfaceVariant` | 7,6 | 7,3 |
+| `error` | 4,8 | 4,7 |
+| `successText` | 5,0 | — |
+| `success` (solo iconos y texto grande) | 3,3 | — |
+
+- Las píldoras (texto `onSurface` sobre el acento al 20 %) superan 7:1.
+- El texto blanco sobre el degradado de acción supera 5:1.
+
+**Corregido:**
+- **Pistas de progreso invisibles en el tema claro.** `surfaceContainerHigh` y `surfaceContainerHighest` son blancos en ese tema, igual que las tarjetas. Afectaba a los anillos y barras de Períodos, Planificación y Mis programas, y al fondo de las asignaturas planificadas. Ahora usan `surfaceVariant`. **Regla:** dentro de una tarjeta, no usar `surfaceContainer*` como fondo ni como pista.
+- **Fichas de día del horario sin seleccionar.** Llevan borde `outlineVariant`, porque en el tema claro casi no se distinguían del fondo.
+- **Textos recortados con fuente grande.** La hora del horario y las etiquetas de las fichas de Tareas se parten en líneas en lugar de recortarse.
+- **Contador de disponibles.** En ¿Qué puedo cursar? usa `successText`.
+
+**Revisado sin hallazgos:**
+- Todos los `IconButton` tienen descripción.
+- Los estados académicos llevan texto o icono además del color.
+- Pestañas, filtros y fichas se declaran `selectable` con su rol.
+- Los objetivos táctiles miden 48 dp o más.
+- Las tarjetas de resumen se leen como un solo texto, por ejemplo «Pendientes: 2».
+
+**Pruebas automatizadas:** `RedesignedScreensFontScaleTest` comprueba que no se recorte ningún texto en ¿Qué puedo cursar? y en Tareas, con fuente 2× y 320 dp de ancho.
+
+**Estrategia de capturas de referencia:** no se añade infraestructura de screenshot tests por ahora, para no sumar dependencias pesadas. El paso gradual sería:
+1. Previews de Compose de las pantallas clave, en tema claro y oscuro.
+2. Pruebas de desborde con fuente grande como la anterior.
+3. Capturas con Robolectric (`captureRoboImage`) cuando la CI (#7) esté activa.
+
+**Pendiente:** una pasada manual con TalkBack y con la fuente al máximo en un teléfono, en las pantallas mínimas de arriba.
 
 Las pruebas deben validar el resultado real del proyecto y no crear dependencias de herramientas pesadas sin necesidad. Si el proyecto todavía no tiene infraestructura de screenshot testing, documentar una estrategia gradual.
 

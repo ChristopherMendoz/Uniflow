@@ -1,5 +1,7 @@
 package com.uniflow.app.core.navigation
 
+import com.uniflow.app.feature.about.navigation.aboutScreen
+import com.uniflow.app.feature.about.navigation.navigateToAbout
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -102,9 +104,11 @@ fun UniFlowNavHost(
                 onOpenPeriods = navController::navigateToAcademicPeriods,
                 onOpenPrograms = navController::navigateToProgramList,
                 onOpenSettings = navController::navigateToSettings,
+                onOpenAbout = navController::navigateToAbout,
             ),
         )
         settingsScreen(onBack = { navController.popBackStack() })
+        aboutScreen(onBack = { navController.popBackStack() })
         planningScreen(
             onBack = { navController.popBackStack() },
             onOpenPeriods = navController::navigateToAcademicPeriods,

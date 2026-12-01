@@ -304,7 +304,6 @@ private fun CurrentProgramCard(program: StudentProgram, progress: ProgramProgres
                         description = progressDescription(progress),
                         size = 112.dp,
                         strokeWidth = 11.dp,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     ) {
                         Text(stringResource(R.string.programs_percent, progress.percent), style = MaterialTheme.typography.headlineSmall)
                     }
@@ -351,7 +350,6 @@ private fun ProgramCard(
                         description = progressDescription(progress),
                         size = 64.dp,
                         strokeWidth = 6.dp,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         progressColors = listOf(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.tertiary),
                     ) {
                         Text(stringResource(R.string.programs_percent, progress.percent), style = MaterialTheme.typography.labelLarge)

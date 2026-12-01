@@ -41,6 +41,7 @@ data class MoreActions(
     val onOpenPeriods: () -> Unit = {},
     val onOpenPrograms: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
+    val onOpenAbout: () -> Unit = {},
 )
 
 private data class MoreItem(@DrawableRes val icon: Int, @StringRes val title: Int, @StringRes val subtitle: Int, val tone: Tone, val onClick: () -> Unit)
@@ -61,6 +62,7 @@ fun MoreScreen(actions: MoreActions, modifier: Modifier = Modifier) {
     val general = listOf(
         MoreItem(R.drawable.ic_swap_horiz, R.string.home_open_programs, R.string.more_programs_hint, Tone.VIOLET, actions.onOpenPrograms),
         MoreItem(R.drawable.ic_settings, R.string.home_open_settings, R.string.more_settings_hint, Tone.NEUTRAL, actions.onOpenSettings),
+        MoreItem(R.drawable.ic_info, R.string.about_title, R.string.more_about_hint, Tone.BLUE, actions.onOpenAbout),
     )
     Scaffold(modifier = modifier.fillMaxSize(), topBar = { TopAppBar(title = { Text(stringResource(R.string.more_title)) }) }) { innerPadding ->
         Column(

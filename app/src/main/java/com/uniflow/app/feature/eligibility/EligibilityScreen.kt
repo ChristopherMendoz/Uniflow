@@ -210,6 +210,8 @@ private fun SummaryCard(state: EligibilityUiState.Content, modifier: Modifier) {
                 label = R.plurals.eligibility_summary_available,
                 icon = R.drawable.ic_lock_open,
                 color = Eligibility.AVAILABLE.accent(),
+                // El verde de iconos no llega a 4.5:1 como texto en el tema claro (#57).
+                textColor = UniFlowTheme.semantic.successText,
                 modifier = Modifier.weight(1f),
             )
             VerticalDivider(Modifier.padding(horizontal = spacing.sm))
@@ -218,6 +220,7 @@ private fun SummaryCard(state: EligibilityUiState.Content, modifier: Modifier) {
                 label = R.plurals.eligibility_summary_blocked,
                 icon = R.drawable.ic_lock,
                 color = Eligibility.BLOCKED.accent(),
+                textColor = Eligibility.BLOCKED.accent(),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -225,7 +228,7 @@ private fun SummaryCard(state: EligibilityUiState.Content, modifier: Modifier) {
 }
 
 @Composable
-private fun SummaryStat(count: Int, @PluralsRes label: Int, @DrawableRes icon: Int, color: Color, modifier: Modifier) {
+private fun SummaryStat(count: Int, @PluralsRes label: Int, @DrawableRes icon: Int, color: Color, textColor: Color, modifier: Modifier) {
     val text = pluralStringResource(label, count)
     val description = stringResource(R.string.eligibility_summary_description, count, text)
     Row(
@@ -235,7 +238,7 @@ private fun SummaryStat(count: Int, @PluralsRes label: Int, @DrawableRes icon: I
     ) {
         IconCircle(icon, containerColor = color.copy(alpha = 0.2f), contentColor = color, size = 40.dp)
         Column {
-            Text(count.toString(), style = MaterialTheme.typography.headlineSmall, color = color)
+            Text(count.toString(), style = MaterialTheme.typography.headlineSmall, color = textColor)
             Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
