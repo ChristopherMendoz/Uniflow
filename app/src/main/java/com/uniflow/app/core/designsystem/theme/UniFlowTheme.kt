@@ -4,6 +4,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import com.uniflow.app.core.designsystem.adaptive.currentWindowWidthClass
 import androidx.compose.runtime.ReadOnlyComposable
 
 /**
@@ -20,7 +21,7 @@ fun UniFlowTheme(
     val colorScheme = if (darkTheme) UniFlowDarkColorScheme else UniFlowLightColorScheme
     val semantic = if (darkTheme) DarkSemanticColors else LightSemanticColors
 
-    CompositionLocalProvider(LocalSpacing provides Spacing(), LocalSemanticColors provides semantic) {
+    CompositionLocalProvider(LocalSpacing provides Spacing(maxContentWidth = currentWindowWidthClass().contentMaxWidth), LocalSemanticColors provides semantic) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = UniFlowTypography,

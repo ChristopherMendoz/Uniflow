@@ -22,7 +22,10 @@ data class Spacing(
     val huge: Dp = 48.dp,
     /** Tamaño mínimo recomendado para objetivos táctiles (docs/DESIGN_SYSTEM.md §10). */
     val minTouchTarget: Dp = 48.dp,
-    /** Ancho máximo de bloques de texto o estados centrados, para no estirar líneas en tabletas (§5). */
+    /**
+     * Ancho máximo de bloques de texto o estados centrados, para no estirar líneas en tabletas (§5).
+     * El tema lo ajusta a la clase de ancho de la ventana (480, 600 o 720 dp; #145).
+     */
     val maxContentWidth: Dp = 480.dp,
 )
 

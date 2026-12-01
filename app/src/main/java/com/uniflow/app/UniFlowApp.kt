@@ -1,9 +1,5 @@
 package com.uniflow.app
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,9 +9,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uniflow.app.core.designsystem.component.ErrorState
 import com.uniflow.app.core.designsystem.component.LoadingState
-import com.uniflow.app.core.navigation.TopLevelDestination
-import com.uniflow.app.core.navigation.UniFlowBottomBar
 import com.uniflow.app.core.navigation.UniFlowNavHost
+import com.uniflow.app.core.navigation.UniFlowNavigationScaffold
 import com.uniflow.app.core.navigation.navigateToTopLevel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -42,22 +37,17 @@ fun UniFlowApp(
                 val navController = rememberNavController()
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val destination = backStackEntry?.destination
-                Scaffold(
-                    // Cada pantalla gestiona sus márgenes; aquí solo se reserva la barra inferior.
-                    contentWindowInsets = WindowInsets(0),
-                    bottomBar = {
-                        if (TopLevelDestination.of(destination) != null) {
-                            UniFlowBottomBar(destination, onSelect = { navController.navigateToTopLevel(it) })
-                        }
-                    },
-                ) { innerPadding ->
+                UniFlowNavigationScaffold(
+                    destination = destination,
+                    onSelect = { navController.navigateToTopLevel(it) },
+                ) { contentModifier ->
                     UniFlowNavHost(
                         startDestination = when (current.startDestination) {
                             StartDestination.ONBOARDING -> OnboardingRoute
                             StartDestination.HOME -> HomeRoute
                         },
                         navController = navController,
-                        modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+                        modifier = contentModifier,
                     )
                 }
                 // Resultado de una restauración aplicada al arrancar (#53).
