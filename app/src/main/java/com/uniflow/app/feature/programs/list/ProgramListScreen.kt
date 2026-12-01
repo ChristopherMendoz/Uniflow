@@ -1,6 +1,25 @@
 package com.uniflow.app.feature.programs.list
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.uniflow.app.core.designsystem.component.ProgressRing
+import com.uniflow.app.core.designsystem.component.actionGradient
+import com.uniflow.app.core.designsystem.theme.BrandColors
+import com.uniflow.app.domain.usecase.progress.ProgramProgress
 import com.uniflow.app.core.designsystem.component.StatusPill
 import com.uniflow.app.core.designsystem.component.IconCircle
 import androidx.compose.ui.unit.dp
@@ -21,11 +40,9 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -101,7 +118,16 @@ fun ProgramListContent(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.programs_title)) },
+                title = {
+                    Column {
+                        Text(stringResource(R.string.programs_title), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(R.string.programs_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
@@ -115,7 +141,12 @@ fun ProgramListContent(
             val hasPrograms = (state.content as? ProgramListContent.Loaded)?.programs?.isNotEmpty() == true
             if (state.filter == ProgramStatus.ACTIVE && hasPrograms) {
                 // Variante con contenido explícito: la de `text`/`icon` no expone la etiqueta a TalkBack.
-                ExtendedFloatingActionButton(onClick = onAddProgram) {
+                ExtendedFloatingActionButton(
+                    onClick = onAddProgram,
+                    shape = CircleShape,
+                    containerColor = BrandColors.ElectricBlue,
+                    contentColor = Color.White,
+                ) {
                     Icon(painterResource(R.drawable.ic_add), contentDescription = null)
                     Spacer(Modifier.width(UniFlowTheme.spacing.sm))
                     Text(stringResource(R.string.programs_add))
@@ -125,16 +156,7 @@ fun ProgramListContent(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(Modifier.fillMaxSize().padding(innerPadding)) {
-            PrimaryTabRow(selectedTabIndex = tabs.indexOfFirst { it.first == state.filter }) {
-                tabs.forEach { (status, label) ->
-                    Tab(
-                        selected = state.filter == status,
-                        onClick = { onFilterChange(status) },
-                        text = { Text(stringResource(label)) },
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            TabPills(tabs, state.filter, onFilterChange)
             when (val content = state.content) {
                 ProgramListContent.Loading -> LoadingState(message = stringResource(R.string.programs_loading))
                 ProgramListContent.Error -> ErrorState(
@@ -148,6 +170,7 @@ fun ProgramListContent(
                     ProgramList(
                         currentProgramId = state.currentProgramId,
                         programs = content.programs,
+                        progress = state.progress,
                         onOpenProgram = onOpenProgram,
                         onRestore = onRestore,
                     )
@@ -172,29 +195,138 @@ private fun EmptyPrograms(filter: ProgramStatus, onAddProgram: () -> Unit) {
     }
 }
 
+/** Pestañas en forma de píldora: la elegida con el degradado de acción. */
+@Composable
+private fun TabPills(tabs: List<Pair<ProgramStatus, Int>>, selected: ProgramStatus, onFilterChange: (ProgramStatus) -> Unit) {
+    val spacing = UniFlowTheme.spacing
+    val shape = CircleShape
+    Box(Modifier.fillMaxWidth().padding(horizontal = spacing.md, vertical = spacing.xs), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .widthIn(max = spacing.maxContentWidth)
+                .fillMaxWidth()
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(spacing.xxs)
+                .selectableGroup(),
+        ) {
+            tabs.forEach { (status, label) ->
+                val isSelected = status == selected
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = spacing.minTouchTarget)
+                        .then(if (isSelected) Modifier.actionGradient(shape) else Modifier.clip(shape))
+                        .selectable(selected = isSelected, onClick = { onFilterChange(status) }, role = Role.Tab),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ProgramList(
     programs: List<StudentProgram>,
     currentProgramId: String?,
+    progress: Map<String, ProgramProgress>,
     onOpenProgram: (String) -> Unit,
     onRestore: (String) -> Unit,
 ) {
     val spacing = UniFlowTheme.spacing
+    val itemModifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth()
+    // El programa actual va destacado arriba; el resto, debajo.
+    val current = programs.firstOrNull { it.id == currentProgramId && it.status == ProgramStatus.ACTIVE }
+    val others = programs.filter { it.id != current?.id }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         // Espacio inferior para que el botón flotante no tape la última tarjeta.
-        contentPadding = PaddingValues(start = spacing.md, top = spacing.md, end = spacing.md, bottom = spacing.huge + spacing.huge),
+        contentPadding = PaddingValues(start = spacing.md, top = spacing.xs, end = spacing.md, bottom = spacing.huge + spacing.huge),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        items(programs, key = { it.id }) { program ->
+        if (current != null) {
+            item(key = current.id) {
+                CurrentProgramCard(current, progress[current.id], onClick = { onOpenProgram(current.id) }, modifier = itemModifier)
+            }
+            if (others.isNotEmpty()) {
+                item(key = "otros") {
+                    Text(
+                        stringResource(R.string.programs_others),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = itemModifier.padding(top = spacing.sm).semantics { heading() },
+                    )
+                }
+            }
+        }
+        items(others, key = { it.id }) { program ->
             ProgramCard(
                 program = program,
-                isCurrent = program.id == currentProgramId,
+                progress = progress[program.id],
                 onClick = { onOpenProgram(program.id) },
                 onRestore = { onRestore(program.id) }.takeIf { program.status == ProgramStatus.ARCHIVED },
-                modifier = Modifier.widthIn(max = spacing.maxContentWidth).fillMaxWidth(),
+                modifier = itemModifier,
             )
+        }
+    }
+}
+
+@Composable
+private fun progressDescription(progress: ProgramProgress): String =
+    stringResource(R.string.programs_progress_description, progress.percent, progress.approved, progress.totalSubjects)
+
+/** El programa actual: datos, marca y su avance con anillo y cifras. */
+@Composable
+private fun CurrentProgramCard(program: StudentProgram, progress: ProgramProgress?, onClick: () -> Unit, modifier: Modifier) {
+    val spacing = UniFlowTheme.spacing
+    val semantic = UniFlowTheme.semantic
+    Card(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large) {
+        Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                IconCircle(R.drawable.ic_school, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, size = 52.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    ProgramSummary(program)
+                    StatusPill(stringResource(R.string.programs_current), semantic.successContainer, semantic.onSuccessContainer)
+                }
+            }
+            if (progress == null || progress.isEmpty) {
+                Text(stringResource(R.string.programs_no_curriculum), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
+                    ProgressRing(
+                        fraction = progress.fraction,
+                        description = progressDescription(progress),
+                        size = 112.dp,
+                        strokeWidth = 11.dp,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    ) {
+                        Text(stringResource(R.string.programs_percent, progress.percent), style = MaterialTheme.typography.headlineSmall)
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                        Stat(R.drawable.ic_check_circle, semantic.success, stringResource(R.string.programs_approved_of, progress.approved, progress.totalSubjects), stringResource(R.string.programs_approved_label))
+                        if (progress.inProgress > 0) {
+                            Stat(R.drawable.ic_schedule, MaterialTheme.colorScheme.primary, stringResource(R.string.programs_in_progress, progress.inProgress), null)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Stat(@DrawableRes icon: Int, color: Color, value: String, label: String?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UniFlowTheme.spacing.xs)) {
+        Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+        Column {
+            Text(value, style = MaterialTheme.typography.titleMedium)
+            label?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
@@ -202,35 +334,41 @@ private fun ProgramList(
 @Composable
 private fun ProgramCard(
     program: StudentProgram,
-    isCurrent: Boolean,
+    progress: ProgramProgress?,
     onClick: () -> Unit,
     onRestore: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val spacing = UniFlowTheme.spacing
-    val semantic = UniFlowTheme.semantic
-    Card(onClick = onClick, modifier = modifier) {
-        Column(modifier = Modifier.padding(spacing.md)) {
-            // Tarjeta de programa con la identidad de #4: icono, datos y, si es el actual, su marca con texto.
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                IconCircle(
-                    R.drawable.ic_school,
-                    containerColor = if (isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    size = 48.dp,
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    ProgramSummary(program)
-                    if (isCurrent) StatusPill(stringResource(R.string.picker_current), semantic.successContainer, semantic.onSuccessContainer)
+    Card(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large) {
+        Column(modifier = Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                IconCircle(R.drawable.ic_school, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, size = 48.dp)
+                ProgramSummary(program, Modifier.weight(1f))
+                if (progress != null && !progress.isEmpty) {
+                    ProgressRing(
+                        fraction = progress.fraction,
+                        description = progressDescription(progress),
+                        size = 64.dp,
+                        strokeWidth = 6.dp,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        progressColors = listOf(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.tertiary),
+                    ) {
+                        Text(stringResource(R.string.programs_percent, progress.percent), style = MaterialTheme.typography.labelLarge)
+                    }
                 }
-                if (isCurrent) Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = semantic.success)
+            }
+            if (progress != null && !progress.isEmpty) {
+                HorizontalDivider()
+                Text(
+                    "${stringResource(R.string.programs_approved_of, progress.approved, progress.totalSubjects)} ${stringResource(R.string.programs_approved_label)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clearAndSetSemantics { },
+                )
             }
             if (onRestore != null) {
-                SecondaryButton(
-                    text = stringResource(R.string.programs_restore),
-                    onClick = onRestore,
-                    modifier = Modifier.padding(top = spacing.sm),
-                )
+                SecondaryButton(text = stringResource(R.string.programs_restore), onClick = onRestore)
             }
         }
     }

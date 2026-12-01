@@ -101,6 +101,18 @@ class ProgressTest {
         assertEquals(ProgressState.NoCurriculum, ObserveProgramProgressUseCase { flowOf(CurriculumPlanState.NoCurriculum(program)) }().first())
     }
 
+    @Test
+    fun variosProgramas_cadaUnoConSuAvance_ySinPlanNoAparece() = runTest {
+        val other = program.copy(id = "otro")
+        val useCase = ObserveProgramsProgressUseCase { p ->
+            flowOf(if (p.id == program.id) CurriculumPlanState.Ready(plan(4, mapOf("s1" to PASSED))) else CurriculumPlanState.NoCurriculum(p))
+        }
+        val progress = useCase(listOf(program, other)).first()
+        assertEquals(setOf("prog"), progress.keys)
+        assertEquals(25, progress.getValue("prog").percent)
+        assertEquals(emptyMap<String, ProgramProgress>(), ObserveProgramsProgressUseCase { flowOf(CurriculumPlanState.NoCurriculum(it)) }(emptyList()).first())
+    }
+
     // ---- Con datos reales ----
 
     private suspend fun <T> Flow<T>.await(predicate: (T) -> Boolean): T =

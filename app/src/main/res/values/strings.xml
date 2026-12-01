@@ -46,6 +46,15 @@
     <!-- Programas académicos -->
     <string name="action_back">Volver</string>
     <string name="programs_title">Mis programas</string>
+    <string name="programs_subtitle">Tu avance en cada programa</string>
+    <string name="programs_current">Programa actual</string>
+    <string name="programs_others">Otros programas</string>
+    <string name="programs_percent">%1$d %%</string>
+    <string name="programs_approved_of">%1$d de %2$d</string>
+    <string name="programs_approved_label">asignaturas aprobadas</string>
+    <string name="programs_in_progress">%1$d en curso</string>
+    <string name="programs_no_curriculum">Sin plan de estudios todavía</string>
+    <string name="programs_progress_description">Avance: %1$d %%, %2$d de %3$d asignaturas aprobadas</string>
     <string name="programs_tab_active">Activos</string>
     <string name="programs_tab_archived">Archivados</string>
     <string name="programs_add">Añadir programa</string>
