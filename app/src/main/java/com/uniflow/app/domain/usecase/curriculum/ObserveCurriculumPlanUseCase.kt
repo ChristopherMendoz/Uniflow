@@ -74,12 +74,17 @@ class ObserveCurriculumPlanUseCase @Inject constructor(
         observeActiveProgram().flatMapLatest { active ->
             val program = (active as? ActiveProgramState.Selected)?.program
                 ?: return@flatMapLatest flowOf(CurriculumPlanState.NoActiveProgram)
-            studentCurriculumRepository.observeActive(program.id)
-                .distinctUntilChanged { old, new -> old?.curriculumVersionId == new?.curriculumVersionId }
-                .flatMapLatest { association ->
-                    if (association == null) flowOf(CurriculumPlanState.NoCurriculum(program)) else planFlow(program, association.curriculumVersionId)
-                }
+            forProgram(program)
         }.distinctUntilChanged()
+
+    /** Plan de un programa concreto, sea o no el actual (p. ej. el avance de cada uno en «Mis programas», #133). */
+    fun forProgram(program: StudentProgram): Flow<CurriculumPlanState> =
+        studentCurriculumRepository.observeActive(program.id)
+            .distinctUntilChanged { old, new -> old?.curriculumVersionId == new?.curriculumVersionId }
+            .flatMapLatest { association ->
+                if (association == null) flowOf(CurriculumPlanState.NoCurriculum(program)) else planFlow(program, association.curriculumVersionId)
+            }
+            .distinctUntilChanged()
 
     private fun planFlow(program: StudentProgram, versionId: String): Flow<CurriculumPlanState> = flow {
         val version = curriculumRepository.getVersion(versionId)

@@ -1,5 +1,8 @@
 package com.uniflow.app.feature.programs
 
+import com.uniflow.app.domain.usecase.curriculum.CurriculumPlanState
+import com.uniflow.app.domain.usecase.progress.ObserveProgramsProgressUseCase
+import kotlinx.coroutines.flow.flowOf
 import androidx.lifecycle.SavedStateHandle
 import com.uniflow.app.domain.model.ProgramStatus
 import com.uniflow.app.domain.model.StudentProfile
@@ -46,6 +49,8 @@ class ProgramListViewModelTest {
             SetStudentProgramStatusUseCase(programs, clock),
             ObserveActiveProgramUseCase(profiles, programs, preferences),
             handle,
+            // Sin planes: el avance no es lo que se prueba aquí.
+            ObserveProgramsProgressUseCase { flowOf(CurriculumPlanState.NoCurriculum(it)) },
         )
         // uiState se comparte mientras hay suscriptores, como en la pantalla.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }

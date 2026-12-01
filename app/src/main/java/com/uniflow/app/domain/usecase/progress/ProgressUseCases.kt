@@ -1,13 +1,16 @@
 package com.uniflow.app.domain.usecase.progress
 
 import com.uniflow.app.domain.model.AttemptStatus
+import com.uniflow.app.domain.model.StudentProgram
 import com.uniflow.app.domain.usecase.curriculum.CurriculumPlan
 import com.uniflow.app.domain.usecase.curriculum.CurriculumPlanState
 import com.uniflow.app.domain.usecase.curriculum.ObserveCurriculumPlanUseCase
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /**
  * Avance de un programa sobre su plan actual (PRODUCT_SPEC §6.8). Se mide **solo por asignaturas**:
@@ -79,4 +82,23 @@ class ObserveProgramProgressUseCase(private val plans: () -> Flow<CurriculumPlan
             is CurriculumPlanState.Ready -> ProgressState.Ready(ProgressCalculator.calculate(state.plan))
         }
     }.distinctUntilChanged()
+}
+
+
+/**
+ * Avance de **varios** programas a la vez (#133, «Mis programas»), por ID de programa. Un programa
+ * sin plan no aparece en el mapa. [plans] da el plan de un programa (inyectable en pruebas).
+ */
+class ObserveProgramsProgressUseCase(private val plans: (StudentProgram) -> Flow<CurriculumPlanState>) {
+
+    @Inject
+    constructor(observePlan: ObserveCurriculumPlanUseCase) : this(observePlan::forProgram)
+
+    operator fun invoke(programs: List<StudentProgram>): Flow<Map<String, ProgramProgress>> {
+        if (programs.isEmpty()) return flowOf(emptyMap())
+        val flows = programs.map { program ->
+            plans(program).map { state -> program.id to (state as? CurriculumPlanState.Ready)?.let { ProgressCalculator.calculate(it.plan) } }
+        }
+        return combine(flows) { pairs -> pairs.mapNotNull { (id, progress) -> progress?.let { id to it } }.toMap() }.distinctUntilChanged()
+    }
 }

@@ -383,6 +383,12 @@ Los adornos se ocultan a TalkBack, y ningún estado se comunica solo con color.
   - cada período en una tarjeta con icono, nombre, contador y, si hay carga máxima, un **anillo de carga** (asignaturas planificadas sobre la máxima, verde o ámbar si la supera) y la píldora «Dentro de tu carga» o «Sobrecargada»;
   - «Asignaturas planificadas» como filas tintadas con barra e icono del color de su elegibilidad (los mismos tonos que ¿Qué puedo cursar?) y el botón para quitarlas;
   - la estimación de graduación y la explicación, debajo de los períodos.
+- **Mis programas** (#133):
+  - cabecera con subtítulo «Tu avance en cada programa» y pestañas Activos / Archivados en forma de píldora;
+  - el **programa actual** destacado arriba (solo en Activos): icono, datos, píldora «Programa actual», **anillo con el porcentaje de avance** y «X de Y asignaturas aprobadas» (y las que están en curso); sin plan, «Sin plan de estudios todavía»;
+  - «Otros programas» debajo, cada uno con un anillo pequeño violeta con su porcentaje y «X de Y asignaturas aprobadas»; los archivados mantienen «Restaurar»;
+  - el avance de cada programa se calcula como en Inicio (solo asignaturas, sin créditos);
+  - botón flotante «Añadir programa» redondeado en azul eléctrico.
 - El resto de pantallas usa la paleta, la tipografía, las formas y los botones nuevos con su disposición anterior.
 
 **Icono de la app:** birrete sobre azul noche (icono adaptable, con versión monocroma para los iconos temáticos). La pantalla de inicio del sistema (Android 12+) usa el azul noche.

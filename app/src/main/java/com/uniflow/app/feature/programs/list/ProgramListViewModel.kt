@@ -10,6 +10,8 @@ import com.uniflow.app.domain.usecase.program.ObserveActiveProgramUseCase
 import com.uniflow.app.domain.usecase.program.ObserveStudentProgramsUseCase
 import com.uniflow.app.domain.usecase.program.ProgramResult
 import com.uniflow.app.domain.usecase.program.SetStudentProgramStatusUseCase
+import com.uniflow.app.domain.usecase.progress.ObserveProgramsProgressUseCase
+import com.uniflow.app.domain.usecase.progress.ProgramProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,6 +41,8 @@ data class ProgramListUiState(
     val content: ProgramListContent = ProgramListContent.Loading,
     /** Programa actual, para marcarlo en la lista (#4); `null` si no hay uno válido. */
     val currentProgramId: String? = null,
+    /** Avance de cada programa con plan, por ID (#133); los que no tienen plan no aparecen. */
+    val progress: Map<String, ProgramProgress> = emptyMap(),
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,6 +52,7 @@ class ProgramListViewModel @Inject constructor(
     private val setProgramStatus: SetStudentProgramStatusUseCase,
     observeActiveProgram: ObserveActiveProgramUseCase,
     private val savedStateHandle: SavedStateHandle,
+    private val observeProgress: ObserveProgramsProgressUseCase,
 ) : ViewModel() {
 
     // La pestaña elegida se conserva al rotar y tras la muerte del proceso.
@@ -62,11 +67,16 @@ class ProgramListViewModel @Inject constructor(
     val uiState: StateFlow<ProgramListUiState> = combine(filter, reloads) { name, _ -> ProgramStatus.valueOf(name) }
         .flatMapLatest { status ->
             observePrograms(status)
-                .map<List<StudentProgram>, ProgramListContent> { ProgramListContent.Loaded(it) }
-                .onStart { emit(ProgramListContent.Loading) }
+                .flatMapLatest { programs ->
+                    // Si el avance no se puede leer, la lista se muestra igual, sin él.
+                    observeProgress(programs)
+                        .onStart { emit(emptyMap()) }
+                        .catch { emit(emptyMap()) }
+                        .map { progress -> ProgramListUiState(filter = status, content = ProgramListContent.Loaded(programs), progress = progress) }
+                }
+                .onStart { emit(ProgramListUiState(filter = status, content = ProgramListContent.Loading)) }
                 // Error de lectura de la base local: se muestra con opción de reintentar.
-                .catch { emit(ProgramListContent.Error) }
-                .map { ProgramListUiState(filter = status, content = it) }
+                .catch { emit(ProgramListUiState(filter = status, content = ProgramListContent.Error)) }
         }
         .combine(currentProgramId.onStart { emit(null) }) { state, current -> state.copy(currentProgramId = current) }
         .stateIn(
