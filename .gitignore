@@ -6,6 +6,9 @@ build/
 
 # Configuración local (rutas del SDK, claves de firma, secretos)
 local.properties
+
+# Catálogo de pensums local: se incluye en la app al compilar, pero no se publica en el repositorio
+catalog-local/
 *.keystore
 *.jks
 keystore.properties

@@ -19,6 +19,23 @@ app/src/main/assets/catalog/
 
 El formato de los archivos debe tener versión explícita y validación de esquema.
 
+**Dónde viven los datos.** El repositorio solo contiene el catálogo vacío: `app/src/catalog-default/catalog/catalog_manifest.json`, sin archivos.
+
+Los pensums que se distribuyen con la app viven en **`catalog-local/`**, en la raíz del proyecto. Esa carpeta está **ignorada por git** y nunca se publica con el código.
+
+- Al compilar, Gradle usa `catalog-local/assets/` como carpeta de `assets` si existe `catalog-local/assets/catalog/catalog_manifest.json`; si no, usa el catálogo vacío. El resto de `catalog-local/` no entra en el APK.
+- Los APK que publica el mantenedor llevan los pensums. Quien compile solo el código obtiene la app con el catálogo vacío.
+- Hay que guardar una copia de `catalog-local/` aparte, porque no está en el repositorio.
+- Estructura:
+
+```text
+catalog-local/
+├── assets/catalog/          # se incluye en el APK como assets/catalog/
+│   ├── catalog_manifest.json
+│   └── <universidad>.json
+└── fuente/                  # transcripción y generador; no va en el APK
+```
+
 ### Carga inicial
 - Leer manifiesto y archivos al primer arranque.
 - Validar versión, referencias y contenido.
@@ -64,15 +81,15 @@ La fuente ejecutable es `data/catalog/CatalogFormat.kt`; la validación está en
 - **Inmutabilidad:** las entradas del catálogo no se modifican al publicar una versión nueva. Los cambios se publican como entradas nuevas, p. ej. una nueva versión de pensum (DATABASE_SCHEMA §7.1).
 - **Arranque:** la carga se ejecuta en segundo plano al abrir la app y no bloquea el onboarding. Si el catálogo es inválido, solo se registra en el log el número de problemas, nunca su contenido.
 
-**Estado actual:** el manifiesto incluido no lista archivos. No se publican universidades ni pensums hasta contar con fuentes institucionales verificadas (PROJECT_DEFINITION §15.4).
+**Estado actual:** el manifiesto del repositorio no lista archivos. Los pensums verificados se añaden en `catalog-local/` (ver arriba), no en el repositorio.
 
 **Planes nuevos de una misma carrera:** los planes se actualizan con el tiempo. Cada plan nuevo se añade como **otra versión** del mismo pensum (`curricula[].versions`), con períodos con IDs propios. Las asignaturas que no cambian reutilizan su `id` (y su nombre); las nuevas reciben IDs nuevos. Los planes anteriores se conservan para quien los cursa.
 
 **Añadir datos:**
-1. Crear el JSON en `assets/catalog/` con su fuente.
-2. Añadirlo a `files`.
-3. Subir `catalogVersion`.
-4. Ejecutar las pruebas: `CatalogInstallerTest` valida y carga el manifiesto incluido.
+1. Crear el JSON en `catalog-local/assets/catalog/` con su fuente y `sourceStatus: "verified"` (revisado contra el documento oficial).
+2. Añadirlo a `files` del manifiesto local.
+3. Subir `catalogVersion`: una versión ya instalada no se vuelve a cargar.
+4. Validarlo con `CatalogValidator`. `CatalogInstallerTest` comprueba que el catálogo vacío del repositorio sea válido.
 
 ### 1.2 Elegir un pensum del catálogo (#22)
 
