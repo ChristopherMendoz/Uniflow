@@ -20,10 +20,19 @@ Versiones y decisiones técnicas: [`docs/ARCHITECTURE.md` §2.1](docs/ARCHITECTU
 
 ```bash
 ./gradlew assembleDebug        # APK de depuración en app/build/outputs/apk/debug/
-./gradlew testDebugUnitTest    # pruebas unitarias
+./gradlew testDebugUnitTest    # pruebas unitarias (JVM con Robolectric, sin emulador)
 ./gradlew lintDebug            # análisis estático
 ./gradlew installDebug         # instala en un dispositivo/emulador conectado (adb)
+./gradlew assembleRelease      # APK release con R8; firmado solo si la llave está configurada
 ```
+
+- **Emulador x86 sin traducción ARM.** El APK solo incluye librerías nativas ARM (`arm64-v8a` y `armeabi-v7a`). Para un emulador así: `./gradlew assembleDebug -Puniflow.allAbis`.
+- **Catálogo de pensums.** Los pensums reales no están en el repositorio: se leen de `catalog-local/`, ignorada por git. Sin esa carpeta, la app compila con un catálogo vacío (CATALOG_AND_BACKUP §1).
+- **Firma de releases.** La llave y sus contraseñas van en `~/.gradle/gradle.properties`, nunca en el repositorio. El procedimiento completo de publicación está en [`docs/GITHUB_WORKFLOW.md` §8.1](docs/GITHUB_WORKFLOW.md).
+
+## Licencia
+
+UniFlow se distribuye bajo la [licencia MIT](LICENSE). Las licencias de las librerías incluidas se muestran en la app, en Más → Acerca de.
 
 ## Flujo de trabajo
 

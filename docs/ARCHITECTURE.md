@@ -344,9 +344,9 @@ No se piden permisos de almacenamiento, cámara, ubicación, contactos ni red. L
 - Los IDs de ejemplo de la documentación y del código se cambiaron por ejemplos neutros (`xx-univ-prog-2020`).
 - Del texto de un issue se quitó el nombre de una carrera.
 
-**Pendiente para la publicación (#62):**
-- Las releases alfa se han publicado como APK `debug`. Ese APK incluye actividades de herramientas exportadas: la vista previa de Compose y la actividad vacía de las pruebas de interfaz. Por eso las releases públicas deberían ser `release` firmadas.
-- La variante `release` tiene `isMinifyEnabled = false`.
+**Publicación (#62):**
+- Las releases alfa se publicaron como APK `debug`, que incluye actividades de herramientas exportadas.
+- Desde #62 se publican solo APK `release`, firmados y reducidos con R8 (GITHUB_WORKFLOW §8.1). La llave de firma no está en el repositorio.
 
 ## 12. Calidad y pruebas
 
@@ -387,4 +387,7 @@ Mediciones en un teléfono de gama media-baja (3,5 GB de RAM, Android 16, arm64)
 **Conclusiones y siguientes pasos (#62):**
 - **Publicar `release` firmadas.** La mayor mejora es dejar de publicar el APK `debug`: arranca un 30 % más rápido y usa un tercio menos de memoria.
 - **Baseline Profiles.** Las librerías (Compose, etc.) ya traen sus perfiles, y `profileinstaller`, ya incluido, hace que Android los aplique en segundo plano. Compilados, el arranque baja a ~1,15 s. Un perfil propio de la app exige un módulo de macrobenchmark; se deja para cuando la CI (#7) pueda generarlo.
-- **R8 (`isMinifyEnabled`).** Reduciría el código (~20 MB de dex en `debug`), pero requiere revisar reglas de Room, Hilt y serialización y probar la release completa. Va con #62.
+- **R8 (#62).** Activado en `release` con `isMinifyEnabled` e `isShrinkResources`. El APK firmado pasa de 43,3 a **31,9 MB**. Las librerías (Room, Hilt, kotlinx.serialization, PDFium, ML Kit) traen sus reglas y no hicieron falta reglas propias.
+  - Probado en el teléfono: inicio, Horario, Tareas, ¿Qué puedo cursar?, Períodos, Pensum, detalle de asignatura (ruta con argumentos), Planificación, Mis programas, Ajustes y Acerca de.
+  - También se exportó un respaldo completo, que escribe y vuelve a validar su manifiesto JSON.
+  - No hubo errores.
