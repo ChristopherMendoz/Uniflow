@@ -34,6 +34,26 @@ Versiones y decisiones técnicas: [`docs/ARCHITECTURE.md` §2.1](docs/ARCHITECTU
 
 UniFlow se distribuye bajo la [licencia MIT](LICENSE). Las licencias de las librerías incluidas se muestran en la app, en Más → Acerca de.
 
+## Guía de usuario
+
+Cómo instalar, usar la app, hacer respaldos y qué pasa con tus datos: [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
+
+## Estructura del código
+
+Un solo módulo Gradle (`app`) con capas separadas por paquete (`com.uniflow.app`, ARCHITECTURE §3):
+
+| Paquete | Contenido |
+|---|---|
+| `feature/<área>` | Pantallas Compose y sus ViewModel, por área: `home`, `curriculum`, `records`, `eligibility`, `planning`, `schedule`, `organization`, `periods`, `programs`, `importing`, `settings`, `about`… Cada una tiene su `navigation/` con rutas tipadas. |
+| `domain` | Modelos, casos de uso (`usecase/`), el motor académico (`academicengine/`) e interfaces de repositorio. No depende de Android, Compose ni Room. |
+| `data` | Implementaciones: Room (`local/`), mapeadores, repositorios, respaldo, catálogo, importación (PDFium, DOCX, OCR) y recordatorios. |
+| `core` | Base de datos y migraciones, DataStore, sistema de diseño (tema y componentes), navegación y notificaciones. |
+
+Reglas que no se negocian:
+- **Cada cambio del esquema Room lleva una migración explícita** y su JSON en `app/schemas/` (DATABASE_SCHEMA y la skill `migracion-y-modelo`).
+- **Nada de base de datos en el hilo principal.**
+- **Ningún dato personal en logs.**
+
 ## Flujo de trabajo
 
 El trabajo se organiza con issues y milestones de GitHub según [`docs/GITHUB_WORKFLOW.md`](docs/GITHUB_WORKFLOW.md).
