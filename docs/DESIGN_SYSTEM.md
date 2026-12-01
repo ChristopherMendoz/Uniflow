@@ -371,6 +371,12 @@ Los adornos se ocultan a TalkBack, y ningún estado se comunica solo con color.
   - tarjeta **«Período actual»** con el primero en curso: tipo, fechas con icono, píldora de estado, barra de **progreso por días transcurridos** (solo si tiene inicio y fin) y su acción rápida;
   - **«Historial de períodos»** en orden cronológico como línea de tiempo: el icono del estado en un círculo (cerrado ✓ verde, en curso reloj azul, planificado reloj de arena violeta) unido por una línea vertical, y una tarjeta con nombre, tipo, fechas, píldora y acción rápida (el actual va con borde y sin repetir la acción);
   - botón flotante «Añadir período» redondeado en azul eléctrico.
+- **¿Qué puedo cursar?** (#133):
+  - cabecera con subtítulo «Según tus requisitos y tu historial»;
+  - tarjeta de resumen con las asignaturas **disponibles** y **bloqueadas** (número grande e icono de candado);
+  - filtros en forma de píldora con su contador (Disponibles, Bloqueadas, En curso, Aprobadas): el elegido con el degradado de acción y los demás con borde;
+  - tarjetas con barra lateral e icono del color del estado (disponible verde, bloqueada violeta —no es un error—, en curso azul, aprobada apagada), píldora de estado con icono y lo que falta en un recuadro tintado con icono de información;
+  - el criterio de cálculo al final de la lista, con icono de información.
 - El resto de pantallas usa la paleta, la tipografía, las formas y los botones nuevos con su disposición anterior.
 
 **Icono de la app:** birrete sobre azul noche (icono adaptable, con versión monocroma para los iconos temáticos). La pantalla de inicio del sistema (Android 12+) usa el azul noche.

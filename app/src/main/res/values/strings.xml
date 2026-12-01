@@ -405,6 +405,18 @@
     <!-- ¿Qué puedo cursar? (#32) -->
     <string name="home_open_eligibility">¿Qué puedo cursar?</string>
     <string name="eligibility_title">¿Qué puedo cursar?</string>
+    <string name="eligibility_subtitle">Según tus requisitos y tu historial</string>
+    <plurals name="eligibility_summary_available">
+        <item quantity="one">asignatura disponible</item>
+        <item quantity="many">asignaturas disponibles</item>
+        <item quantity="other">asignaturas disponibles</item>
+    </plurals>
+    <plurals name="eligibility_summary_blocked">
+        <item quantity="one">bloqueada</item>
+        <item quantity="many">bloqueadas</item>
+        <item quantity="other">bloqueadas</item>
+    </plurals>
+    <string name="eligibility_summary_description">%1$d %2$s</string>
     <string name="eligibility_available">Disponible</string>
     <string name="eligibility_blocked">Bloqueada</string>
     <string name="eligibility_tab_available">Disponibles (%1$d)</string>
