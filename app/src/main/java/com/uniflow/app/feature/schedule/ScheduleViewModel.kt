@@ -24,7 +24,9 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
 import java.time.DayOfWeek
+import java.time.LocalDate
 import javax.inject.Inject
 
 sealed interface ScheduleUiState {
@@ -38,7 +40,7 @@ sealed interface ScheduleUiState {
 enum class ScheduleView { WEEK, DAY }
 
 data class ScheduleViewState(
-    val view: ScheduleView = ScheduleView.WEEK,
+    val view: ScheduleView = ScheduleView.DAY,
     /** Día de la vista diaria. */
     val day: DayOfWeek = DayOfWeek.MONDAY,
     val isBusy: Boolean = false,
@@ -53,6 +55,7 @@ class ScheduleViewModel @Inject constructor(
     observeSchedule: ObserveScheduleUseCase,
     private val setScheduleStatus: SetScheduleStatusUseCase,
     private val savedStateHandle: SavedStateHandle,
+    private val clock: Clock,
 ) : ViewModel() {
 
     private val selectedPeriod = savedStateHandle.getStateFlow<String?>(KEY_PERIOD, null)
@@ -75,8 +78,9 @@ class ScheduleViewModel @Inject constructor(
 
     private val _view = MutableStateFlow(
         ScheduleViewState(
-            view = savedStateHandle.get<String>(KEY_VIEW)?.let { runCatching { ScheduleView.valueOf(it) }.getOrNull() } ?: ScheduleView.WEEK,
-            day = savedStateHandle.get<Int>(KEY_DAY)?.let(DayOfWeek::of) ?: DayOfWeek.MONDAY,
+            // Se abre en el día de hoy (#133); la vista y el día elegidos se recuerdan.
+            view = savedStateHandle.get<String>(KEY_VIEW)?.let { runCatching { ScheduleView.valueOf(it) }.getOrNull() } ?: ScheduleView.DAY,
+            day = savedStateHandle.get<Int>(KEY_DAY)?.let(DayOfWeek::of) ?: LocalDate.now(clock).dayOfWeek,
         ),
     )
     val viewState: StateFlow<ScheduleViewState> = _view.asStateFlow()
