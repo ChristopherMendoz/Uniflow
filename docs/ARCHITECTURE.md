@@ -324,7 +324,7 @@ No se piden permisos de almacenamiento, cámara, ubicación, contactos ni red. L
 **Servicios externos y SDK:**
 - No hay Firebase, analítica, publicidad, informes de fallos ni clientes HTTP.
 - ML Kit incluye su módulo de métricas (`datatransport`), pero sin el permiso `INTERNET` no puede enviar nada.
-- No hay código de red: no se usan `URL`, sockets ni `WebView`.
+- No hay código de red: no se usan `URL`, sockets ni `WebView`. Los enlaces de «Acerca de» (GitHub y textos de licencias) se abren en el navegador del sistema, y solo cuando la persona los toca.
 
 **Logs:** solo hay cuatro `Log.w` en `UniFlowApplication`: restauración, catálogo y recordatorios. Registran el tipo de error o un contador, nunca contenido académico, documental ni nombres. No hay `println` ni `printStackTrace`.
 

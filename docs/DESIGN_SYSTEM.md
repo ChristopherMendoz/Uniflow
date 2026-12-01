@@ -389,6 +389,12 @@ Los adornos se ocultan a TalkBack, y ningún estado se comunica solo con color.
   - «Otros programas» debajo, cada uno con un anillo pequeño violeta con su porcentaje y «X de Y asignaturas aprobadas»; los archivados mantienen «Restaurar»;
   - el avance de cada programa se calcula como en Inicio (solo asignaturas, sin créditos);
   - botón flotante «Añadir programa» redondeado en azul eléctrico.
+- **Acerca de** (Más → General):
+  - logo, nombre, eslogan y versión instalada en una píldora;
+  - creador (ChristopherMendoz), código fuente y «Reportar un problema», que abren GitHub en el navegador;
+  - una nota de privacidad;
+  - las tecnologías como píldoras;
+  - las licencias de código abierto de lo que va en el APK, cada una con el enlace a su texto completo.
 - El resto de pantallas usa la paleta, la tipografía, las formas y los botones nuevos con su disposición anterior.
 
 **Icono de la app:** birrete sobre azul noche (icono adaptable, con versión monocroma para los iconos temáticos). La pantalla de inicio del sistema (Android 12+) usa el azul noche.

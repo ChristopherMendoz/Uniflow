@@ -916,6 +916,24 @@
     <string name="more_periods_hint">Semestres y otros períodos reales</string>
     <string name="more_programs_hint">Ver, añadir o cambiar de programa</string>
     <string name="more_settings_hint">Tema, recordatorios y respaldo</string>
+    <string name="more_about_hint">Versión, creador, tecnologías y licencias</string>
+    <!-- Acerca de -->
+    <string name="about_title">Acerca de</string>
+    <string name="about_version">Versión %1$s (%2$d)</string>
+    <string name="about_creator">Creado por</string>
+    <string name="about_repository">Código fuente</string>
+    <string name="about_report">Reportar un problema o sugerir una mejora</string>
+    <string name="about_report_hint">En los issues del repositorio</string>
+    <string name="about_privacy_title">Privacidad</string>
+    <string name="about_privacy">UniFlow funciona sin cuenta y sin internet. Tus datos académicos se guardan solo en este dispositivo y únicamente salen de él en los respaldos que tú exportas. Los enlaces de esta pantalla se abren en tu navegador.</string>
+    <string name="about_technologies">Tecnologías</string>
+    <string name="about_licenses">Licencias de código abierto</string>
+    <string name="about_licenses_hint">Toca una licencia para leer su texto completo.</string>
+    <string name="about_license_apache">Licencia Apache 2.0</string>
+    <string name="about_license_bsd">Licencia BSD de 3 cláusulas</string>
+    <string name="about_license_ofl">SIL Open Font License 1.1</string>
+    <string name="about_license_mlkit">Términos del servicio de ML Kit (Google)</string>
+    <string name="about_no_browser">No hay un navegador para abrir el enlace.</string>
     <string name="brand_tagline">Tu trayectoria académica, en tus manos</string>
 
     <!-- Inicio rediseñado (#4) -->
