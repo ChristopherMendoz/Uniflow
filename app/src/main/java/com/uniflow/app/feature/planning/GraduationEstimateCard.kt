@@ -32,7 +32,7 @@ private const val MAX_NAMED = 5
 @Composable
 fun GraduationEstimateCard(estimate: GraduationEstimate, busy: Boolean, actions: PlanningActions, modifier: Modifier = Modifier) {
     val spacing = UniFlowTheme.spacing
-    Card(modifier) {
+    Card(modifier, shape = MaterialTheme.shapes.large) {
         Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             Text(stringResource(R.string.graduation_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             when (estimate) {
