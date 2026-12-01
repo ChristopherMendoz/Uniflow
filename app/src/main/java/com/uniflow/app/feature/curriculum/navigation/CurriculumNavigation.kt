@@ -1,8 +1,16 @@
 package com.uniflow.app.feature.curriculum.navigation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.uniflow.app.core.designsystem.adaptive.ListDetailPane
+import com.uniflow.app.core.designsystem.adaptive.WindowWidthClass
+import com.uniflow.app.core.designsystem.adaptive.currentWindowWidthClass
 import com.uniflow.app.feature.curriculum.catalog.CatalogPickerScreen
 import com.uniflow.app.feature.curriculum.editor.CurriculumEditorScreen
 import com.uniflow.app.feature.curriculum.plan.CurriculumPlanScreen
@@ -87,7 +95,30 @@ fun NavGraphBuilder.curriculumScreens(
     onOpenCatalog: (programId: String) -> Unit = {},
 ) {
     composable<CurriculumPlanRoute> {
-        CurriculumPlanScreen(onBack = onBack, onOpenSubject = onOpenSubject, onEdit = onOpenEditor, onImport = onImport, onOpenCatalog = onOpenCatalog)
+        if (currentWindowWidthClass() == WindowWidthClass.EXPANDED) {
+            // Ventana expandida (#147): el detalle se ve al lado en vez de abrirse a pantalla completa.
+            var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+            ListDetailPane(
+                list = { pane ->
+                    CurriculumPlanScreen(
+                        onBack = onBack,
+                        onOpenSubject = { selectedId = it },
+                        onEdit = onOpenEditor,
+                        onImport = onImport,
+                        onOpenCatalog = onOpenCatalog,
+                        modifier = pane,
+                    )
+                },
+                detail = { pane ->
+                    SubjectDetailPane(selectedId, onClose = { selectedId = null }, modifier = pane) { id, close ->
+                        // `key` evita reutilizar el ViewModel de otra asignatura si cambia el destino.
+                        key(id) { SubjectDetailScreen(onBack = close, onOpenAttempt = onOpenAttempt, onOpenTransfer = onOpenTransfer) }
+                    }
+                },
+            )
+        } else {
+            CurriculumPlanScreen(onBack = onBack, onOpenSubject = onOpenSubject, onEdit = onOpenEditor, onImport = onImport, onOpenCatalog = onOpenCatalog)
+        }
     }
     composable<CatalogPickerRoute> {
         CatalogPickerScreen(onClose = onBack)

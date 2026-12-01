@@ -92,6 +92,7 @@ fun CurriculumPlanScreen(
     onEdit: () -> Unit,
     onImport: () -> Unit = {},
     onOpenCatalog: (programId: String) -> Unit = {},
+    modifier: Modifier = Modifier,
     viewModel: CurriculumPlanViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -100,6 +101,7 @@ fun CurriculumPlanScreen(
     val fallbackName = stringResource(R.string.plan_title)
     val versionLabel = stringResource(R.string.plan_personal_version_label)
     CurriculumPlanContent(
+        modifier = modifier,
         state = state,
         actionState = actionState,
         onBack = onBack,
