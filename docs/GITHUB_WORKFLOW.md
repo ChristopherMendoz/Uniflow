@@ -216,6 +216,22 @@ No asumir que todas las tareas existen ni instalar herramientas pesadas para res
 
 GitHub Actions puede ejecutar comprobaciones reproducibles en cada pull request. Configurarlo después de confirmar que el proyecto compila en un entorno limpio y que las tareas seleccionadas son compatibles con CI. No añadir workflows que reporten éxito sin ejecutar validaciones reales.
 
+### 8.1 Releases: siempre con el catálogo
+
+Cada release debe incluir **obligatoriamente** el catálogo de pensums. Esos datos no están en el repositorio: viven en `catalog-local/`, en la raíz del proyecto, ignorada por git, y Gradle los incluye en el APK al compilar (CATALOG_AND_BACKUP §1). Un APK compilado sin esa carpeta (por ejemplo, por la CI o desde un clon del repositorio) sale con el catálogo vacío y **no se publica**.
+
+Procedimiento:
+
+1. Subir `versionCode` y `versionName` en `app/build.gradle.kts` con un PR y fusionarlo.
+2. Comprobar que existe `catalog-local/assets/catalog/catalog_manifest.json`. Si falta, restaurarla desde la copia del mantenedor, guardada fuera del repositorio.
+3. Compilar el APK desde `main` en la máquina que tiene `catalog-local/`.
+4. Verificar el APK antes de publicarlo:
+   - que contiene `assets/catalog/` con los archivos del manifiesto local (`unzip -l`);
+   - que no contiene nada más de `catalog-local/`;
+   - que la versión es la nueva (`aapt2 dump badging`).
+5. Crear el tag anotado `vX.Y.Z[-pre]` sobre ese commit y la release con el APK y su SHA-256.
+6. Si cambió el catálogo, subir su `catalogVersion` y actualizar la copia del mantenedor.
+
 ## 9. Instrucciones para Claude Code
 
 Cuando se solicite trabajar en un issue:

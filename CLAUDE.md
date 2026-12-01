@@ -132,6 +132,8 @@ Las versiones concretas deben verificarse en los archivos Gradle y en la documen
 
 ## Entorno y comandos
 
+**Releases:** todo APK que se publique debe llevar el catálogo de pensums de `catalog-local/` (fuera de git). Nunca publicar un APK compilado sin esa carpeta. Procedimiento en `docs/GITHUB_WORKFLOW.md` §8.1.
+
 Inspeccionar primero el entorno real del repositorio:
 - archivos `settings.gradle(.kts)` y `build.gradle(.kts)`;
 - `gradle/libs.versions.toml`, si existe;
