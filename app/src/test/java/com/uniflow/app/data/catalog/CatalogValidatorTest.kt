@@ -28,6 +28,17 @@ class CatalogValidatorTest {
     }
 
     @Test
+    fun asignaturasDeElegir_necesitanAlMenosDosOpcionesDistintas() {
+        fun withOptions(options: List<String>) =
+            withVersion { v -> v.copy(subjects = v.subjects.map { if (it.id == "mate1") it.copy(electiveOptions = options) else it }) }
+        assertEquals(emptyList<CatalogIssue>(), validate(withOptions(listOf("A", "B"))))
+        assertTrue(messages(withOptions(listOf("A"))).any { it.contains("al menos dos opciones") })
+        assertTrue(messages(withOptions(listOf("A", "A"))).any { it.contains("repetidas") })
+        assertTrue(messages(withOptions(listOf("A", " "))).any { it.contains("vacía") })
+        assertTrue(messages(withOptions(listOf("A", "B\nC"))).any { it.contains("saltos de línea") })
+    }
+
+    @Test
     fun versionDeEsquemaNoSoportada_seRechaza() {
         assertTrue(validate(m = manifest.copy(schemaVersion = 2)).any { it.path == "manifest" })
         assertTrue(validate(university.copy(schemaVersion = 3)).isNotEmpty())

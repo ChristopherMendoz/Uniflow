@@ -30,6 +30,8 @@ data class AttemptFormFields(
     /** `null` = sin período. */
     val periodId: String? = null,
     val notes: String = "",
+    /** Opción elegida de una asignatura de elegir (#155); `null` = sin indicar. */
+    val electiveChoice: String? = null,
 )
 
 /** Período elegible en el formulario. */
@@ -62,6 +64,8 @@ data class AttemptFormUiState(
     val statusOptions: List<AttemptStatus> = AttemptStatus.entries,
     /** Períodos del programa que no usa otro intento de la asignatura. */
     val periodOptions: List<PeriodOptionUi> = emptyList(),
+    /** Opciones entre las que se elige (optativas); vacío si la asignatura no es de elegir. */
+    val electiveOptions: List<String> = emptyList(),
     val fields: AttemptFormFields = AttemptFormFields(),
     /** Solo se elimina el último intento. */
     val canDelete: Boolean = false,
@@ -114,9 +118,11 @@ class AttemptFormViewModel @Inject constructor(
 
     fun onNotesChange(notes: String) = editFields { it.copy(notes = notes) }
 
+    fun onElectiveChoiceChange(choice: String?) = editFields { it.copy(electiveChoice = choice) }
+
     fun onSave() {
         val fields = _uiState.value.fields
-        val input = AttemptInput(fields.periodId, fields.status, fields.notes)
+        val input = AttemptInput(fields.periodId, fields.status, fields.notes, fields.electiveChoice)
         runOperation(AttemptFormFailure.SAVE) {
             val result = if (attemptId == null) registerAttempt(programId, subjectId, input) else updateAttempt(attemptId, input)
             when (result) {
@@ -211,7 +217,7 @@ class AttemptFormViewModel @Inject constructor(
         }
 
         initialFields = if (editing != null) {
-            AttemptFormFields(editing.status, editing.academicPeriodId, editing.notes.orEmpty())
+            AttemptFormFields(editing.status, editing.academicPeriodId, editing.notes.orEmpty(), editing.electiveChoice)
         } else {
             // Propuesta para un intento nuevo: en curso, en el período en curso más reciente.
             val current = context.periods.lastOrNull { it.status == AcademicPeriodStatus.IN_PROGRESS && it.id !in usedByOthers }
@@ -225,6 +231,7 @@ class AttemptFormViewModel @Inject constructor(
                 attemptNumber = editing?.attemptNumber ?: ((last?.attemptNumber ?: 0) + 1),
                 statusOptions = if (context.isLastAttempt) AttemptStatus.entries else listOf(AttemptStatus.FAILED, AttemptStatus.WITHDRAWN),
                 periodOptions = periodOptions,
+                electiveOptions = context.electiveOptions,
                 canDelete = editing != null && context.isLastAttempt,
                 fields = fields,
                 hasUnsavedChanges = fields != initialFields,
@@ -240,6 +247,7 @@ class AttemptFormViewModel @Inject constructor(
         savedStateHandle[KEY_STATUS] = fields.status.name
         savedStateHandle[KEY_PERIOD] = fields.periodId
         savedStateHandle[KEY_NOTES] = fields.notes
+        savedStateHandle[KEY_ELECTIVE] = fields.electiveChoice
     }
 
     private fun restoreEditedFields(): AttemptFormFields? {
@@ -248,6 +256,7 @@ class AttemptFormViewModel @Inject constructor(
             status = savedStateHandle.get<String>(KEY_STATUS)?.let(AttemptStatus::valueOf) ?: AttemptStatus.IN_PROGRESS,
             periodId = savedStateHandle[KEY_PERIOD],
             notes = savedStateHandle[KEY_NOTES] ?: "",
+            electiveChoice = savedStateHandle[KEY_ELECTIVE],
         )
     }
 
@@ -256,5 +265,6 @@ class AttemptFormViewModel @Inject constructor(
         const val KEY_STATUS = "attempt_form_status"
         const val KEY_PERIOD = "attempt_form_period"
         const val KEY_NOTES = "attempt_form_notes"
+        const val KEY_ELECTIVE = "attempt_form_elective"
     }
 }

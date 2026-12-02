@@ -225,6 +225,7 @@ private fun HistorySection(history: SubjectHistoryUi, onOpenAttempt: (attemptId:
                 Text(stringResource(R.string.subject_history_attempt, attempt.attemptNumber), style = MaterialTheme.typography.titleSmall)
                 AttemptStatusLabel(attempt.status)
                 Secondary(attempt.periodName?.let { stringResource(R.string.subject_history_period, it) } ?: stringResource(R.string.subject_history_no_period))
+                attempt.electiveChoice?.let { Secondary(stringResource(R.string.subject_attempt_elective, it)) }
                 attempt.notes?.let { Secondary(it) }
             }
         }

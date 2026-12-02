@@ -37,6 +37,8 @@ data class CourseAttempt(
     val notes: String?,
     val createdAt: Instant,
     val updatedAt: Instant,
+    /** Opción elegida si la asignatura es de elegir (#155); `null` si no lo es o aún no se indicó. */
+    val electiveChoice: String? = null,
 )
 
 /** Resultado de un intento, que marca el estudiante. UniFlow no registra calificaciones. */

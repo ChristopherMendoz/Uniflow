@@ -130,6 +130,9 @@ private fun SubjectCard(subject: CatalogPreviewSubject) {
             subject.code?.let {
                 Text(stringResource(R.string.subject_code, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (subject.electiveOptions.isNotEmpty()) {
+                Text(stringResource(R.string.catalog_review_elective, subject.electiveOptions.joinToString(" / ")), style = MaterialTheme.typography.bodySmall)
+            }
             if (subject.requirementAlternatives.isEmpty()) {
                 Text(stringResource(R.string.subject_requirements_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {

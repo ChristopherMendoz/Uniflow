@@ -50,6 +50,7 @@ internal fun CourseAttemptEntity.toDomain() = CourseAttempt(
     notes = notes,
     createdAt = Instant.ofEpochMilli(createdAt),
     updatedAt = Instant.ofEpochMilli(updatedAt),
+    electiveChoice = electiveChoice,
 )
 
 internal fun CourseAttempt.toEntity() = CourseAttemptEntity(
@@ -61,6 +62,7 @@ internal fun CourseAttempt.toEntity() = CourseAttemptEntity(
     notes = notes,
     createdAt = createdAt.toEpochMilli(),
     updatedAt = updatedAt.toEpochMilli(),
+    electiveChoice = electiveChoice,
 )
 
 internal fun RecordWithAttempts.toDomain() = AcademicHistory(

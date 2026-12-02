@@ -106,6 +106,8 @@ data class SubjectJson(
     val code: String? = null,
     val periodId: String? = null,
     val order: Int,
+    /** Si es de elegir (p. ej. una optativa), las opciones entre las que se elige; al menos dos (#155). */
+    val electiveOptions: List<String> = emptyList(),
 )
 
 /** Requisitos de [subjectId]: lista de alternativas (OR), cada una con condiciones (AND). */

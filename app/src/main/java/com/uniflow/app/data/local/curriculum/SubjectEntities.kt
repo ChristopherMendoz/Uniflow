@@ -41,6 +41,8 @@ data class SubjectEntity(
     @ColumnInfo(name = "name") val name: String,
     @ColumnInfo(name = "description") val description: String?,
     @ColumnInfo(name = "default_credits") val defaultCredits: Int?,
+    /** Opciones entre las que se elige al cursarla (optativas), una por línea; `null` si no es de elegir (#155). */
+    @ColumnInfo(name = "elective_options") val electiveOptions: String? = null,
 )
 
 @Entity(

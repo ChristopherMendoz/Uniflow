@@ -100,6 +100,8 @@ data class CatalogPreviewSubject(
     val code: String?,
     /** Alternativas (OR); cada una exige todas sus condiciones (AND). Vacío = sin requisitos. */
     val requirementAlternatives: List<List<ResolvedCondition>>,
+    /** Si es de elegir (optativa), las opciones entre las que se elige (#155). */
+    val electiveOptions: List<String> = emptyList(),
 )
 
 /** Período de la versión; [periodName] `null` agrupa las asignaturas sin período. */
@@ -129,6 +131,7 @@ class GetCatalogVersionPreviewUseCase @Inject constructor(
         fun toPreview(item: PlacedSubject) = CatalogPreviewSubject(
             name = item.subject.name,
             code = item.subject.code,
+            electiveOptions = item.subject.electiveOptions,
             requirementAlternatives = groupsByTarget[item.placement.id].orEmpty().sortedBy { it.displayOrder }.map { group ->
                 group.conditions.map { condition ->
                     ResolvedCondition(condition.kind, condition.requiredCurriculumSubjectId, namesByPlacement[condition.requiredCurriculumSubjectId].orEmpty())

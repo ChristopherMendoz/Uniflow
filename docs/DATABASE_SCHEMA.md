@@ -444,6 +444,7 @@ Las tablas del catálogo institucional (`country`, `university`, `faculty`, `aca
 | `name` | TEXT | No | |
 | `description` | TEXT | Sí | |
 | `default_credits` | INTEGER | Sí | **Sin uso** desde #28: siempre `NULL` |
+| `elective_options` | TEXT | Sí | Asignaturas de elegir, como las optativas (v21, #155): las opciones, una por línea (mínimo dos, sin repetir). `NULL` en las normales. Es dato de la asignatura, no del intento |
 
 `curriculum_subject`: la asignatura dentro de una versión.
 
@@ -565,6 +566,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 17 | `task` y `exam` (issues #39 y #40) | `Migration16To17`: crea las dos tablas vacías y sus índices; no modifica las existentes |
 | 18 | `task.reminder_minutes` y `exam.reminder_minutes` (issue #41) | `Migration17To18`: dos `ALTER TABLE … ADD COLUMN`; lo existente queda sin recordatorio (`NULL`) |
 | 19 | `imported_document`, `import_job` e `import_review` (issue #44) | `Migration18To19`: crea las tres tablas vacías y sus índices; no modifica las existentes |
+| 21 | Asignaturas de elegir (issue #155) | `Migration20To21`: `subject.elective_options` y `course_attempt.elective_choice`, ambas `TEXT` opcionales; los datos existentes no cambian. La opción elegida vive en el **intento** (cada intento puede elegir otra) y debe ser una de las `elective_options` de la asignatura (lo valida el dominio) |
 | 20 | Valor `concurrent` en `requirement_condition.kind` (issue #122) | `Migration19To20`: sin cambios de tablas. Sube la versión para que una app anterior rechace un respaldo con el valor nuevo («esquema más nuevo») en vez de fallar al leerlo |
 
 ### Versión 1
@@ -670,7 +672,7 @@ Asignaturas y su ubicación en el pensum (§7.2).
 
 | Tabla | Columnas | Restricciones |
 |---|---|---|
-| `subject` | `id`, `origin`, `owner_program_id?`, `code?`, `name`, `description?`, `default_credits?` | FK `owner_program_id` → `student_program` `RESTRICT`, indexada |
+| `subject` | `id`, `origin`, `owner_program_id?`, `code?`, `name`, `description?`, `default_credits?`, `elective_options?` | FK `owner_program_id` → `student_program` `RESTRICT`, indexada |
 | `curriculum_subject` | `id`, `curriculum_version_id`, `subject_id`, `curriculum_period_id?`, `display_order`, `credits?`, `notes?`, `source_curriculum_subject_id?` | FK `curriculum_version_id` `CASCADE`; `subject_id` `RESTRICT`; `curriculum_period_id` `NO ACTION`; `source_curriculum_subject_id` `SET NULL`. `UNIQUE(curriculum_version_id, subject_id)`; índices en `subject_id`, `curriculum_period_id` y `source_curriculum_subject_id` |
 
 Decisiones:
@@ -785,7 +787,7 @@ Registro académico consolidado e historial de intentos (§3.6).
 | Tabla | Columnas | Restricciones |
 |---|---|---|
 | `academic_record` | `id`, `student_program_id`, `subject_id`, `current_status`, `created_at`, `updated_at` | FK a programa y asignatura `RESTRICT`. `UNIQUE(student_program_id, subject_id)`; índice en `subject_id` |
-| `course_attempt` | `id`, `academic_record_id`, `academic_period_id?`, `attempt_number`, `status`, `notes?`, `created_at`, `updated_at` | FK al registro y al período `RESTRICT`. `UNIQUE(academic_record_id, attempt_number)`, `UNIQUE(academic_record_id, academic_period_id)` (admite varios sin período); índice en `academic_period_id` |
+| `course_attempt` | `id`, `academic_record_id`, `academic_period_id?`, `attempt_number`, `status`, `notes?`, `created_at`, `updated_at`, `elective_choice?` | FK al registro y al período `RESTRICT`. `UNIQUE(academic_record_id, attempt_number)`, `UNIQUE(academic_record_id, academic_period_id)` (admite varios sin período); índice en `academic_period_id` |
 
 Implementación:
 

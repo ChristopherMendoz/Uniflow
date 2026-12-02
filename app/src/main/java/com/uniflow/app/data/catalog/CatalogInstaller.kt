@@ -116,7 +116,7 @@ class CatalogInstaller @Inject constructor(
         dao.insertPeriods(versions.flatMap { (_, v) -> v.periods.map { CurriculumPeriodEntity(it.id, v.id, it.name, it.sequence, it.type) } })
         dao.insertSubjects(
             versions.flatMap { (_, v) -> v.subjects }.distinctBy { it.id }
-                .map { SubjectEntity(it.id, CATALOG, null, it.code, it.name, null, null) },
+                .map { SubjectEntity(it.id, CATALOG, null, it.code, it.name, null, null, it.electiveOptions.takeIf { o -> o.isNotEmpty() }?.joinToString("\n")) },
         )
         dao.insertPlacements(
             versions.flatMap { (_, v) ->

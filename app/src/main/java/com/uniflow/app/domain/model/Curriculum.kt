@@ -86,6 +86,11 @@ data class Subject(
     val code: String?,
     val name: String,
     val description: String?,
+    /**
+     * Opciones entre las que se elige al cursarla (p. ej. una optativa); vacío si no es de elegir
+     * (#155). Al registrar un intento se guarda cuál se eligió.
+     */
+    val electiveOptions: List<String> = emptyList(),
 )
 
 /** Ubicación de una asignatura dentro de una versión de pensum. */

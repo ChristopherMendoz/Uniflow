@@ -62,6 +62,7 @@ data class AttemptFormActions(
     val onStatusChange: (AttemptStatus) -> Unit = {},
     val onPeriodChange: (String?) -> Unit = {},
     val onNotesChange: (String) -> Unit = {},
+    val onElectiveChoiceChange: (String?) -> Unit = {},
     val onSave: () -> Unit = {},
     val onDelete: () -> Unit = {},
     val onDismissFailure: () -> Unit = {},
@@ -85,6 +86,7 @@ fun AttemptFormScreen(
             onStatusChange = viewModel::onStatusChange,
             onPeriodChange = viewModel::onPeriodChange,
             onNotesChange = viewModel::onNotesChange,
+            onElectiveChoiceChange = viewModel::onElectiveChoiceChange,
             onSave = viewModel::onSave,
             onDelete = viewModel::onDelete,
             onDismissFailure = viewModel::dismissFailure,
@@ -216,6 +218,23 @@ private fun FormFields(state: AttemptFormUiState, actions: AttemptFormActions, o
                     }
                 }
                 if (state.statusError) ErrorText(stringResource(R.string.attempt_form_result_only_last))
+            }
+
+            if (state.electiveOptions.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                    SectionTitle(stringResource(R.string.attempt_form_elective))
+                    Hint(stringResource(R.string.attempt_form_elective_hint))
+                    Column(Modifier.selectableGroup()) {
+                        OptionRow(selected = fields.electiveChoice == null, enabled = enabled, onClick = { actions.onElectiveChoiceChange(null) }) {
+                            Text(stringResource(R.string.attempt_form_elective_none), style = MaterialTheme.typography.bodyLarge)
+                        }
+                        state.electiveOptions.forEach { option ->
+                            OptionRow(selected = fields.electiveChoice == option, enabled = enabled, onClick = { actions.onElectiveChoiceChange(option) }) {
+                                Text(option, style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                    }
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {

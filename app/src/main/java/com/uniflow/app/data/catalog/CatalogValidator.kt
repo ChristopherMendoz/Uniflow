@@ -121,6 +121,11 @@ object CatalogValidator {
         version.subjects.forEach { s ->
             val subjectPath = "$path.subjects[${s.id}]"
             if (s.name.isBlank()) add(CatalogIssue(subjectPath, "Falta el nombre"))
+            if (s.electiveOptions.isNotEmpty()) {
+                if (s.electiveOptions.size < 2) add(CatalogIssue(subjectPath, "Una asignatura de elegir necesita al menos dos opciones"))
+                if (s.electiveOptions.any { it.isBlank() || it.contains('\n') }) add(CatalogIssue(subjectPath, "Opción de elegir vacía o con saltos de línea"))
+                if (s.electiveOptions.distinct().size != s.electiveOptions.size) add(CatalogIssue(subjectPath, "Opciones de elegir repetidas"))
+            }
             if (s.periodId != null && s.periodId !in periods) add(CatalogIssue(subjectPath, "Período inexistente: ${s.periodId}"))
             // Una asignatura con el mismo ID en varias versiones es la misma asignatura: el nombre debe coincidir.
             val known = subjectNames.putIfAbsent(s.id, s.name)

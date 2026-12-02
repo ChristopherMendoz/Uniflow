@@ -129,6 +129,7 @@ internal fun SubjectEntity.toDomain() = Subject(
     code = code,
     name = name,
     description = description,
+    electiveOptions = electiveOptions?.lines()?.filter { it.isNotBlank() }.orEmpty(),
 )
 
 internal fun Subject.toEntity() = SubjectEntity(
@@ -140,6 +141,7 @@ internal fun Subject.toEntity() = SubjectEntity(
     description = description,
     // Columna sin uso: UniFlow no maneja créditos (#28).
     defaultCredits = null,
+    electiveOptions = electiveOptions.takeIf { it.isNotEmpty() }?.joinToString("\n"),
 )
 
 internal fun CurriculumSubjectEntity.toDomain() = CurriculumSubject(

@@ -87,4 +87,6 @@ data class CourseAttemptEntity(
     @ColumnInfo(name = "notes") val notes: String?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    /** Opción elegida de una asignatura de elegir (#155); debe ser una de sus opciones. */
+    @ColumnInfo(name = "elective_choice") val electiveChoice: String? = null,
 )

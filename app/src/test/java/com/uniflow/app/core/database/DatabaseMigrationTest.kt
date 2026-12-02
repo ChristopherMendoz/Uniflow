@@ -774,6 +774,38 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion20A21_anadeLasColumnasDeElegirSinTocarLoExistente() {
+        helper.createDatabase(TEST_DB, 20).apply {
+            // Sin claves foráneas activas: solo interesa que las filas sobrevivan tal cual.
+            execSQL("INSERT INTO subject (id, origin, owner_program_id, code, name, description, default_credits) VALUES ('a1', 'catalog', NULL, 'X-1', 'Programación', NULL, NULL)")
+            execSQL(
+                "INSERT INTO course_attempt (id, academic_record_id, academic_period_id, attempt_number, status, notes, created_at, updated_at) " +
+                    "VALUES ('t1', 'r1', NULL, 1, 'passed', 'Buena', 1, 2)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 21, true, Migration20To21)
+
+        db.query("SELECT name, code, elective_options FROM subject WHERE id = 'a1'").use {
+            it.moveToFirst()
+            assertEquals("Programación", it.getString(0))
+            assertEquals("X-1", it.getString(1))
+            assertTrue("Las asignaturas existentes no son de elegir", it.isNull(2))
+        }
+        db.query("SELECT notes, status, elective_choice FROM course_attempt WHERE id = 't1'").use {
+            it.moveToFirst()
+            assertEquals("Buena", it.getString(0))
+            assertEquals("passed", it.getString(1))
+            assertTrue("Los intentos existentes no tienen opción elegida", it.isNull(2))
+        }
+        db.execSQL("UPDATE subject SET elective_options = 'A' || char(10) || 'B' WHERE id = 'a1'")
+        db.execSQL("UPDATE course_attempt SET elective_choice = 'B' WHERE id = 't1'")
+        db.query("SELECT elective_choice FROM course_attempt WHERE id = 't1'").use { it.moveToFirst(); assertEquals("B", it.getString(0)) }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(

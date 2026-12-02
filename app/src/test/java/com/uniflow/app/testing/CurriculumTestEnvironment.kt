@@ -188,7 +188,7 @@ internal class CurriculumTestEnvironment(
 
     // Registro académico e intentos (#25)
     val registerAttempt = RegisterAttemptUseCase(profiles, programs, curricula, periods, records, transfers, RoomTransactionRunner(database), ids, clock)
-    val updateAttempt = UpdateAttemptUseCase(periods, records, RoomTransactionRunner(database), clock)
+    val updateAttempt = UpdateAttemptUseCase(curricula, periods, records, RoomTransactionRunner(database), clock)
     val deleteLastAttempt = DeleteLastAttemptUseCase(records, RoomTransactionRunner(database), clock)
     val observeAcademicHistory = ObserveAcademicHistoryUseCase(records)
     val observeAcademicRecords = ObserveAcademicRecordsUseCase(records)

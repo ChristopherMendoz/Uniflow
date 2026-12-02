@@ -36,6 +36,8 @@ data class AttemptRowUi(
     /** Nombre del período real; `null` si no se indicó. */
     val periodName: String?,
     val notes: String?,
+    /** Optativa elegida en este intento (#155); `null` si no aplica o no se indicó. */
+    val electiveChoice: String? = null,
 )
 
 /** Por qué no se puede registrar otro intento ahora. */
@@ -74,7 +76,7 @@ internal fun AcademicHistory?.toUi(periods: List<AcademicPeriod>, transfer: Cred
     val last = attempts.lastOrNull()
     return SubjectHistoryUi(
         currentStatus = record.currentStatus,
-        attempts = attempts.map { AttemptRowUi(it.id, it.attemptNumber, it.status, it.academicPeriodId?.let(periodNames::get), it.notes) },
+        attempts = attempts.map { AttemptRowUi(it.id, it.attemptNumber, it.status, it.academicPeriodId?.let(periodNames::get), it.notes, it.electiveChoice) },
         transfer = transferUi,
         registerBlock = when {
             transfer != null -> RegisterBlock.TRANSFERRED
