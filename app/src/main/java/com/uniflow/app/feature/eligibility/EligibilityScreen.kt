@@ -204,7 +204,7 @@ fun EligibilityContent(
 private fun SummaryCard(state: EligibilityUiState.Content, modifier: Modifier) {
     val spacing = UniFlowTheme.spacing
     Card(modifier, shape = MaterialTheme.shapes.large) {
-        Row(Modifier.padding(spacing.md).height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(spacing.md), verticalAlignment = Alignment.CenterVertically) {
             SummaryStat(
                 count = state.counts[Eligibility.AVAILABLE] ?: 0,
                 label = R.plurals.eligibility_summary_available,
@@ -214,7 +214,7 @@ private fun SummaryCard(state: EligibilityUiState.Content, modifier: Modifier) {
                 textColor = UniFlowTheme.semantic.successText,
                 modifier = Modifier.weight(1f),
             )
-            VerticalDivider(Modifier.padding(horizontal = spacing.sm))
+            VerticalDivider(Modifier.height(40.dp).padding(horizontal = spacing.sm))
             SummaryStat(
                 count = state.counts[Eligibility.BLOCKED] ?: 0,
                 label = R.plurals.eligibility_summary_blocked,
