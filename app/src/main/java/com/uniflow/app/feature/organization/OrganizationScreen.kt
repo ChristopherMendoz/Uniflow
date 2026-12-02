@@ -242,7 +242,8 @@ private fun TabPills(selected: OrganizationTab, actions: OrganizationActions, mo
                     .weight(1f)
                     .heightIn(min = UniFlowTheme.spacing.minTouchTarget)
                     .then(if (isSelected) Modifier.actionGradient(shape) else Modifier.clip(shape))
-                    .selectable(selected = isSelected, onClick = { actions.onSelectTab(tab) }, role = Role.Tab),
+                    .selectable(selected = isSelected, onClick = { actions.onSelectTab(tab) }, role = Role.Tab)
+                    .padding(horizontal = UniFlowTheme.spacing.xs, vertical = UniFlowTheme.spacing.xs),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -257,6 +258,8 @@ private fun TabPills(selected: OrganizationTab, actions: OrganizationActions, mo
                     stringResource(if (tab == OrganizationTab.TASKS) R.string.organization_tab_tasks else R.string.organization_tab_exams),
                     style = MaterialTheme.typography.labelLarge,
                     color = color,
+                    // Con la fuente al máximo el texto pasa a otra línea en vez de recortarse.
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
         }
