@@ -467,7 +467,6 @@
     <string name="planning_load_over">Sobrecargada</string>
     <string name="planning_load_ok">Dentro de tu carga</string>
     <string name="planning_load_ring">%1$d/%2$d</string>
-    <string name="planning_load_ring_unit">asignaturas</string>
     <string name="planning_intro">Planifica qué asignaturas cursarás en tus períodos futuros. Solo puedes añadir una asignatura si cumples sus requisitos o los planificaste en un período anterior (se supone que los apruebas). Es solo una guía: no registra intentos ni cambia tu historial.</string>
     <plurals name="planning_count">
         <item quantity="one">%1$d asignatura planificada</item>
