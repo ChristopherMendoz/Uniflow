@@ -466,6 +466,7 @@ Las tablas del catálogo institucional (`country`, `university`, `faculty`, `aca
 | `id` | TEXT | No | PK |
 | `target_curriculum_subject_id` | TEXT | No | FK → `curriculum_subject.id`, `CASCADE` |
 | `display_order` | INTEGER | No | Orden de las alternativas al mostrarlas |
+| `elective_option` | TEXT | Sí | Asignaturas de elegir (v22, #156): la opción de `subject.elective_options` a la que pertenece esta alternativa. `NULL` = vale para toda la asignatura. La asignatura sigue habilitándose cumpliendo **alguna** alternativa; la opción solo sirve para **avisar** (sin bloquear) al elegirla si no se cumple su requisito |
 
 `requirement_condition`
 
@@ -566,6 +567,7 @@ Esta sección registra el esquema Room que existe realmente en el código. Las s
 | 17 | `task` y `exam` (issues #39 y #40) | `Migration16To17`: crea las dos tablas vacías y sus índices; no modifica las existentes |
 | 18 | `task.reminder_minutes` y `exam.reminder_minutes` (issue #41) | `Migration17To18`: dos `ALTER TABLE … ADD COLUMN`; lo existente queda sin recordatorio (`NULL`) |
 | 19 | `imported_document`, `import_job` e `import_review` (issue #44) | `Migration18To19`: crea las tres tablas vacías y sus índices; no modifica las existentes |
+| 22 | Requisitos por opción de una asignatura de elegir (issue #156) | `Migration21To22`: `requirement_group.elective_option`, `TEXT` opcional; los requisitos existentes no cambian (`NULL`: valen para toda la asignatura) |
 | 21 | Asignaturas de elegir (issue #155) | `Migration20To21`: `subject.elective_options` y `course_attempt.elective_choice`, ambas `TEXT` opcionales; los datos existentes no cambian. La opción elegida vive en el **intento** (cada intento puede elegir otra) y debe ser una de las `elective_options` de la asignatura (lo valida el dominio) |
 | 20 | Valor `concurrent` en `requirement_condition.kind` (issue #122) | `Migration19To20`: sin cambios de tablas. Sube la versión para que una app anterior rechace un respaldo con el valor nuevo («esquema más nuevo») en vez de fallar al leerlo |
 
@@ -705,7 +707,7 @@ Requisitos AND/OR y equivalencias (§7.1–§7.3).
 
 | Tabla | Columnas | Restricciones |
 |---|---|---|
-| `requirement_group` | `id`, `target_curriculum_subject_id`, `display_order` | FK `target_curriculum_subject_id` `CASCADE`, indexada |
+| `requirement_group` | `id`, `target_curriculum_subject_id`, `display_order`, `elective_option?` | FK `target_curriculum_subject_id` `CASCADE`, indexada |
 | `requirement_condition` | `id`, `group_id`, `kind` (`passed`/`taken`/`concurrent`), `required_curriculum_subject_id` | FK `group_id` `CASCADE`; `required_curriculum_subject_id` `NO ACTION`. `UNIQUE(group_id, required_curriculum_subject_id)`; índice en `required_curriculum_subject_id` |
 | `curriculum_subject_equivalence` | `id`, `curriculum_subject_id`, `equivalent_curriculum_subject_id`, `notes?` | Ambas FK `CASCADE`. `UNIQUE(curriculum_subject_id, equivalent_curriculum_subject_id)`; índice en `equivalent_curriculum_subject_id` |
 

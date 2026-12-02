@@ -368,6 +368,7 @@
     <string name="attempt_form_period_invalid">Ese período ya tiene otro intento de esta asignatura o no pertenece a este programa. Elige otro.</string>
     <string name="attempt_form_elective">Optativa elegida</string>
     <string name="attempt_form_elective_hint">Elige cuál de las opciones cursas. Se guarda en este intento.</string>
+    <string name="attempt_form_elective_unmet">Aún no cumples el requisito de esta opción. Puedes guardarla igualmente. Falta:</string>
     <string name="attempt_form_elective_none">Sin indicar todavía</string>
     <string name="subject_attempt_elective">Optativa: %1$s</string>
     <string name="attempt_form_notes">Notas (opcional)</string>

@@ -39,6 +39,20 @@ class CatalogValidatorTest {
     }
 
     @Test
+    fun requisitosPorOpcion_debenCoincidirConLasOpcionesDeLaAsignatura() {
+        fun withTags(tags: List<String?>) = withVersion { v ->
+            v.copy(
+                subjects = v.subjects.map { if (it.id == "prog2") it.copy(electiveOptions = listOf("A", "B")) else it },
+                requirements = v.requirements.map { if (it.subjectId == "prog2") it.copy(electiveOptionOf = tags) else it },
+            )
+        }
+        assertEquals(emptyList<CatalogIssue>(), validate(withTags(listOf("A", "B"))))
+        assertEquals(emptyList<CatalogIssue>(), validate(withTags(listOf("A", null))))
+        assertTrue(messages(withTags(listOf("A"))).any { it.contains("una entrada por alternativa") })
+        assertTrue(messages(withTags(listOf("A", "Z"))).any { it.contains("opción que la asignatura no tiene") })
+    }
+
+    @Test
     fun versionDeEsquemaNoSoportada_seRechaza() {
         assertTrue(validate(m = manifest.copy(schemaVersion = 2)).any { it.path == "manifest" })
         assertTrue(validate(university.copy(schemaVersion = 3)).isNotEmpty())

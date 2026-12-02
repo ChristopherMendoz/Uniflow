@@ -41,12 +41,14 @@ internal fun RequirementGroupWithConditions.toDomain() = RequirementGroup(
     targetCurriculumSubjectId = group.targetCurriculumSubjectId,
     displayOrder = group.displayOrder,
     conditions = conditions.map { it.toDomain() }.sortedWith(compareBy({ it.requiredCurriculumSubjectId }, { it.id })),
+    electiveOption = group.electiveOption,
 )
 
 internal fun RequirementGroup.toEntity() = RequirementGroupEntity(
     id = id,
     targetCurriculumSubjectId = targetCurriculumSubjectId,
     displayOrder = displayOrder,
+    electiveOption = electiveOption,
 )
 
 internal fun SubjectEquivalenceEntity.toDomain() = SubjectEquivalence(

@@ -130,7 +130,7 @@ class CatalogInstaller @Inject constructor(
             v.requirements.flatMap { requirement ->
                 requirement.options.mapIndexed { index, option ->
                     val target = placementId(v.id, requirement.subjectId)
-                    val group = RequirementGroupEntity("$target#${index + 1}", target, index + 1)
+                    val group = RequirementGroupEntity("$target#${index + 1}", target, index + 1, requirement.electiveOptionOf.getOrNull(index))
                     group to option.map { c ->
                         val required = placementId(v.id, c.subjectId)
                         RequirementConditionEntity("${group.id}/$required", group.id, c.kind, required)
