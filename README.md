@@ -68,7 +68,7 @@ La barra inferior tiene cuatro pestañas: **Inicio**, **Pensum**, **Planificaci�
 | **Detalle de asignatura** | Pensum, ¿Qué puedo cursar?, Planificación | Ver sus requisitos y el historial de intentos. Registrar un intento (Aprobada, Reprobada, Retirada, Exonerada o En curso), editarlo o registrar una convalidación. |
 | **Registrar intento** | Detalle de asignatura | Indicar el período y el resultado. Los intentos anteriores nunca se borran. |
 | **Convalidación** | Detalle de asignatura | Registrar una asignatura aprobada en otra institución, que cuenta como aprobada sin crear un intento. |
-| **Elegir del catálogo** | Pensum | Buscar por país, universidad, facultad, carrera y versión del plan, y adoptarlo tras confirmar. |
+| **Elegir del catálogo** | Pensum | Buscar por país, universidad, facultad, carrera y versión del plan. Cada versión se puede **revisar** (períodos, asignaturas y requisitos, solo lectura, sin guardar nada) o **usar** tras confirmar. |
 | **Editor de pensum** | Pensum de un pensum personal | Añadir períodos y asignaturas, y editar sus requisitos: aprobada, cursada, a la vez, con alternativas (OR) y grupos (AND). |
 | **Importar un documento** | Pensum | Elegir un PDF, un Word (DOCX) o una imagen. La app lee el texto en el teléfono (con OCR si hace falta) y muestra lo que entendió. |
 | **Revisión de la importación** | Importar un documento | Corregir nombres, códigos, períodos y requisitos, y confirmar. Nada se activa sin tu confirmación. |
