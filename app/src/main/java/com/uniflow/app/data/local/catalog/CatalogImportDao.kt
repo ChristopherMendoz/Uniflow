@@ -48,6 +48,14 @@ interface CatalogImportDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertVersions(rows: List<CurriculumVersionEntity>)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertPeriods(rows: List<CurriculumPeriodEntity>)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertSubjects(rows: List<SubjectEntity>)
+    /**
+     * Rellena las opciones de elegir de una asignatura **del catálogo** ya instalada que aún no las
+     * tenía (#155). Solo completa un `NULL`: nunca cambia opciones existentes ni toca asignaturas
+     * personales.
+     */
+    @Query("UPDATE subject SET elective_options = :options WHERE id = :id AND origin = 'catalog' AND elective_options IS NULL")
+    suspend fun fillElectiveOptions(id: String, options: String)
+
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertPlacements(rows: List<CurriculumSubjectEntity>)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertRequirementGroups(rows: List<RequirementGroupEntity>)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertRequirementConditions(rows: List<RequirementConditionEntity>)

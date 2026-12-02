@@ -9,6 +9,7 @@ import com.uniflow.app.domain.model.AttemptStatus
 import com.uniflow.app.domain.model.CourseAttempt
 import com.uniflow.app.domain.model.CurriculumOrigin
 import com.uniflow.app.domain.model.CurriculumPeriod
+import com.uniflow.app.domain.model.Subject
 import com.uniflow.app.domain.repository.AcademicPeriodRepository
 import com.uniflow.app.domain.repository.AcademicRecordRepository
 import com.uniflow.app.domain.repository.CreditTransferRepository
@@ -26,6 +27,8 @@ data class AttemptInput(
     val academicPeriodId: String? = null,
     val status: AttemptStatus,
     val notes: String? = null,
+    /** Opción elegida, si la asignatura es de elegir (#155); debe ser una de sus opciones. */
+    val electiveChoice: String? = null,
 )
 
 enum class AttemptValidationError {
@@ -49,6 +52,9 @@ enum class AttemptValidationError {
 
     /** Solo se puede eliminar el último intento, para no dejar huecos en la numeración. */
     NOT_LAST_ATTEMPT,
+
+    /** La opción elegida no es una de las opciones de la asignatura. */
+    ELECTIVE_CHOICE_INVALID,
 }
 
 sealed interface AcademicRecordResult<out T> {
@@ -59,6 +65,10 @@ sealed interface AcademicRecordResult<out T> {
 
 /** Normaliza las notas: sin espacios sobrantes y `null` si quedan vacías. */
 private fun String?.cleanNotes(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
+
+/** La opción elegida, si hay, debe ser una de las de la asignatura. */
+private fun electiveChoiceError(choice: String?, subject: Subject): AttemptValidationError? =
+    if (choice == null || choice in subject.electiveOptions) null else AttemptValidationError.ELECTIVE_CHOICE_INVALID
 
 /** Comprueba que el período, si se indica, sea del programa. */
 private suspend fun AcademicPeriodRepository.periodError(periodId: String?, programId: String): AttemptValidationError? {
@@ -97,6 +107,7 @@ class RegisterAttemptUseCase @Inject constructor(
                     add(AttemptValidationError.SUBJECT_NOT_IN_PROGRAM)
                 }
                 periodRepository.periodError(input.academicPeriodId, programId)?.let(::add)
+                electiveChoiceError(input.electiveChoice, subject)?.let(::add)
                 if (last?.status == AttemptStatus.IN_PROGRESS) add(AttemptValidationError.ATTEMPT_IN_PROGRESS)
                 // Convalidada (#27) cuenta como aprobada.
                 if (last?.status?.isApproved == true || transferRepository.getTransfer(programId, subjectId) != null) {
@@ -127,6 +138,7 @@ class RegisterAttemptUseCase @Inject constructor(
                 notes = input.notes.cleanNotes(),
                 createdAt = now,
                 updatedAt = now,
+                electiveChoice = input.electiveChoice,
             )
             recordRepository.createAttempt(attempt)
             // El nuevo intento es el último: su estado es el consolidado.
@@ -140,6 +152,7 @@ class RegisterAttemptUseCase @Inject constructor(
  * No cambia su número ni toca los demás intentos; recalcula el estado consolidado.
  */
 class UpdateAttemptUseCase @Inject constructor(
+    private val curriculumRepository: CurriculumRepository,
     private val periodRepository: AcademicPeriodRepository,
     private val recordRepository: AcademicRecordRepository,
     private val transactionRunner: TransactionRunner,
@@ -149,9 +162,11 @@ class UpdateAttemptUseCase @Inject constructor(
         transactionRunner.run {
             val attempt = recordRepository.getAttempt(attemptId) ?: return@run AcademicRecordResult.NotFound
             val history = recordRepository.getHistoryById(attempt.academicRecordId) ?: return@run AcademicRecordResult.NotFound
+            val subject = curriculumRepository.getSubject(history.record.subjectId) ?: return@run AcademicRecordResult.NotFound
             val isLast = history.attempts.last().id == attemptId
             val errors = buildSet {
                 periodRepository.periodError(input.academicPeriodId, history.record.studentProgramId)?.let(::add)
+                electiveChoiceError(input.electiveChoice, subject)?.let(::add)
                 if (!isLast && input.status.isOnlyAllowedLast) add(AttemptValidationError.STATUS_ONLY_FOR_LAST)
                 if (input.academicPeriodId != null &&
                     history.attempts.any { it.id != attemptId && it.academicPeriodId == input.academicPeriodId }
@@ -167,6 +182,7 @@ class UpdateAttemptUseCase @Inject constructor(
                 status = input.status,
                 notes = input.notes.cleanNotes(),
                 updatedAt = now,
+                electiveChoice = input.electiveChoice,
             )
             if (!recordRepository.updateAttempt(updated)) return@run AcademicRecordResult.NotFound
             if (isLast) recordRepository.updateRecordStatus(history.record.id, updated.status, now)
@@ -279,6 +295,8 @@ data class AttemptContext(
     val attempt: CourseAttempt?,
     /** Período de la asignatura en el plan actual, para avisar si no se ofrece en un período (#92). */
     val curricularPeriod: CurriculumPeriod? = null,
+    /** Opciones entre las que se elige (#155); vacío si la asignatura no es de elegir. */
+    val electiveOptions: List<String> = emptyList(),
 ) {
     val isLastAttempt: Boolean get() = attempt == null || history?.attempts?.lastOrNull()?.id == attempt.id
 }
@@ -303,6 +321,6 @@ class GetAttemptContextUseCase @Inject constructor(
             ?.let { version -> curriculumRepository.observePlacedSubjects(version).first().firstOrNull { it.subject.id == subjectId } }
             ?.placement?.curriculumPeriodId
             ?.let { curriculumRepository.getPeriod(it) }
-        return AttemptContext(subject.name, periodRepository.getPeriods(programId), history, attempt, curricularPeriod)
+        return AttemptContext(subject.name, periodRepository.getPeriods(programId), history, attempt, curricularPeriod, subject.electiveOptions)
     }
 }

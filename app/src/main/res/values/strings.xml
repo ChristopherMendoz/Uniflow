@@ -165,6 +165,7 @@
     <string name="catalog_review">Revisar</string>
     <string name="catalog_review_title">Revisar pensum</string>
     <string name="catalog_review_hint">Solo lectura: revisarlo no lo guarda en tu programa.</string>
+    <string name="catalog_review_elective">Eliges una: %1$s</string>
     <string name="catalog_review_error">No se pudo leer el pensum.</string>
     <string name="catalog_review_error_hint">Vuelve a la lista y elige otra versión, o inténtalo de nuevo.</string>
     <string name="catalog_loading">Cargando el catálogo…</string>
@@ -365,6 +366,10 @@
     <string name="attempt_form_no_period">Sin indicar</string>
     <string name="attempt_form_no_periods_yet">Aún no tienes períodos disponibles. Puedes crearlos en «Períodos académicos», en el inicio.</string>
     <string name="attempt_form_period_invalid">Ese período ya tiene otro intento de esta asignatura o no pertenece a este programa. Elige otro.</string>
+    <string name="attempt_form_elective">Optativa elegida</string>
+    <string name="attempt_form_elective_hint">Elige cuál de las opciones cursas. Se guarda en este intento.</string>
+    <string name="attempt_form_elective_none">Sin indicar todavía</string>
+    <string name="subject_attempt_elective">Optativa: %1$s</string>
     <string name="attempt_form_notes">Notas (opcional)</string>
     <string name="attempt_form_notes_hint">Por ejemplo, el motivo de un retiro.</string>
     <string name="attempt_form_save_failed">No se pudo guardar el intento. Lo que elegiste se conserva; inténtalo de nuevo.</string>
