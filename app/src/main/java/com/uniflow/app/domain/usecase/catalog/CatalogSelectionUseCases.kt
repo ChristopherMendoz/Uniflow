@@ -7,15 +7,19 @@ import com.uniflow.app.domain.model.CurriculumOrigin
 import com.uniflow.app.domain.model.CurriculumVersion
 import com.uniflow.app.domain.model.CurriculumVersionStatus
 import com.uniflow.app.domain.model.Faculty
+import com.uniflow.app.domain.model.PlacedSubject
 import com.uniflow.app.domain.model.University
 import com.uniflow.app.domain.repository.CatalogRepository
 import com.uniflow.app.domain.repository.CurriculumRepository
+import com.uniflow.app.domain.repository.RequirementRepository
 import com.uniflow.app.domain.usecase.curriculum.AdoptCurriculumVersionUseCase
 import com.uniflow.app.domain.usecase.curriculum.AdoptionResult
+import com.uniflow.app.domain.usecase.curriculum.ResolvedCondition
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -87,5 +91,56 @@ class AdoptCatalogVersionUseCase @Inject constructor(
         val curriculum = curricula.getCurriculum(version.curriculumId) ?: return AdoptionResult.NotFound
         if (curriculum.origin != CurriculumOrigin.CATALOG) return AdoptionResult.NotFound
         return adopt(programId, versionId)
+    }
+}
+
+/** Asignatura de una versión del catálogo, con sus requisitos ya resueltos a nombres. */
+data class CatalogPreviewSubject(
+    val name: String,
+    val code: String?,
+    /** Alternativas (OR); cada una exige todas sus condiciones (AND). Vacío = sin requisitos. */
+    val requirementAlternatives: List<List<ResolvedCondition>>,
+)
+
+/** Período de la versión; [periodName] `null` agrupa las asignaturas sin período. */
+data class CatalogPreviewSection(val periodName: String?, val subjects: List<CatalogPreviewSubject>)
+
+data class CatalogPreview(val curriculumName: String, val versionLabel: String, val sections: List<CatalogPreviewSection>)
+
+/**
+ * Contenido de una versión del catálogo para revisarla antes de adoptarla. **Solo lectura:** no
+ * asocia nada al programa ni escribe en ninguna tabla. Devuelve `null` si la versión no existe o
+ * no es del catálogo (un pensum personal no se revisa desde aquí).
+ */
+class GetCatalogVersionPreviewUseCase @Inject constructor(
+    private val curricula: CurriculumRepository,
+    private val requirements: RequirementRepository,
+) {
+    suspend operator fun invoke(versionId: String): CatalogPreview? {
+        val version = curricula.getVersion(versionId) ?: return null
+        val curriculum = curricula.getCurriculum(version.curriculumId) ?: return null
+        if (curriculum.origin != CurriculumOrigin.CATALOG) return null
+
+        val periods = curricula.observePeriods(versionId).first().sortedBy { it.sequence }
+        val placed = curricula.observePlacedSubjects(versionId).first()
+        val namesByPlacement = placed.associate { it.placement.id to it.subject.name }
+        val groupsByTarget = requirements.observeGroups(versionId).first().groupBy { it.targetCurriculumSubjectId }
+
+        fun toPreview(item: PlacedSubject) = CatalogPreviewSubject(
+            name = item.subject.name,
+            code = item.subject.code,
+            requirementAlternatives = groupsByTarget[item.placement.id].orEmpty().sortedBy { it.displayOrder }.map { group ->
+                group.conditions.map { condition ->
+                    ResolvedCondition(condition.kind, condition.requiredCurriculumSubjectId, namesByPlacement[condition.requiredCurriculumSubjectId].orEmpty())
+                }.sortedWith(compareBy({ it.kind }, { it.requiredName }))
+            },
+        )
+
+        val byPeriod = placed.groupBy { it.placement.curriculumPeriodId }
+        val sections = periods.map { period ->
+            CatalogPreviewSection(period.name, byPeriod[period.id].orEmpty().sortedBy { it.placement.displayOrder }.map(::toPreview))
+        }
+        val unplaced = byPeriod[null].orEmpty().sortedBy { it.placement.displayOrder }.map(::toPreview)
+        return CatalogPreview(curriculum.name, version.versionLabel, if (unplaced.isEmpty()) sections else sections + CatalogPreviewSection(null, unplaced))
     }
 }

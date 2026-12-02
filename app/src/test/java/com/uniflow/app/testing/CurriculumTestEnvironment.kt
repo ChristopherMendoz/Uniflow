@@ -10,6 +10,7 @@ import com.uniflow.app.data.local.RoomTransactionRunner
 import com.uniflow.app.data.repository.LocalCatalogRepository
 import com.uniflow.app.domain.usecase.catalog.AdoptCatalogVersionUseCase
 import com.uniflow.app.domain.usecase.catalog.BrowseCatalogUseCase
+import com.uniflow.app.domain.usecase.catalog.GetCatalogVersionPreviewUseCase
 import com.uniflow.app.domain.usecase.catalog.ObserveCatalogAvailabilityUseCase
 import com.uniflow.app.data.repository.LocalAcademicPeriodRepository
 import com.uniflow.app.data.repository.LocalAcademicRecordRepository
@@ -280,6 +281,7 @@ internal class CurriculumTestEnvironment(
     val catalogAvailability = ObserveCatalogAvailabilityUseCase(catalog)
     val browseCatalog = BrowseCatalogUseCase(catalog, curricula)
     val adoptCatalogVersion = AdoptCatalogVersionUseCase(curricula, adopt)
+    val catalogPreview = GetCatalogVersionPreviewUseCase(curricula, requirements)
 
     /** Instala el catálogo **ficticio** de pruebas ([CatalogFixtures]). */
     suspend fun installTestCatalog() = CatalogInstaller(CatalogFixtures.source(), database.catalogImportDao(), RoomTransactionRunner(database), clock).installBundled()

@@ -162,6 +162,11 @@
     <string name="catalog_adopt_failed">No se pudo asociar el pensum. Inténtalo de nuevo.</string>
     <string name="catalog_withdrawn">Esa versión ya no está disponible en el catálogo. Elige otra.</string>
     <string name="catalog_error">No se pudo leer el catálogo.</string>
+    <string name="catalog_review">Revisar</string>
+    <string name="catalog_review_title">Revisar pensum</string>
+    <string name="catalog_review_hint">Solo lectura: revisarlo no lo guarda en tu programa.</string>
+    <string name="catalog_review_error">No se pudo leer el pensum.</string>
+    <string name="catalog_review_error_hint">Vuelve a la lista y elige otra versión, o inténtalo de nuevo.</string>
     <string name="catalog_loading">Cargando el catálogo…</string>
     <string name="plan_create_personal">Crear pensum personal</string>
     <string name="plan_create_personal_failed">No se pudo crear el pensum. Inténtalo de nuevo.</string>
