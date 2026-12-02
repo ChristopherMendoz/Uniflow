@@ -74,6 +74,51 @@ class ElectiveChoiceTest {
     }
 
     @Test
+    fun cadaOpcionTieneSuRequisito_yElContextoAvisaSiNoSeCumple() = runTest {
+        val other = CurriculumTestEnvironment()
+        try {
+            other.createProfileAndProgram("prog")
+            other.selectProgram("prog")
+            // «Programación II» pasa a ser de elegir; sus dos alternativas pertenecen cada una a una opción.
+            val university = CatalogFixtures.UNIVERSITY
+                .replace(""""name": "Programación II", "periodId": "s3", "order": 1""", """"name": "Programación II", "periodId": "s3", "order": 1, "electiveOptions": ["Opción A", "Opción B"]""")
+                .replace("""[ { "subjectId": "intro", "kind": "passed" } ]
+            ] }""", """[ { "subjectId": "intro", "kind": "passed" } ]
+            ], "electiveOptionOf": ["Opción A", "Opción B"] }""")
+            val source = CatalogFixtures.source("test-university.json" to university)
+            CatalogInstaller(source, other.database.catalogImportDao(), RoomTransactionRunner(other.database), other.clock).installBundled()
+            other.adoptCatalogVersion("prog", "xx-up-sis-2015")
+
+            val before = other.getAttemptContext("prog", "prog2", null)!!.electiveRequirementChecks
+            assertEquals(setOf("Opción A", "Opción B"), before.keys)
+            assertEquals(false, before.getValue("Opción A").satisfied)
+            assertEquals(
+                listOf("Matemática I", "Programación I"),
+                before.getValue("Opción A").missing.map { it.requiredName }.sorted(),
+            )
+            assertEquals(listOf("Introducción a la programación"), before.getValue("Opción B").missing.map { it.requiredName })
+
+            // Con «Introducción» aprobada se cumple la opción B, no la A (que pide «Programación I»).
+            other.registerAttempt("prog", "intro", AttemptInput(status = AttemptStatus.PASSED))
+            val after = other.getAttemptContext("prog", "prog2", null)!!.electiveRequirementChecks
+            assertEquals(true, after.getValue("Opción B").satisfied)
+            assertEquals(false, after.getValue("Opción A").satisfied)
+
+            // Es solo un aviso: se puede registrar la opción cuyo requisito no se cumple.
+            val result = other.registerAttempt("prog", "prog2", AttemptInput(status = AttemptStatus.IN_PROGRESS, electiveChoice = "Opción A"))
+            assertTrue(result is AcademicRecordResult.Success)
+        } finally {
+            other.close()
+        }
+    }
+
+    @Test
+    fun sinRequisitosPropiosPorOpcion_noHayNadaQueAvisar() = runTest {
+        // «Matemática I» es de elegir pero sus opciones no tienen requisitos propios.
+        assertEquals(emptyMap<String, ElectiveOptionCheck>(), env.getAttemptContext("prog", elective, null)!!.electiveRequirementChecks)
+    }
+
+    @Test
     fun lasOpcionesDelCatalogoSeLeenEnLaAsignatura() = runTest {
         assertEquals(listOf("Opción A", "Opción B"), env.curricula.getSubject(elective)!!.electiveOptions)
         assertEquals(emptyList<String>(), env.curricula.getSubject("intro")!!.electiveOptions)

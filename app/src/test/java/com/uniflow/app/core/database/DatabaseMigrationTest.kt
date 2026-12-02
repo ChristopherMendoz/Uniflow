@@ -806,6 +806,28 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migracion21A22_anadeLaOpcionDeLosRequisitosSinTocarLoExistente() {
+        helper.createDatabase(TEST_DB, 21).apply {
+            execSQL("INSERT INTO requirement_group (id, target_curriculum_subject_id, display_order) VALUES ('g1', 's1', 1)")
+            execSQL("INSERT INTO requirement_condition (id, group_id, kind, required_curriculum_subject_id) VALUES ('c1', 'g1', 'passed', 's2')")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 22, true, Migration21To22)
+
+        db.query("SELECT target_curriculum_subject_id, display_order, elective_option FROM requirement_group WHERE id = 'g1'").use {
+            it.moveToFirst()
+            assertEquals("s1", it.getString(0))
+            assertEquals(1, it.getInt(1))
+            assertTrue("Los requisitos existentes valen para toda la asignatura", it.isNull(2))
+        }
+        db.query("SELECT kind FROM requirement_condition WHERE id = 'c1'").use { it.moveToFirst(); assertEquals("passed", it.getString(0)) }
+        db.execSQL("UPDATE requirement_group SET elective_option = 'Opción A' WHERE id = 'g1'")
+        db.query("SELECT elective_option FROM requirement_group").use { it.moveToFirst(); assertEquals("Opción A", it.getString(0)) }
+        db.close()
+    }
+
+    @Test
     fun baseV1_abreConRoomEnLaVersionActualYConservaDatos() = runTest {
         helper.createDatabase(TEST_DB, 1).apply {
             execSQL(

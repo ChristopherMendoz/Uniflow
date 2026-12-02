@@ -30,5 +30,6 @@ object DatabaseMigrations {
         Migration18To19,
         Migration19To20,
         Migration20To21,
+        Migration21To22,
     )
 }

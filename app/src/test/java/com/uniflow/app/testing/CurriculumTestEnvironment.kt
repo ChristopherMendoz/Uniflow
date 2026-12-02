@@ -192,7 +192,7 @@ internal class CurriculumTestEnvironment(
     val deleteLastAttempt = DeleteLastAttemptUseCase(records, RoomTransactionRunner(database), clock)
     val observeAcademicHistory = ObserveAcademicHistoryUseCase(records)
     val observeAcademicRecords = ObserveAcademicRecordsUseCase(records)
-    val getAttemptContext = GetAttemptContextUseCase(programs, curricula, associations, periods, records)
+    val getAttemptContext = GetAttemptContextUseCase(programs, curricula, associations, periods, records, requirements, transfers)
     val registerAttemptsInBulk = RegisterAttemptsInBulkUseCase(periods, registerAttempt, RoomTransactionRunner(database))
     val observeProgramPeriods = ObserveProgramAcademicPeriodsUseCase(periods)
 

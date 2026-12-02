@@ -119,7 +119,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun importDao(): ImportDao
 
     companion object {
-        const val VERSION = 21
+        const val VERSION = 22
         const val NAME = "uniflow.db"
     }
 }

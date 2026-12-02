@@ -115,6 +115,11 @@ data class SubjectJson(
 data class RequirementJson(
     val subjectId: String,
     val options: List<List<ConditionJson>>,
+    /**
+     * Opcional, para asignaturas de elegir (#156): por cada alternativa de [options], la opción de la
+     * asignatura a la que pertenece (`null` = vale para toda la asignatura). Misma longitud que [options].
+     */
+    val electiveOptionOf: List<String?> = emptyList(),
 )
 
 @Serializable

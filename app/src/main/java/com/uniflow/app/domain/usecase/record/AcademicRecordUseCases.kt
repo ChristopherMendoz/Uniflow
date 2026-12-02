@@ -2,6 +2,8 @@ package com.uniflow.app.domain.usecase.record
 
 import com.uniflow.app.domain.common.IdGenerator
 import com.uniflow.app.domain.common.TransactionRunner
+import com.uniflow.app.domain.academicengine.EligibilityEngine
+import com.uniflow.app.domain.academicengine.PlanEntry
 import com.uniflow.app.domain.model.AcademicHistory
 import com.uniflow.app.domain.model.AcademicPeriod
 import com.uniflow.app.domain.model.AcademicRecord
@@ -14,6 +16,8 @@ import com.uniflow.app.domain.repository.AcademicPeriodRepository
 import com.uniflow.app.domain.repository.AcademicRecordRepository
 import com.uniflow.app.domain.repository.CreditTransferRepository
 import com.uniflow.app.domain.repository.CurriculumRepository
+import com.uniflow.app.domain.repository.RequirementRepository
+import com.uniflow.app.domain.usecase.curriculum.ResolvedCondition
 import com.uniflow.app.domain.repository.StudentProfileRepository
 import com.uniflow.app.domain.repository.StudentProgramRepository
 import com.uniflow.app.domain.repository.StudentCurriculumRepository
@@ -284,6 +288,9 @@ class ObserveAcademicRecordsUseCase @Inject constructor(
     operator fun invoke(programId: String): Flow<List<AcademicRecord>> = recordRepository.observeRecords(programId)
 }
 
+/** Si se cumple el requisito de una opción de elegir y, si no, qué falta. Es un aviso: no impide registrar. */
+data class ElectiveOptionCheck(val satisfied: Boolean, val missing: List<ResolvedCondition>)
+
 /** Lo necesario para registrar o corregir un intento. */
 data class AttemptContext(
     val subjectName: String,
@@ -297,6 +304,11 @@ data class AttemptContext(
     val curricularPeriod: CurriculumPeriod? = null,
     /** Opciones entre las que se elige (#155); vacío si la asignatura no es de elegir. */
     val electiveOptions: List<String> = emptyList(),
+    /**
+     * Para cada opción con requisitos propios (#156), si el programa ya los cumple y qué falta. Una
+     * opción que no aparece aquí no tiene requisitos propios: no hay nada que avisar.
+     */
+    val electiveRequirementChecks: Map<String, ElectiveOptionCheck> = emptyMap(),
 ) {
     val isLastAttempt: Boolean get() = attempt == null || history?.attempts?.lastOrNull()?.id == attempt.id
 }
@@ -311,6 +323,8 @@ class GetAttemptContextUseCase @Inject constructor(
     private val studentCurriculumRepository: StudentCurriculumRepository,
     private val periodRepository: AcademicPeriodRepository,
     private val recordRepository: AcademicRecordRepository,
+    private val requirementRepository: RequirementRepository,
+    private val transferRepository: CreditTransferRepository,
 ) {
     suspend operator fun invoke(programId: String, subjectId: String, attemptId: String?): AttemptContext? {
         programRepository.getProgram(programId) ?: return null
@@ -321,6 +335,41 @@ class GetAttemptContextUseCase @Inject constructor(
             ?.let { version -> curriculumRepository.observePlacedSubjects(version).first().firstOrNull { it.subject.id == subjectId } }
             ?.placement?.curriculumPeriodId
             ?.let { curriculumRepository.getPeriod(it) }
-        return AttemptContext(subject.name, periodRepository.getPeriods(programId), history, attempt, curricularPeriod, subject.electiveOptions)
+        return AttemptContext(
+            subject.name, periodRepository.getPeriods(programId), history, attempt, curricularPeriod, subject.electiveOptions,
+            electiveChecks(programId, subject),
+        )
+    }
+
+    /** Evalúa, para cada opción con requisitos propios, si el programa los cumple (#156). */
+    private suspend fun electiveChecks(programId: String, subject: Subject): Map<String, ElectiveOptionCheck> {
+        if (subject.electiveOptions.isEmpty()) return emptyMap()
+        val versionId = studentCurriculumRepository.getActive(programId)?.curriculumVersionId ?: return emptyMap()
+        val placed = curriculumRepository.observePlacedSubjects(versionId).first()
+        val target = placed.firstOrNull { it.subject.id == subject.id } ?: return emptyMap()
+        val tagged = requirementRepository.observeGroups(versionId).first()
+            .filter { it.targetCurriculumSubjectId == target.placement.id && it.electiveOption != null }
+            .groupBy { it.electiveOption!! }
+        if (tagged.isEmpty()) return emptyMap()
+
+        val entries = placed.map { PlanEntry(it.placement.id, it.subject.id) }
+        val histories = recordRepository.observeHistories(programId).first().associateBy { it.record.subjectId }
+        val equivalents = requirementRepository.observeEquivalentSubjects(versionId).first()
+        val transferred = transferRepository.observeTransfers(programId).first().map { it.subjectId }.toSet()
+        val names = placed.associate { it.placement.id to it.subject.name }
+        return tagged.mapValues { (_, groups) ->
+            val evaluated = EligibilityEngine.evaluate(
+                entries = entries,
+                groups = mapOf(target.placement.id to groups),
+                equivalentSubjects = equivalents,
+                histories = histories,
+                transferredSubjects = transferred,
+            ).getValue(target.placement.id)
+            val alternative = evaluated.explainingAlternative
+            ElectiveOptionCheck(
+                satisfied = alternative == null || alternative.satisfied,
+                missing = alternative?.missing.orEmpty().map { ResolvedCondition(it.kind, it.requiredCurriculumSubjectId, names[it.requiredCurriculumSubjectId].orEmpty()) },
+            )
+        }
     }
 }

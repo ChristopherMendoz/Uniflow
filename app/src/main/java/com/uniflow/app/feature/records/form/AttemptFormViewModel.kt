@@ -10,6 +10,7 @@ import com.uniflow.app.domain.usecase.record.AcademicRecordResult
 import com.uniflow.app.domain.usecase.record.AttemptContext
 import com.uniflow.app.domain.usecase.record.AttemptInput
 import com.uniflow.app.domain.usecase.record.AttemptValidationError
+import com.uniflow.app.domain.usecase.record.ElectiveOptionCheck
 import com.uniflow.app.domain.usecase.record.DeleteLastAttemptUseCase
 import com.uniflow.app.domain.usecase.record.GetAttemptContextUseCase
 import com.uniflow.app.domain.usecase.record.RegisterAttemptUseCase
@@ -66,6 +67,8 @@ data class AttemptFormUiState(
     val periodOptions: List<PeriodOptionUi> = emptyList(),
     /** Opciones entre las que se elige (optativas); vacío si la asignatura no es de elegir. */
     val electiveOptions: List<String> = emptyList(),
+    /** Requisitos propios de cada opción y si se cumplen (#156); solo un aviso. */
+    val electiveChecks: Map<String, ElectiveOptionCheck> = emptyMap(),
     val fields: AttemptFormFields = AttemptFormFields(),
     /** Solo se elimina el último intento. */
     val canDelete: Boolean = false,
@@ -232,6 +235,7 @@ class AttemptFormViewModel @Inject constructor(
                 statusOptions = if (context.isLastAttempt) AttemptStatus.entries else listOf(AttemptStatus.FAILED, AttemptStatus.WITHDRAWN),
                 periodOptions = periodOptions,
                 electiveOptions = context.electiveOptions,
+                electiveChecks = context.electiveRequirementChecks,
                 canDelete = editing != null && context.isLastAttempt,
                 fields = fields,
                 hasUnsavedChanges = fields != initialFields,
