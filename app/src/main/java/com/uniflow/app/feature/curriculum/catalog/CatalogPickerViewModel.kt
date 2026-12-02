@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uniflow.app.domain.usecase.catalog.AdoptCatalogVersionUseCase
 import com.uniflow.app.domain.usecase.catalog.BrowseCatalogUseCase
+import com.uniflow.app.domain.usecase.catalog.CatalogPreview
+import com.uniflow.app.domain.usecase.catalog.GetCatalogVersionPreviewUseCase
 import com.uniflow.app.domain.usecase.curriculum.AdoptionResult
 import com.uniflow.app.feature.curriculum.navigation.CatalogPickerRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,6 +21,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -58,6 +62,16 @@ sealed interface CatalogPickerUiState {
 /** Versión elegida, pendiente de confirmar. */
 data class PendingAdoption(val versionId: String, val curriculumName: String, val versionLabel: String)
 
+/** Vista de solo lectura de una versión del catálogo; no guarda nada. */
+sealed interface CatalogPreviewUiState {
+    data object Loading : CatalogPreviewUiState
+    data object Error : CatalogPreviewUiState
+
+    /** La versión ya no existe o no es del catálogo. */
+    data object Unavailable : CatalogPreviewUiState
+    data class Content(val target: PendingAdoption, val preview: CatalogPreview) : CatalogPreviewUiState
+}
+
 data class CatalogActionState(
     val pending: PendingAdoption? = null,
     val isAdopting: Boolean = false,
@@ -78,6 +92,7 @@ data class CatalogActionState(
 class CatalogPickerViewModel @Inject constructor(
     private val browse: BrowseCatalogUseCase,
     private val adoptVersion: AdoptCatalogVersionUseCase,
+    private val getPreview: GetCatalogVersionPreviewUseCase,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -109,6 +124,31 @@ class CatalogPickerViewModel @Inject constructor(
     private val selection = MutableStateFlow(restore())
     private val query = MutableStateFlow(savedStateHandle.get<String>(KEY_QUERY).orEmpty())
     private val reloads = MutableStateFlow(0)
+
+    /** Versión que se está revisando (sobrevive a la recreación del proceso); `null` = ninguna. */
+    private val reviewing = MutableStateFlow(
+        savedStateHandle.get<ArrayList<String>>(KEY_REVIEW)?.let { PendingAdoption(it[0], it[1], it[2]) },
+    )
+
+    val preview: StateFlow<CatalogPreviewUiState?> = combine(reviewing, reloads) { target, _ -> target }
+        .flatMapLatest { target ->
+            if (target == null) {
+                flowOf<CatalogPreviewUiState?>(null)
+            } else {
+                flow<CatalogPreviewUiState?> {
+                    emit(CatalogPreviewUiState.Loading)
+                    val result: CatalogPreviewUiState = try {
+                        getPreview(target.versionId)?.let { CatalogPreviewUiState.Content(target, it) } ?: CatalogPreviewUiState.Unavailable
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        CatalogPreviewUiState.Error
+                    }
+                    emit(result)
+                }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _actions = MutableStateFlow(CatalogActionState())
     val actions: StateFlow<CatalogActionState> = _actions.asStateFlow()
@@ -166,6 +206,25 @@ class CatalogPickerViewModel @Inject constructor(
         if (current.step == CatalogStep.UNIVERSITY) skipFacultiesIfNone(choice.id!!)
     }
 
+    /** Abre la vista de solo lectura de [option] (una versión). No asocia ni modifica nada. */
+    fun onReview(option: CatalogOptionUi) {
+        val id = option.id ?: return
+        val target = PendingAdoption(id, option.name, option.label.orEmpty())
+        reviewing.value = target
+        savedStateHandle[KEY_REVIEW] = arrayListOf(target.versionId, target.curriculumName, target.versionLabel)
+    }
+
+    fun onCloseReview() {
+        reviewing.value = null
+        savedStateHandle[KEY_REVIEW] = null
+    }
+
+    /** Desde la revisión: pide confirmar el uso de esa versión, igual que desde la lista. */
+    fun onUseReviewed() {
+        val target = reviewing.value ?: return
+        _actions.value = CatalogActionState(pending = target)
+    }
+
     private fun skipFacultiesIfNone(universityId: String) {
         viewModelScope.launch {
             val none = try {
@@ -183,6 +242,10 @@ class CatalogPickerViewModel @Inject constructor(
 
     /** Vuelve al paso anterior; `false` si ya está en el primero (la pantalla se cierra). */
     fun onBack(): Boolean {
+        if (reviewing.value != null) {
+            onCloseReview()
+            return true
+        }
         val s = selection.value
         val previous = when {
             s.program != null -> s.copy(program = null)
@@ -245,6 +308,7 @@ class CatalogPickerViewModel @Inject constructor(
         const val KEY_UNIVERSITY = "catalog_university"
         const val KEY_FACULTY = "catalog_faculty"
         const val KEY_PROGRAM = "catalog_program"
+        const val KEY_REVIEW = "catalog_review"
         const val KEY_QUERY = "catalog_query"
         const val KEY_FACULTY_SKIPPED = "catalog_faculty_skipped"
     }

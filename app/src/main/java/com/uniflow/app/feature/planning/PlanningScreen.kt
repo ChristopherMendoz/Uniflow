@@ -290,10 +290,8 @@ private fun PeriodCard(period: PlannedPeriod, busy: Boolean, actions: PlanningAc
                         strokeWidth = 7.dp,
                         progressColors = if (warning) listOf(semantic.warning, semantic.warning) else listOf(BrandColors.Green, BrandColors.GreenLight),
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(stringResource(R.string.planning_load_ring, count, max), style = MaterialTheme.typography.titleSmall)
-                            Text(stringResource(R.string.planning_load_ring_unit), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                        // Solo «5/7»: la palabra «asignaturas» no cabe en el aro y ya está en el texto de al lado.
+                        Text(stringResource(R.string.planning_load_ring, count, max), style = MaterialTheme.typography.titleSmall)
                     }
                 }
             }

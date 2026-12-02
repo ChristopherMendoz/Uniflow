@@ -5,7 +5,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.uniflow.app.domain.model.CurriculumOrigin
 import com.uniflow.app.domain.usecase.curriculum.AdoptionResult
 import com.uniflow.app.domain.usecase.curriculum.CurriculumPlanState
+import com.uniflow.app.domain.model.RequirementKind
+import com.uniflow.app.feature.curriculum.catalog.CatalogOptionUi
 import com.uniflow.app.feature.curriculum.catalog.CatalogPickerUiState
+import com.uniflow.app.feature.curriculum.catalog.CatalogPreviewUiState
 import com.uniflow.app.feature.curriculum.catalog.CatalogPickerViewModel
 import com.uniflow.app.feature.curriculum.catalog.CatalogStep
 import com.uniflow.app.feature.curriculum.navigation.CatalogPickerRoute
@@ -49,7 +52,7 @@ class CatalogPickerViewModelTest {
     fun tearDown() = env.close()
 
     private fun TestScope.viewModel(handle: SavedStateHandle = SavedStateHandle(mapOf(CatalogPickerRoute.ARG_PROGRAM_ID to "prog"))): CatalogPickerViewModel {
-        val vm = CatalogPickerViewModel(env.browseCatalog, env.adoptCatalogVersion, handle)
+        val vm = CatalogPickerViewModel(env.browseCatalog, env.adoptCatalogVersion, env.catalogPreview, handle)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
     }
@@ -139,5 +142,47 @@ class CatalogPickerViewModelTest {
         val custom = env.adoptEmptyCurriculum("prog")
         assertEquals(AdoptionResult.NotFound, env.adoptCatalogVersion("prog", custom))
         assertTrue(env.adoptCatalogVersion("prog", "xx-up-sis-2015") is AdoptionResult.Success)
+    }
+
+    @Test
+    fun revisar_muestraPeriodosAsignaturasYRequisitos_sinGuardarNada() = runTest {
+        val vm = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.preview.collect {} }
+        vm.onReview(CatalogOptionUi("xx-up-sis-2015", "Plan de Prueba", "2015", "2015"))
+        val content = withContext(Dispatchers.Default) {
+            withTimeout(5_000) { vm.preview.first { it is CatalogPreviewUiState.Content } as CatalogPreviewUiState.Content }
+        }
+        assertEquals(listOf("Semestre 1", "Semestre 2", "Semestre 3"), content.preview.sections.map { it.periodName })
+        assertEquals(4, content.preview.sections.sumOf { it.subjects.size })
+        val prog2 = content.preview.sections.flatMap { it.subjects }.first { it.name == "Programación II" }
+        assertEquals("Dos alternativas (OR)", 2, prog2.requirementAlternatives.size)
+        assertEquals(
+            listOf(RequirementKind.PASSED to "Programación I", RequirementKind.TAKEN to "Matemática I"),
+            prog2.requirementAlternatives.first().map { it.kind to it.requiredName },
+        )
+        assertEquals("Revisar no asocia ningún pensum al programa", CurriculumPlanState.NoCurriculum::class, env.observePlan().first()::class)
+        assertEquals("Revisar no pide confirmar el uso", null, vm.actions.value.pending)
+    }
+
+    @Test
+    fun revisar_atrasCierraLaRevision_yUsarPideConfirmar() = runTest {
+        val vm = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.preview.collect {} }
+        vm.onReview(CatalogOptionUi("xx-up-sis-2015", "Plan de Prueba", "2015", "2015"))
+        withContext(Dispatchers.Default) { withTimeout(5_000) { vm.preview.first { it is CatalogPreviewUiState.Content } } }
+
+        vm.onUseReviewed()
+        assertEquals("xx-up-sis-2015", vm.actions.value.pending?.versionId)
+        vm.onDismissConfirm()
+
+        assertTrue("Atrás cierra primero la revisión", vm.onBack())
+        assertEquals(null, vm.preview.value)
+    }
+
+    @Test
+    fun revisar_unaVersionPersonalNoEstaDisponible() = runTest {
+        val custom = env.adoptEmptyCurriculum("prog")
+        assertEquals(null, env.catalogPreview(custom))
+        assertEquals(null, env.catalogPreview("no-existe"))
     }
 }

@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uniflow.app.R
 import com.uniflow.app.core.designsystem.component.ErrorState
 import com.uniflow.app.core.designsystem.component.LoadingState
+import com.uniflow.app.core.designsystem.component.PrimaryButton
 import com.uniflow.app.core.designsystem.component.SecondaryButton
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 
@@ -53,12 +54,25 @@ import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 fun CatalogPickerScreen(onClose: () -> Unit, viewModel: CatalogPickerViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val actions by viewModel.actions.collectAsStateWithLifecycle()
+    val preview by viewModel.preview.collectAsStateWithLifecycle()
     val currentOnClose by rememberUpdatedState(onClose)
     LaunchedEffect(actions.adopted) {
         if (actions.adopted) currentOnClose()
     }
     val back = { if (!viewModel.onBack()) onClose() }
     BackHandler(onBack = back)
+    preview?.let { reviewing ->
+        CatalogPreviewContent(
+            state = reviewing,
+            actions = actions,
+            onBack = viewModel::onCloseReview,
+            onUse = viewModel::onUseReviewed,
+            onRetry = viewModel::retry,
+            onConfirm = viewModel::onConfirm,
+            onDismissConfirm = viewModel::onDismissConfirm,
+        )
+        return
+    }
     CatalogPickerContent(
         state = state,
         actions = actions,
@@ -66,6 +80,7 @@ fun CatalogPickerScreen(onClose: () -> Unit, viewModel: CatalogPickerViewModel =
         onClose = onClose,
         onQueryChange = viewModel::onQueryChange,
         onSelect = viewModel::onSelect,
+        onReview = viewModel::onReview,
         onRetry = viewModel::retry,
         onConfirm = viewModel::onConfirm,
         onDismissConfirm = viewModel::onDismissConfirm,
@@ -82,6 +97,7 @@ fun CatalogPickerContent(
     modifier: Modifier = Modifier,
     onQueryChange: (String) -> Unit = {},
     onSelect: (CatalogOptionUi) -> Unit = {},
+    onReview: (CatalogOptionUi) -> Unit = {},
     onRetry: () -> Unit = {},
     onConfirm: () -> Unit = {},
     onDismissConfirm: () -> Unit = {},
@@ -109,7 +125,7 @@ fun CatalogPickerContent(
                     StepHeader(state, actions, onQueryChange)
                     LazyColumn(Modifier.weight(1f)) {
                         items(state.options, key = { it.id ?: ALL }) { option ->
-                            OptionRow(state.step, option, enabled = !actions.isAdopting) { onSelect(option) }
+                            OptionRow(state.step, option, enabled = !actions.isAdopting, onReview = { onReview(option) }) { onSelect(option) }
                             HorizontalDivider()
                         }
                         item(key = FOOTER) { NotFound(state, onClose) }
@@ -177,12 +193,24 @@ private fun Message(text: String, error: Boolean = false) {
 }
 
 @Composable
-private fun OptionRow(step: CatalogStep, option: CatalogOptionUi, enabled: Boolean, onClick: () -> Unit) {
+private fun OptionRow(step: CatalogStep, option: CatalogOptionUi, enabled: Boolean, onReview: () -> Unit, onClick: () -> Unit) {
     val name = if (option.id == null) stringResource(R.string.catalog_all_faculties) else option.name
     val detail = when {
         step != CatalogStep.VERSION -> option.detail
         option.detail != null -> stringResource(R.string.catalog_version_since, option.label.orEmpty(), option.detail)
         else -> stringResource(R.string.catalog_version, option.label.orEmpty())
+    }
+    if (step == CatalogStep.VERSION) {
+        // Dos acciones: revisar (solo lectura) o usar el pensum.
+        Column(Modifier.padding(horizontal = UniFlowTheme.spacing.md, vertical = UniFlowTheme.spacing.sm), verticalArrangement = Arrangement.spacedBy(UniFlowTheme.spacing.xs)) {
+            Text(name, style = MaterialTheme.typography.titleMedium)
+            detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Column(verticalArrangement = Arrangement.spacedBy(UniFlowTheme.spacing.xs)) {
+                SecondaryButton(text = stringResource(R.string.catalog_review), onClick = onReview, enabled = enabled, modifier = Modifier.fillMaxWidth())
+                PrimaryButton(text = stringResource(R.string.catalog_confirm), onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        return
     }
     ListItem(
         headlineContent = { Text(name) },
@@ -204,7 +232,7 @@ private fun NotFound(state: CatalogPickerUiState.Content, onClose: () -> Unit) {
 }
 
 @Composable
-private fun ConfirmDialog(pending: PendingAdoption, adopting: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun ConfirmDialog(pending: PendingAdoption, adopting: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = { if (!adopting) onDismiss() },
         title = { Text(stringResource(R.string.catalog_confirm_title)) },
