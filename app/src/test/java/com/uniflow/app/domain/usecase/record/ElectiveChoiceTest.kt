@@ -44,6 +44,36 @@ class ElectiveChoiceTest {
         env.registerAttempt("prog", subject, AttemptInput(status = AttemptStatus.IN_PROGRESS, electiveChoice = choice))
 
     @Test
+    fun unCatalogoNuevoRellenaLasOpcionesDeAsignaturasYaInstaladas_sinPisarLasExistentes() = runTest {
+        val other = CurriculumTestEnvironment()
+        try {
+            // Catálogo anterior: la asignatura se instala sin opciones.
+            other.installTestCatalog()
+            assertEquals(emptyList<String>(), other.curricula.getSubject(elective)!!.electiveOptions)
+
+            fun install(version: String, options: String) {
+                val university = CatalogFixtures.UNIVERSITY.replace(
+                    """"name": "Matemática I", "periodId": "s1", "order": 2""",
+                    """"name": "Matemática I", "periodId": "s1", "order": 2, "electiveOptions": $options""",
+                )
+                val manifest = CatalogFixtures.MANIFEST.replace("2026.11.0", version)
+                val source = CatalogFixtures.source("test-university.json" to university, CatalogInstaller.MANIFEST to manifest)
+                kotlinx.coroutines.runBlocking {
+                    CatalogInstaller(source, other.database.catalogImportDao(), RoomTransactionRunner(other.database), other.clock).installBundled()
+                }
+            }
+            install("2026.12.0", """["Opción A", "Opción B"]""")
+            assertEquals(listOf("Opción A", "Opción B"), other.curricula.getSubject(elective)!!.electiveOptions)
+
+            // Un catálogo posterior no cambia opciones que ya existen.
+            install("2026.12.1", """["Otra", "Distinta"]""")
+            assertEquals(listOf("Opción A", "Opción B"), other.curricula.getSubject(elective)!!.electiveOptions)
+        } finally {
+            other.close()
+        }
+    }
+
+    @Test
     fun lasOpcionesDelCatalogoSeLeenEnLaAsignatura() = runTest {
         assertEquals(listOf("Opción A", "Opción B"), env.curricula.getSubject(elective)!!.electiveOptions)
         assertEquals(emptyList<String>(), env.curricula.getSubject("intro")!!.electiveOptions)

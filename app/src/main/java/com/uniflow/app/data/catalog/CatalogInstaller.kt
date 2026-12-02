@@ -118,6 +118,9 @@ class CatalogInstaller @Inject constructor(
             versions.flatMap { (_, v) -> v.subjects }.distinctBy { it.id }
                 .map { SubjectEntity(it.id, CATALOG, null, it.code, it.name, null, null, it.electiveOptions.takeIf { o -> o.isNotEmpty() }?.joinToString("\n")) },
         )
+        // Asignaturas ya instaladas por una versión anterior del catálogo, sin opciones de elegir.
+        versions.flatMap { (_, v) -> v.subjects }.filter { it.electiveOptions.isNotEmpty() }.distinctBy { it.id }
+            .forEach { dao.fillElectiveOptions(it.id, it.electiveOptions.joinToString("\n")) }
         dao.insertPlacements(
             versions.flatMap { (_, v) ->
                 v.subjects.map { CurriculumSubjectEntity(placementId(v.id, it.id), v.id, it.id, it.periodId, it.order, null, null, null) }
