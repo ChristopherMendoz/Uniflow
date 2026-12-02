@@ -35,6 +35,8 @@ data class RequirementGroupEntity(
     @PrimaryKey @ColumnInfo(name = "id") val id: String,
     @ColumnInfo(name = "target_curriculum_subject_id") val targetCurriculumSubjectId: String,
     @ColumnInfo(name = "display_order") val displayOrder: Int,
+    /** Opción de una asignatura de elegir a la que pertenece esta alternativa (#156); `null` = vale para toda la asignatura. */
+    @ColumnInfo(name = "elective_option") val electiveOption: String? = null,
 )
 
 @Entity(

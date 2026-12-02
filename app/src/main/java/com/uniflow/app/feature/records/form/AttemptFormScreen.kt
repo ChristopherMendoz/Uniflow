@@ -55,6 +55,7 @@ import com.uniflow.app.core.designsystem.component.SecondaryButton
 import com.uniflow.app.core.designsystem.component.StateAction
 import com.uniflow.app.core.designsystem.theme.UniFlowTheme
 import com.uniflow.app.domain.model.AttemptStatus
+import com.uniflow.app.domain.model.RequirementKind
 import com.uniflow.app.feature.records.AttemptStatusLabel
 
 /** Callbacks del formulario, agrupados para no repetir parámetros. */
@@ -231,6 +232,28 @@ private fun FormFields(state: AttemptFormUiState, actions: AttemptFormActions, o
                         state.electiveOptions.forEach { option ->
                             OptionRow(selected = fields.electiveChoice == option, enabled = enabled, onClick = { actions.onElectiveChoiceChange(option) }) {
                                 Text(option, style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                    }
+                    // Aviso, no bloqueo: la universidad pudo hacer una excepción (#156).
+                    state.electiveChecks[fields.electiveChoice]?.takeIf { !it.satisfied }?.let { check ->
+                        Column(
+                            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            verticalArrangement = Arrangement.spacedBy(spacing.xxs),
+                        ) {
+                            Text(stringResource(R.string.attempt_form_elective_unmet), style = MaterialTheme.typography.bodySmall)
+                            check.missing.forEach { condition ->
+                                Text(
+                                    "• " + stringResource(
+                                        when (condition.kind) {
+                                            RequirementKind.PASSED -> R.string.subject_condition_passed
+                                            RequirementKind.TAKEN -> R.string.subject_condition_taken
+                                            RequirementKind.CONCURRENT -> R.string.subject_condition_concurrent
+                                        },
+                                        condition.requiredName,
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
                             }
                         }
                     }

@@ -144,6 +144,15 @@ object CatalogValidator {
         version.requirements.forEach { requirement ->
             val reqPath = "$path.requirements[${requirement.subjectId}]"
             if (requirement.subjectId !in subjects) add(CatalogIssue(reqPath, "Asignatura inexistente en la versión"))
+            if (requirement.electiveOptionOf.isNotEmpty()) {
+                val subjectOptions = version.subjects.firstOrNull { it.id == requirement.subjectId }?.electiveOptions.orEmpty()
+                if (requirement.electiveOptionOf.size != requirement.options.size) {
+                    add(CatalogIssue(reqPath, "electiveOptionOf debe tener una entrada por alternativa"))
+                }
+                if (requirement.electiveOptionOf.any { it != null && it !in subjectOptions }) {
+                    add(CatalogIssue(reqPath, "electiveOptionOf nombra una opción que la asignatura no tiene"))
+                }
+            }
             requirement.options.forEachIndexed { index, option ->
                 val optionPath = "$reqPath.options[$index]"
                 val conditions = option.mapNotNull { c ->
